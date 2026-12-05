@@ -19,6 +19,16 @@ func writeScript(t *testing.T, body string) string {
 	return p
 }
 
+func TestStripANSI(t *testing.T) {
+	in := "\x1b[36mINFO\x1b[0m [x] ok \x1b]8;;https://u\x07link\x1b]8;;\x07 plain"
+	if got := StripANSI(in); got != "INFO [x] ok link plain" {
+		t.Fatalf("StripANSI = %q", got)
+	}
+	if StripANSI("plain") != "plain" {
+		t.Fatal("plain line changed")
+	}
+}
+
 func TestRunnerCapturesStreams(t *testing.T) {
 	bin := writeScript(t, "#!/bin/sh\nfor i in 1 2 3; do echo out$i; echo err$i >&2; sleep 0.05; done\n")
 	r := &Runner{Bin: bin}

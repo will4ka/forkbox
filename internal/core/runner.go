@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"regexp"
 	"sync"
 	"syscall"
 	"time"
@@ -15,8 +16,15 @@ import (
 type LogLine struct {
 	Time   time.Time
 	Stream string // "stdout" or "stderr"
-	Line   string
+	Line   string // ANSI color sequences removed
 }
+
+// ansiSeq matches CSI/OSC terminal sequences; cores color their logs and the
+// lines end up in API payloads and table cells, which need plain text.
+var ansiSeq = regexp.MustCompile("\x1b(?:\\[[0-9;?]*[ -/]*[@-~]|\\][^\x07\x1b]*(?:\x07|\x1b\\\\))")
+
+// StripANSI removes terminal escape sequences from a core log line.
+func StripANSI(line string) string { return ansiSeq.ReplaceAllString(line, "") }
 
 const (
 	ringSize    = 2000
@@ -85,7 +93,7 @@ func (r *Runner) pump(f io.Reader, stream string) {
 	sc := bufio.NewScanner(f)
 	sc.Buffer(make([]byte, scanInitBuf), scanMaxBuf)
 	for sc.Scan() {
-		line := LogLine{Time: time.Now(), Stream: stream, Line: sc.Text()}
+		line := LogLine{Time: time.Now(), Stream: stream, Line: StripANSI(sc.Text())}
 		r.mu.Lock()
 		r.lines = append(r.lines, line)
 		if len(r.lines) > ringSize {
