@@ -11,3 +11,4 @@
 - routing.md — пакеты internal/routing (правила, пресеты, validate, compile) и internal/geo (каталог 249 стран/15 категорий, SRS downloader): API, теги sing-geosite/geoip, magic SRS, URL.
 - configgen.md — internal/configgen (ResolveNodes, Build→BuildResult, Revision, RedactConfig) + internal/version (Version/UserAgent): reserved-теги, ревизия сборки, redaction.
 - singbox.md — internal/core/singbox: единый рендерер lx/upstream/hiddify (Caps-гейты, urltest/balancer поля, golden + check реальными ядрами).
+- daemonhttp.md — internal/daemonhttp (маршруты §6 на api.Service, ETag/If-Match, logs follow SSE) + cmd/lxboxd (флаги, flock, sd_notify, лог-мост в кольцо демона).
