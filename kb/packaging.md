@@ -34,6 +34,10 @@
   `-X forklient/internal/version.Version=$(VERSION)`, `-s -w`, `-trimpath`,
   `CGO_ENABLED=0`. Пакет `internal/version` с переменной `Version` должен
   существовать (contract для агента демона/CLI).
+  **Важно:** сейчас `internal/version.Version` объявлен как `const`; `-X`
+  работает только с `var`, поэтому линковка упадёт с «cannot set with -X».
+  Владельцу пакета нужно сделать `var Version = "0.1.0"` (и поправить тест,
+  который сравнивает с этой строкой) — Makefile уже готов к инъекции.
 - **fmt-check** падает на непустом `gofmt -l` по всем `.go` вне vendor.
 - **CI**: пока нет `cmd/`, полный `go build ./...` не проходит; job делает
   только `go vet ./...` и `go test -race ./...`, комментарий в workflow
