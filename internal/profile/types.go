@@ -118,7 +118,7 @@ type BalancerOptions struct {
 // defined by its Fold setting.
 type Group struct {
 	Tag      string          `yaml:"tag" json:"tag"`
-	Strategy Strategy       `yaml:"strategy" json:"strategy"`
+	Strategy Strategy        `yaml:"strategy" json:"strategy"`
 	Test     TestOptions     `yaml:"test" json:"test"`
 	Balancer BalancerOptions `yaml:"balancer" json:"balancer"`
 	Members  []string        `yaml:"members" json:"members"`
@@ -126,8 +126,8 @@ type Group struct {
 
 // Routing is the ordered rule list plus the default target.
 type Routing struct {
-	Final routing.Target  `yaml:"final" json:"final"`
-	Rules []routing.Rule  `yaml:"rules" json:"rules"`
+	Final routing.Target `yaml:"final" json:"final"`
+	Rules []routing.Rule `yaml:"rules" json:"rules"`
 }
 
 // Filter keeps or drops nodes by regular expression on the node name.
@@ -167,16 +167,16 @@ type ManualNode struct {
 // Profile is the whole user configuration of one VPN setup. Name equals the
 // file stem under the profiles directory.
 type Profile struct {
-	Version       int               `yaml:"version" json:"version"`
-	Name          string            `yaml:"name" json:"name"`
-	Description   string            `yaml:"description" json:"description"`
-	Core          string            `yaml:"core" json:"core"`
-	Engine        Engine            `yaml:"engine" json:"engine"`
-	Inbounds      Inbounds          `yaml:"inbounds" json:"inbounds"`
-	DNS           DNS               `yaml:"dns" json:"dns"`
-	Groups        []Group           `yaml:"groups" json:"groups"`
-	Routing       Routing           `yaml:"routing" json:"routing"`
-	Subscriptions []Subscription    `yaml:"subscriptions" json:"subscriptions"`
-	Nodes         []ManualNode      `yaml:"nodes" json:"nodes"`
-	RuleSets      []RuleSetRef      `yaml:"rule_sets,omitempty" json:"rule_sets,omitempty"`
+	Version       int            `yaml:"version" json:"version"`
+	Name          string         `yaml:"name" json:"name"`
+	Description   string         `yaml:"description" json:"description"`
+	Core          string         `yaml:"core" json:"core"`
+	Engine        Engine         `yaml:"engine" json:"engine"`
+	Inbounds      Inbounds       `yaml:"inbounds" json:"inbounds"`
+	DNS           DNS            `yaml:"dns" json:"dns"`
+	Groups        []Group        `yaml:"groups" json:"groups"`
+	Routing       Routing        `yaml:"routing" json:"routing"`
+	Subscriptions []Subscription `yaml:"subscriptions" json:"subscriptions"`
+	Nodes         []ManualNode   `yaml:"nodes" json:"nodes"`
+	RuleSets      []RuleSetRef   `yaml:"rule_sets,omitempty" json:"rule_sets,omitempty"`
 }
