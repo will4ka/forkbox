@@ -18,7 +18,14 @@ type State struct {
 	AppliedRevision string    `yaml:"applied_revision"`
 	Core            string    `yaml:"core"`
 	CoreVersion     string    `yaml:"core_version"`
-	UpdatedAt       time.Time `yaml:"updated_at"`
+	// Running says whether the VPN should be up: the daemon restores the
+	// last applied config on start when it is true. Down clears it.
+	Running bool `yaml:"running"`
+	// ClashSecret is the shared secret of the core clash API; generated once.
+	ClashSecret string `yaml:"clash_secret,omitempty"`
+	// DefaultCore is the core used for new profiles; empty means sing-box-lx.
+	DefaultCore string    `yaml:"default_core,omitempty"`
+	UpdatedAt   time.Time `yaml:"updated_at"`
 }
 
 // Load reads the state file. A missing file yields an empty state.
