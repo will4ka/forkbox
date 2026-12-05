@@ -13,4 +13,4 @@ FACT: cmd/lxboxd/main.go — флаги, paths.Default с override, RunDir 0750 
 FACT: лог демона — slog TextHandler в stderr + logBridge (main.go:58) дублирует каждую запись в d.AddLog(api.SourceDaemon); остальные AddLog для daemon не вызываются.
 FACT: tests internal/daemonhttp — fake api.Service, реальный unix-сокет api.NewServer + api.NewClient; go test -race -count=3 зелёный.
 FACT: cmd/lxboxd проверен сборкой в scratch-копии (go.mod + internal/api,paths,version,daemonhttp + stub internal/daemon с полным api.Service): main.go компилируется против контракта api.Service.
-FACT: на момент коммита daemonhttp пакет internal/daemon (D1) не собирался (daemon.go/apply.go/profiles.go: d.Status multiple-value in single-value context), поэтому go build ./cmd/lxboxd/ в репо красный вне зоны D2 — перепроверить после сдачи D1.
+FACT: GOFLAGS=-p=2 go build ./internal/daemonhttp/ ./cmd/lxboxd/, go vet и go test -race -count=1 ./internal/daemonhttp/ зелёные на HEAD вместе с готовым internal/daemon (D1); gofmt чист.
