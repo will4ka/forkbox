@@ -62,6 +62,11 @@ func (m *Model) setTab(n int) tea.Cmd {
 	m.confirm = nil
 	m.groupDetail = false
 	switch n {
+	case tabNodes:
+		// The nodes event is only published on change: pull the list on entry.
+		return m.cmdNodes()
+	case tabGroups:
+		return m.cmdGroups()
 	case tabLogs:
 		m.refreshLogs()
 		return m.cmdLogs()
