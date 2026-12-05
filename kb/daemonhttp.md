@@ -12,4 +12,5 @@ FACT: GET /v1/config/runtime и /v1/debug/snapshot пишут json.RawMessage к
 FACT: cmd/lxboxd/main.go — флаги, paths.Default с override, RunDir 0750 + chown на --socket-group (user.LookupGroup), flock RunDir/lxboxd.lock LOCK_EX|LOCK_NB («another lxboxd is running»), sd_notify READY=1/STOPPING=1 через unixgram на NOTIFY_SOCKET (main.go:92).
 FACT: лог демона — slog TextHandler в stderr + logBridge (main.go:58) дублирует каждую запись в d.AddLog(api.SourceDaemon); остальные AddLog для daemon не вызываются.
 FACT: tests internal/daemonhttp — fake api.Service, реальный unix-сокет api.NewServer + api.NewClient; go test -race -count=3 зелёный.
-TODO: go build ./cmd/lxboxd/ проверен только после того, как D1 (internal/daemon) сдаст реализацию api.Service; на момент коммита D2 пакет internal/daemon не собирался (это чужая зона).
+FACT: cmd/lxboxd проверен сборкой в scratch-копии (go.mod + internal/api,paths,version,daemonhttp + stub internal/daemon с полным api.Service): main.go компилируется против контракта api.Service.
+FACT: на момент коммита daemonhttp пакет internal/daemon (D1) не собирался (daemon.go/apply.go/profiles.go: d.Status multiple-value in single-value context), поэтому go build ./cmd/lxboxd/ в репо красный вне зоны D2 — перепроверить после сдачи D1.
