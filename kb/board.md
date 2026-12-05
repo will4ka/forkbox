@@ -2,9 +2,12 @@
 
 GOAL: FORKLIENT (~/code/forklient) — M0 + M1 + ядро M2 (API/SSE, профили, подписки, ядра): `go build ./... && go test ./...` зелёные, демон проверен локально в proxy-режиме с реальным ядром.
 ARCH: docs/architecture.md — закон. Отклонения фиксировать здесь строками FACT.
-STATUS: волна 0 + волна 1 готовы (15 пакетов, `go test ./...` зелёный); контракты волны 2 закоммичены (b9b8e3e, gofmt fb04176).
-WAVE2 (DISPATCHED deleg_6b7e2e19, 4 агента параллельно): D1 internal/daemon (ядро службы, реализует api.Service) | D2 internal/daemonhttp + cmd/lxboxd (роутер, SSE, ETag, sd_notify) | C1 cmd/lxbox-cli (cobra) | T1 cmd/lxbox + internal/tui (bubbletea).
-CHECK: менеджер собирает всё сам (`go build ./... && go vet ./... && go test ./...`), e2e-прогон демона с реальным sing-box-lx в proxy-режиме, затем коммит.
-FACT: волна 1 — все 13 golden-конфигов singbox проходят `check` реальными ядрами (lx v1.14.7-lx.48, upstream v1.14.7, hiddify v1.13.0.h5); ядра лежат в /home/will/.hermes/cache/scratch/cores/ (вне репо).
-FACT: version.Version теперь var (ldflags -X требует var); state.yaml дополнен running/clash_secret/default_core.
-TODO: после WAVE2 — e2e, README привести к фактическим командам CLI, xray-адаптер остаётся за рамками (unsupported).
+STATUS: M0 + M1 + ядро M2 готовы: 17 пакетов с тестами (`go build ./... && go vet ./... && go test ./...` зелёные), e2e с реальным sing-box-lx 1.14.7-lx.48 в proxy-режиме пройден. Ветка main, дерево чистое.
+WAVE2 (DONE): ae216f9 internal/daemon | 295e2da daemonhttp+lxboxd | f62b886 cli | cb78ba0 tui | 320148c tui без закруглений | e2e-фиксы f878032, 521732f, 9c3bfcd, 5b864b7, 53ce980, abf9804 | 5bd4022 go mod tidy.
+CHECK (e2e, подтверждено вживую): apply → реальный трафик через managed sing-box-lx; down/up (без перерендера config.json)/restart; restore после SIGTERM; ETag-конфликт 409; dirty-флаг; подписки (кэш, загрузка при apply); секреты — 0 утечек в debug snapshot и /v1/config/runtime; SSE, jobs, logs; TUI на pty — 7 вкладок, квадратные маркеры, 0 закруглений.
+FACT: engine запускает ядро с cwd = каталог конфига ядра, поэтому lxboxd приводит --config-dir/--data-dir/--run-dir к абсолютным путям (cmd/lxboxd/main.go): иначе относительный путь к бинарю ядра не находится.
+FACT: restore рендерит активный профиль ДО старта ядра и присваивает lastBuild/lastInput сразу после (daemon.go: derivedFor) — API опрашивается, как только ядро сообщает running. При несовпадении ревизии профиля с применённой — лог «restore: profile … changed», ноды пусты до apply.
+FACT: в окружении терминала Hermes заданы HTTP(S)_PROXY и NO_PROXY=localhost,127.0.0.1,::1 — проверка локального прокси curl'ом только с `--noproxy ""`, иначе ложный 200 без слушателя.
+FACT: `pgrep/pkill -f` с паттерном из собственной команды матчит оболочку самого агента — искать процессы по `pgrep -x <имя>` или PID.
+FACT: правило дизайна TUI (прямые углы, NormalBorder, маркер ■ без ● и «пилюль») — kb/contracts.md:30.
+TODO: README привести к фактическим командам CLI; xray-адаптер остаётся за рамками (unsupported).
