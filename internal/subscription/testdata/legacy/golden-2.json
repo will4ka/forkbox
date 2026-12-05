@@ -1,0 +1,14 @@
+[
+ {
+  "flow": "",
+  "server": "node3.example.com",
+  "server_port": 443,
+  "tag": "VlessReality",
+  "tls": {
+   "enabled": true,
+   "server_name": "reality.example.com"
+  },
+  "type": "vless",
+  "uuid": "33333333-3333-3333-3333-333333333333"
+ }
+]

@@ -1,0 +1,8 @@
+{
+  "outbounds": [
+    {"type": "selector", "tag": "proxy", "outbounds": ["ss1", "vless1"]},
+    {"type": "shadowsocks", "tag": "ss1", "server": "s.example.com", "server_port": 8388, "method": "aes-256-gcm", "password": "pw"},
+    {"type": "vless", "tag": "vless1", "server": "v.example.com", "server_port": 443, "uuid": "11111111-1111-1111-1111-111111111111", "tls": {"enabled": true, "server_name": "v.example.com"}},
+    {"type": "direct", "tag": "direct"}
+  ]
+}

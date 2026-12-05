@@ -1,0 +1,21 @@
+[
+ {
+  "flow": "",
+  "server": "node2.example.com",
+  "server_port": 443,
+  "tag": "VlessWS",
+  "tls": {
+   "enabled": true,
+   "server_name": "sni2.example.com"
+  },
+  "transport": {
+   "headers": {
+    "Host": "cdn2.example.com"
+   },
+   "path": "/ws",
+   "type": "ws"
+  },
+  "type": "vless",
+  "uuid": "22222222-2222-2222-2222-222222222222"
+ }
+]

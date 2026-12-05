@@ -1,0 +1,471 @@
+#!/usr/bin/env python3
+"""
+parse-subscription - Generate sing-box configs from subscription links or files
+
+Usage:
+    parse-subscription --link <link> [--tun] [--exc_dom <file>] [--exc_ips <file>] --out <output>
+    parse-subscription --file <file> [--tun] [--exc_dom <file>] [--exc_ips <file>] --out <output>
+    parse-subscription -h | --help
+
+Options:
+    --link <link>        Subscription link to parse
+    --file <file>        Local file with subscription data
+    --out <output>       Output file for sing-box config
+    --tun                Enable TUN mode (auto-route all traffic, requires root)
+    --exc_dom <file>     File with excluded domains (direct connection)
+    --exc_ips <file>     File with excluded IPs (direct connection)
+    -h, --help          Show this help message
+"""
+
+import argparse
+import base64
+import json
+import sys
+import urllib.request
+import urllib.error
+from typing import Dict, List, Optional
+
+
+def parse_arguments():
+    """Parse command line arguments"""
+    parser = argparse.ArgumentParser(
+        description='Generate sing-box configs from subscription links or files',
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog=__doc__
+    )
+    
+    source_group = parser.add_mutually_exclusive_group(required=True)
+    source_group.add_argument('--link', type=str, help='Subscription link to parse')
+    source_group.add_argument('--file', type=str, help='Local file with subscription data')
+    
+    parser.add_argument('--out', type=str, required=True, help='Output file for sing-box config')
+    parser.add_argument('--exc_dom', type=str, help='File with excluded domains (direct connection)')
+    parser.add_argument('--exc_ips', type=str, help='File with excluded IPs (direct connection)')
+    parser.add_argument('--tun', action='store_true', help='Enable TUN mode (requires root)')
+    
+    return parser.parse_args()
+
+
+def read_exclusion_file(filepath: Optional[str]) -> List[str]:
+    """Read exclusion file and return list of entries"""
+    if not filepath:
+        return []
+    
+    try:
+        with open(filepath, 'r') as f:
+            entries = []
+            for line in f:
+                line = line.strip()
+                if line and not line.startswith('#'):
+                    entries.append(line)
+            return entries
+    except FileNotFoundError:
+        print(f"Warning: Exclusion file '{filepath}' not found, skipping", file=sys.stderr)
+        return []
+    except Exception as e:
+        print(f"Error reading file '{filepath}': {e}", file=sys.stderr)
+        return []
+
+
+def prepare_domains(domains: List[str]) -> List[str]:
+    """Prepare domains for sing-box (add dot prefix if missing)"""
+    prepared = []
+    for domain in domains:
+        if not domain.startswith('.'):
+            domain = f'.{domain}'
+        prepared.append(domain)
+    return prepared
+
+
+def convert_to_raw_url(link: str) -> str:
+    """Convert GitHub/GitLab links to raw format"""
+    # GitHub: github.com/user/repo/blob/branch/file -> raw.githubusercontent.com/user/repo/branch/file
+    if 'github.com' in link and '/blob/' in link:
+        link = link.replace('github.com', 'raw.githubusercontent.com').replace('/blob/', '/')
+    
+    # GitLab: gitlab.com/user/repo/-/blob/branch/file -> gitlab.com/user/repo/-/raw/branch/file
+    elif 'gitlab.com' in link and '/-/blob/' in link:
+        link = link.replace('/-/blob/', '/-/raw/')
+    
+    # Gitee: gitee.com/user/repo/blob/branch/file -> gitee.com/user/repo/raw/branch/file
+    elif 'gitee.com' in link and '/blob/' in link:
+        link = link.replace('/blob/', '/raw/')
+    
+    return link
+
+
+def fetch_subscription(link: str) -> str:
+    """Fetch subscription data from link"""
+    try:
+        # Automatically convert to raw format if it's a GitHub/GitLab/Gitee link
+        raw_link = convert_to_raw_url(link)
+        if raw_link != link:
+            print(f"Converted to raw URL: {raw_link}")
+        
+        with urllib.request.urlopen(raw_link, timeout=30) as response:
+            return response.read().decode('utf-8')
+    except urllib.error.URLError as e:
+        print(f"Error fetching subscription: {e}", file=sys.stderr)
+        sys.exit(1)
+    except Exception as e:
+        print(f"Unexpected error: {e}", file=sys.stderr)
+        sys.exit(1)
+
+
+def read_file(filepath: str) -> str:
+    """Read subscription data from file"""
+    try:
+        with open(filepath, 'r') as f:
+            return f.read()
+    except FileNotFoundError:
+        print(f"Error: File '{filepath}' not found", file=sys.stderr)
+        sys.exit(1)
+    except Exception as e:
+        print(f"Error reading file: {e}", file=sys.stderr)
+        sys.exit(1)
+
+
+def decode_base64(data: str) -> str:
+    """Decode base64 data"""
+    try:
+        return base64.b64decode(data).decode('utf-8')
+    except Exception:
+        # If decoding fails, return original data
+        return data
+
+
+def parse_vmess(link: str) -> Optional[Dict]:
+    """Parse VMess link"""
+    try:
+        if not link.startswith('vmess://'):
+            return None
+        
+        data = link[8:]
+        decoded = decode_base64(data)
+        config = json.loads(decoded)
+        
+        return {
+            "type": "vmess",
+            "tag": config.get('ps', 'vmess-server'),
+            "server": config.get('add', ''),
+            "server_port": int(config.get('port', 443)),
+            "uuid": config.get('id', ''),
+            "security": config.get('scy', 'auto'),
+            "alter_id": int(config.get('aid', 0)),
+            "tls": {
+                "enabled": config.get('tls') == 'tls',
+                "server_name": config.get('sni', config.get('add', ''))
+            } if config.get('tls') == 'tls' else None,
+            "transport": {
+                "type": config.get('net', 'tcp'),
+                "path": config.get('path', '/'),
+                "headers": {
+                    "Host": config.get('host', '')
+                } if config.get('host', '') else None
+            } if config.get('net') in ['ws', 'http', 'h2'] else None
+        }
+    except Exception as e:
+        print(f"Error parsing VMess link: {e}", file=sys.stderr)
+        return None
+
+
+def parse_vless(link: str) -> Optional[Dict]:
+    """Parse VLESS link"""
+    try:
+        if not link.startswith('vless://'):
+            return None
+        
+        from urllib.parse import urlparse, parse_qs
+        
+        parsed = urlparse(link)
+        query = parse_qs(parsed.query)
+        
+        return {
+            "type": "vless",
+            "tag": query.get('remarks', [parsed.fragment or 'vless-server'])[0],
+            "server": parsed.hostname,
+            "server_port": parsed.port or 443,
+            "uuid": parsed.username,
+            "flow": query.get('flow', [''])[0],
+            "tls": {
+                "enabled": query.get('security', [''])[0] in ['tls', 'reality'],
+                "server_name": query.get('sni', [parsed.hostname])[0]
+            } if query.get('security', [''])[0] in ['tls', 'reality'] else None,
+            "transport": {
+                "type": query.get('type', ['tcp'])[0],
+                "path": query.get('path', ['/'])[0],
+                "headers": {
+                    "Host": query.get('host', [''])[0]
+                } if query.get('host', [''])[0] else None
+            } if query.get('type', ['tcp'])[0] in ['ws', 'http', 'h2'] else None
+        }
+    except Exception as e:
+        print(f"Error parsing VLESS link: {e}", file=sys.stderr)
+        return None
+
+
+def parse_trojan(link: str) -> Optional[Dict]:
+    """Parse Trojan link"""
+    try:
+        if not link.startswith('trojan://'):
+            return None
+        
+        from urllib.parse import urlparse, parse_qs
+        
+        parsed = urlparse(link)
+        query = parse_qs(parsed.query)
+        
+        return {
+            "type": "trojan",
+            "tag": query.get('remarks', [parsed.fragment or 'trojan-server'])[0],
+            "server": parsed.hostname,
+            "server_port": parsed.port or 443,
+            "password": parsed.username,
+            "tls": {
+                "enabled": True,
+                "server_name": query.get('sni', [parsed.hostname])[0]
+            }
+        }
+    except Exception as e:
+        print(f"Error parsing Trojan link: {e}", file=sys.stderr)
+        return None
+
+
+def parse_ss(link: str) -> Optional[Dict]:
+    """Parse Shadowsocks link"""
+    try:
+        if not link.startswith('ss://'):
+            return None
+        
+        from urllib.parse import urlparse
+        
+        link_data = link[5:]
+        if '@' in link_data:
+            # Format: ss://base64(method:password)@server:port#tag
+            userinfo, rest = link_data.split('@', 1)
+            decoded = decode_base64(userinfo)
+            method, password = decoded.split(':', 1)
+            server_port, *tag = rest.split('#', 1)
+            server, port = server_port.split(':', 1)
+            tag = tag[0] if tag else 'ss-server'
+        else:
+            # Format: ss://base64(method:password@server:port)#tag
+            link_data, *tag = link_data.split('#', 1)
+            decoded = decode_base64(link_data)
+            tag = tag[0] if tag else 'ss-server'
+            method_password, server_port = decoded.split('@', 1)
+            method, password = method_password.split(':', 1)
+            server, port = server_port.split(':', 1)
+        
+        return {
+            "type": "shadowsocks",
+            "tag": tag,
+            "server": server,
+            "server_port": int(port),
+            "method": method,
+            "password": password
+        }
+    except Exception as e:
+        print(f"Error parsing Shadowsocks link: {e}", file=sys.stderr)
+        return None
+
+
+def parse_subscription_data(data: str) -> List[Dict]:
+    """Parse subscription data and extract server configs"""
+    # Try to decode as base64
+    decoded = decode_base64(data)
+    
+    lines = decoded.strip().split('\n')
+    servers = []
+    
+    for line in lines:
+        line = line.strip()
+        if not line:
+            continue
+        
+        server = None
+        if line.startswith('vmess://'):
+            server = parse_vmess(line)
+        elif line.startswith('vless://'):
+            server = parse_vless(line)
+        elif line.startswith('trojan://'):
+            server = parse_trojan(line)
+        elif line.startswith('ss://'):
+            server = parse_ss(line)
+        
+        if server:
+            # Clean up None values
+            server = {k: v for k, v in server.items() if v is not None}
+            servers.append(server)
+    
+    return servers
+
+
+def generate_singbox_config(servers: List[Dict], exc_domains: List[str], exc_ips: List[str], use_tun: bool = False) -> Dict:
+    """Generate sing-box configuration"""
+    
+    # Create outbound tags
+    outbound_tags = [s['tag'] for s in servers]
+    
+    # Prepare domains (add dot prefix)
+    if exc_domains:
+        exc_domains = prepare_domains(exc_domains)
+    
+    # Build routing rules
+    rules = [
+        {
+            "action": "sniff"
+        },
+        {
+            "protocol": "dns",
+            "action": "hijack-dns"
+        }
+    ]
+    
+    # Add direct rules for excluded domains
+    if exc_domains:
+        rules.append({
+            "domain_suffix": exc_domains,
+            "outbound": "direct"
+        })
+    
+    # Add direct rules for excluded IPs
+    if exc_ips:
+        rules.append({
+            "ip_cidr": exc_ips,
+            "outbound": "direct"
+        })
+    
+    rules.append({
+        "ip_is_private": True,
+        "outbound": "direct"
+    })
+    
+    config = {
+        "log": {
+            "level": "info",
+            "timestamp": True
+        },
+        "dns": {
+            "servers": [
+                {
+                    "type": "https",
+                    "tag": "remote",
+                    "server": "8.8.8.8",
+                    "server_port": 443,
+                    "domain_resolver": "local",
+                    "detour": "proxy"
+                },
+                {
+                    "type": "udp",
+                    "tag": "local",
+                    "server": "223.5.5.5",
+                    "server_port": 53
+                }
+            ],
+            "rules": [],
+            "strategy": "ipv4_only"
+        },
+        "inbounds": [
+            {
+                "type": "tun",
+                "tag": "tun-in",
+                "interface_name": "tun0",
+                "address": [
+                    "172.19.0.1/30",
+                    "fdfe:dcba:9876::1/126"
+                ],
+                "mtu": 9000,
+                "auto_route": True,
+                "strict_route": True,
+                "stack": "system",
+                "endpoint_independent_nat": True
+            },
+            {
+                "type": "mixed",
+                "tag": "mixed-in",
+                "listen": "127.0.0.1",
+                "listen_port": 2080
+            }
+        ] if use_tun else [
+            {
+                "type": "mixed",
+                "tag": "mixed-in",
+                "listen": "127.0.0.1",
+                "listen_port": 2080
+            }
+        ],
+        "outbounds": [
+            {
+                "type": "selector",
+                "tag": "proxy",
+                "outbounds": outbound_tags + ["direct"]
+            }
+        ] + servers + [
+            {
+                "type": "direct",
+                "tag": "direct"
+            },
+            {
+                "type": "block",
+                "tag": "block"
+            }
+        ],
+        "route": {
+            "rules": rules,
+            "final": "proxy",
+            "auto_detect_interface": True,
+            "default_domain_resolver": "local"
+        }
+    }
+    
+    return config
+
+
+def main():
+    """Main function"""
+    args = parse_arguments()
+    
+    # Fetch or read subscription data
+    if args.link:
+        print(f"Fetching subscription from: {args.link}")
+        data = fetch_subscription(args.link)
+    else:
+        print(f"Reading subscription from file: {args.file}")
+        data = read_file(args.file)
+    
+    # Parse subscription
+    print("Parsing subscription data...")
+    servers = parse_subscription_data(data)
+    
+    if not servers:
+        print("Error: No valid servers found in subscription", file=sys.stderr)
+        sys.exit(1)
+    
+    print(f"Found {len(servers)} servers")
+    
+    # Read exclusion files
+    exc_domains = read_exclusion_file(args.exc_dom)
+    exc_ips = read_exclusion_file(args.exc_ips)
+    
+    if exc_domains:
+        print(f"Loaded {len(exc_domains)} excluded domains")
+    if exc_ips:
+        print(f"Loaded {len(exc_ips)} excluded IPs")
+    
+    # Generate config
+    print("Generating sing-box config...")
+    config = generate_singbox_config(servers, exc_domains, exc_ips, args.tun)
+    
+    if args.tun:
+        print("TUN mode enabled (requires root privileges)")
+    
+    # Write output
+    with open(args.out, 'w') as f:
+        json.dump(config, f, indent=2, ensure_ascii=False)
+    
+    print(f"Config saved to: {args.out}")
+
+
+if __name__ == '__main__':
+    main()

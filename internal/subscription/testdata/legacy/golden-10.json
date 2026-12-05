@@ -1,0 +1,25 @@
+[
+ {
+  "flow": "",
+  "server": "node11.example.com",
+  "server_port": 2053,
+  "tag": "VlessGRPC",
+  "tls": {
+   "enabled": true,
+   "server_name": "node11.example.com"
+  },
+  "type": "vless",
+  "uuid": "66666666-6666-6666-6666-666666666666"
+ },
+ {
+  "password": "pass11",
+  "server": "node11b.example.com",
+  "server_port": 8443,
+  "tag": "Trojan11",
+  "tls": {
+   "enabled": true,
+   "server_name": "node11b.example.com"
+  },
+  "type": "trojan"
+ }
+]

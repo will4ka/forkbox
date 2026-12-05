@@ -1,0 +1,41 @@
+[
+ {
+  "flow": "",
+  "server": "node12a.example.com",
+  "server_port": 443,
+  "tag": "B64One",
+  "tls": {
+   "enabled": true,
+   "server_name": "node12a.example.com"
+  },
+  "transport": {
+   "headers": {
+    "Host": "cdn12.example.com"
+   },
+   "path": "/a",
+   "type": "ws"
+  },
+  "type": "vless",
+  "uuid": "77777777-7777-7777-7777-777777777777"
+ },
+ {
+  "password": "pass12",
+  "server": "node12b.example.com",
+  "server_port": 8443,
+  "tag": "B64Two",
+  "tls": {
+   "enabled": true,
+   "server_name": "node12b.example.com"
+  },
+  "type": "trojan"
+ },
+ {
+  "alter_id": 0,
+  "security": "auto",
+  "server": "node4.example.com",
+  "server_port": 443,
+  "tag": "VmessTCP",
+  "type": "vmess",
+  "uuid": "44444444-4444-4444-4444-444444444444"
+ }
+]

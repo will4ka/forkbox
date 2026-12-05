@@ -1,0 +1,1 @@
+trojan://secretpass@node6.example.com:443?sni=sni6.example.com#Trojan

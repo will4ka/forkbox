@@ -1,0 +1,4 @@
+# comment
+vless://11111111-1111-1111-1111-111111111111@r.example.com:443?security=tls&sni=r.example.com#Raw1
+garbage-line
+trojan://tp@rt.example.com:8443#Raw2

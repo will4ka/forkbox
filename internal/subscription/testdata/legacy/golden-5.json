@@ -1,0 +1,13 @@
+[
+ {
+  "password": "secretpass",
+  "server": "node6.example.com",
+  "server_port": 443,
+  "tag": "Trojan",
+  "tls": {
+   "enabled": true,
+   "server_name": "sni6.example.com"
+  },
+  "type": "trojan"
+ }
+]

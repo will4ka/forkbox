@@ -1,0 +1,1 @@
+vless://22222222-2222-2222-2222-222222222222@node2.example.com:443?security=tls&sni=sni2.example.com&type=ws&path=%2Fws&host=cdn2.example.com&alpn=h2%2Chttp%2F1.1#VlessWS

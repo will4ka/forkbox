@@ -1,0 +1,13 @@
+[
+ {
+  "password": "secretpass2",
+  "server": "node7.example.com",
+  "server_port": 443,
+  "tag": "TrojanWS",
+  "tls": {
+   "enabled": true,
+   "server_name": "node7.example.com"
+  },
+  "type": "trojan"
+ }
+]

@@ -1,0 +1,10 @@
+[
+ {
+  "flow": "",
+  "server": "node1.example.com",
+  "server_port": 8443,
+  "tag": "VlessTCP",
+  "type": "vless",
+  "uuid": "11111111-1111-1111-1111-111111111111"
+ }
+]

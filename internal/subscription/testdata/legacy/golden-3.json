@@ -1,0 +1,11 @@
+[
+ {
+  "alter_id": 0,
+  "security": "auto",
+  "server": "node4.example.com",
+  "server_port": 443,
+  "tag": "VmessTCP",
+  "type": "vmess",
+  "uuid": "44444444-4444-4444-4444-444444444444"
+ }
+]

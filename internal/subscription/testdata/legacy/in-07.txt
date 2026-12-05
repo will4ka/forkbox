@@ -1,0 +1,1 @@
+trojan://secretpass2@node7.example.com:443?type=ws&path=%2Ftj&host=cdn7.example.com&sni=node7.example.com#TrojanWS

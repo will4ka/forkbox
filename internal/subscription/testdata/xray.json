@@ -1,0 +1,8 @@
+{
+  "outbounds": [
+    {"protocol": "vless", "tag": "X-VL", "settings": {"vnext": [{"address": "xv.example.com", "port": 443, "users": [{"id": "11111111-1111-1111-1111-111111111111", "encryption": "none", "flow": "xtls-rprx-vision"}]}]}, "streamSettings": {"network": "ws", "security": "tls", "tlsSettings": {"serverName": "s.example.com", "allowInsecure": true, "fingerprint": "chrome", "alpn": ["h2", "http/1.1"]}, "wsSettings": {"path": "/xw", "headers": {"Host": "cdn.example.com"}}}},
+    {"protocol": "trojan", "tag": "X-TJ", "settings": {"servers": [{"address": "xt.example.com", "port": 8443, "password": "tp"}]}, "streamSettings": {"network": "grpc", "security": "tls", "tlsSettings": {"serverName": "s.example.com"}, "grpcSettings": {"serviceName": "gsvc"}}},
+    {"protocol": "shadowsocks", "tag": "X-SS", "settings": {"servers": [{"address": "xs.example.com", "port": 8388, "password": "pw", "method": "aes-256-gcm"}]}},
+    {"protocol": "freedom", "tag": "direct"}
+  ]
+}

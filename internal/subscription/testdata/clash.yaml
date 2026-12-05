@@ -1,0 +1,11 @@
+proxies:
+  - {name: "C-SS", type: ss, server: cs.example.com, port: 8388, cipher: aes-256-gcm, password: pw}
+  - {name: "C-VM", type: vmess, server: cv.example.com, port: 443, uuid: "11111111-1111-1111-1111-111111111111", alterId: 2, cipher: auto, network: ws, ws-opts: {path: /ray, headers: {Host: cdn.example.com}}, tls: true, servername: s.example.com}
+  - {name: "C-VL", type: vless, server: cl.example.com, port: 443, uuid: "11111111-1111-1111-1111-111111111111", network: ws, tls: true, servername: s.example.com, reality-opts: {public-key: PK, short-id: ab}, client-fingerprint: chrome, flow: xtls-rprx-vision}
+  - {name: "C-TJ", type: trojan, server: ct.example.com, port: 443, password: tp, sni: s.example.com, skip-cert-verify: true, network: grpc, grpc-opts: {grpc-service-name: gs}}
+  - {name: "C-HY", type: hysteria2, server: ch.example.com, port: 443, password: hp, obfs: salamander, obfs-password: op, up: 100, down: 200, sni: s.example.com}
+  - {name: "C-TU", type: tuic, server: cu.example.com, port: 443, uuid: "11111111-1111-1111-1111-111111111111", password: tup, congestion-controller: bbr, udp-relay-mode: native, alpn: [h3], sni: s.example.com}
+  - {name: "C-SO", type: socks5, server: co.example.com, port: 1080, username: u, password: p}
+  - {name: "C-HT", type: http, server: cp.example.com, port: 8080, username: u, password: p}
+  - {name: "C-BAD", type: ss, server: cb.example.com, port: 8388, cipher: aes-256-gcm, password: pw, plugin: v2ray-plugin}
+  - {name: "C-NO", type: wireguard, server: cn.example.com, port: 51820}

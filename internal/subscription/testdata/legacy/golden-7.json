@@ -1,0 +1,10 @@
+[
+ {
+  "method": "aes-256-gcm",
+  "password": "sspass1",
+  "server": "node8.example.com",
+  "server_port": 8388,
+  "tag": "SS1",
+  "type": "shadowsocks"
+ }
+]

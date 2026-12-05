@@ -1,0 +1,22 @@
+[
+ {
+  "alter_id": 2,
+  "security": "aes-128-gcm",
+  "server": "node5.example.com",
+  "server_port": 443,
+  "tag": "VmessWS",
+  "tls": {
+   "enabled": true,
+   "server_name": "sni5.example.com"
+  },
+  "transport": {
+   "headers": {
+    "Host": "cdn5.example.com"
+   },
+   "path": "/ray",
+   "type": "ws"
+  },
+  "type": "vmess",
+  "uuid": "55555555-5555-5555-5555-555555555555"
+ }
+]
