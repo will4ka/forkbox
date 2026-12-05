@@ -126,6 +126,16 @@ func run() error {
 		return nil
 	}
 
+	// The core is exec'd with its runtime dir as cwd, so the paths must not
+	// depend on ours: resolve the directory flags to absolute form.
+	for _, dir := range []*string{&p.ConfigDir, &p.DataDir, &p.RunDir} {
+		abs, err := filepath.Abs(*dir)
+		if err != nil {
+			return fmt.Errorf("resolve %s: %w", *dir, err)
+		}
+		*dir = abs
+	}
+
 	var d *daemon.Daemon
 	logger := slog.New(&logBridge{
 		base: slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelInfo}),
@@ -148,6 +158,7 @@ func run() error {
 		g, err := user.LookupGroup(*socketGroup)
 		if err != nil {
 			logger.Warn("socket group not found, leaving socket permissions to defaults", "group", *socketGroup, "error", err)
+			*socketGroup = "" // the warning must be true: a missing group must not abort startup
 		} else {
 			gid, err := strconv.Atoi(g.Gid)
 			if err != nil {
