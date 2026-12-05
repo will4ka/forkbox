@@ -14,3 +14,4 @@
 - daemonhttp.md — internal/daemonhttp (маршруты §6 на api.Service, ETag/If-Match, logs follow SSE) + cmd/lxboxd (флаги, flock, sd_notify, лог-мост в кольцо демона).
 - cli.md — cmd/lxbox-cli: cobra-команды и флаги, rawDo для YAML/If-Match, golden-тесты, офлайн config gen.
 - tui.md — internal/tui + cmd/lxbox: экраны Bubble Tea (7 вкладок), шов API/fake, SSE-переподключение, золотые снимки.
+- daemon.md — internal/daemon: реализация api.Service (state/profiles/apply/up/down/restore, engine, runtime poll/nodes/groups/test, subs, geo/rule-sets, cores, jobs/logs/snapshot), тесты с fake-ядром и httptest.
