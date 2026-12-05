@@ -224,7 +224,7 @@ func selectedTags(p *profile.Profile, proxies map[string]clash.Proxy) map[string
 	}
 	for _, g := range p.Groups {
 		if px, ok := proxies[g.Tag]; ok && px.Now != "" {
-			out[px.Now] = true
+			out[resolveSelected(px.Now, proxies)] = true
 		}
 	}
 	for _, s := range p.Subscriptions {
@@ -232,7 +232,7 @@ func selectedTags(p *profile.Profile, proxies map[string]clash.Proxy) map[string
 			continue
 		}
 		if px, ok := proxies[s.ID]; ok && px.Now != "" {
-			out[px.Now] = true
+			out[resolveSelected(px.Now, proxies)] = true
 		}
 	}
 	return out
@@ -307,13 +307,26 @@ func (d *Daemon) Groups(ctx context.Context) ([]api.Group, error) {
 		}
 		if running {
 			if px, ok := proxies[g.Tag]; ok {
-				group.Selected = px.Now
+				group.Selected = resolveSelected(px.Now, proxies)
 			}
 			group.Warnings = groupWarnings(group.Outbounds, proxies)
 		}
 		out = append(out, group)
 	}
 	return out, nil
+}
+
+// resolveSelected follows the chain of Now pointers through the strategy
+// outbounds (tag-auto for fastest and the like) to the node the core uses.
+func resolveSelected(now string, proxies map[string]clash.Proxy) string {
+	for i := 0; i < 4; i++ {
+		px, ok := proxies[now]
+		if !ok || px.Now == "" || px.Now == now {
+			break
+		}
+		now = px.Now
+	}
+	return now
 }
 
 // groupOutbounds expands member references into outbound tags.

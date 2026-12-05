@@ -208,6 +208,7 @@ func (d *Daemon) restore(ctx context.Context) {
 	d.mu.Lock()
 	running := d.st.Running
 	coreName := d.st.Core
+	applied := d.st.AppliedRevision
 	d.mu.Unlock()
 	if !running || coreName == "" {
 		return
@@ -226,12 +227,39 @@ func (d *Daemon) restore(ctx context.Context) {
 		d.publishState()
 		return
 	}
+	// Render before the start: the API may be polled the moment the core
+	// reports running, and the node list must describe it by then.
+	derived := d.derivedFor(ctx, applied)
 	if err := eng.Start(ctx); err != nil {
 		d.AddLog(api.SourceDaemon, "restore: %v", err)
 		d.publishState()
 		return
 	}
+	d.mu.Lock()
+	if derived != nil {
+		d.lastBuild, d.lastInput = derived.build, derived.input
+	}
+	d.mu.Unlock()
 	d.publishState()
+}
+
+// derivedFor renders the active profile without side effects and returns the
+// result only while it still hashes to the applied revision: the saved config
+// cannot be described by a profile that changed after it was applied.
+func (d *Daemon) derivedFor(ctx context.Context, applied string) *assembled {
+	p, err := d.activeProfile()
+	if err != nil {
+		return nil
+	}
+	a, err := d.assemble(ctx, p, false)
+	if err != nil {
+		return nil
+	}
+	if a.revision != applied {
+		d.AddLog(api.SourceDaemon, "restore: profile %s changed since the applied revision; apply to refresh nodes", p.Name)
+		return nil
+	}
+	return a
 }
 
 func (d *Daemon) configPath(coreName string) string {

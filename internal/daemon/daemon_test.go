@@ -319,6 +319,7 @@ func TestRestoreOnRun(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(func() { _ = d2.Close() }) // stop the restored core: the fake process would outlive the test
 	runCtx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	go func() { _ = d2.Run(runCtx) }()
@@ -326,6 +327,68 @@ func TestRestoreOnRun(t *testing.T) {
 	for time.Now().Before(deadline) {
 		st, _ := d2.Status(context.Background())
 		if st.State == "running" {
+			// The core was started from the saved config: the node list must
+			// still describe it before any apply.
+			nodes, err := d2.Nodes(context.Background())
+			if err != nil || len(nodes) == 0 {
+				logs, _ := d2.Logs(context.Background(), 30, nil)
+				for _, l := range logs {
+					t.Logf("daemon log: %s", l.Line)
+				}
+				t.Fatalf("nodes after restore = %v, %v", nodes, err)
+			}
+			groups, err := d2.Groups(context.Background())
+			if err != nil || len(groups) == 0 || len(groups[0].Outbounds) == 0 {
+				t.Fatalf("groups after restore = %+v, %v", groups, err)
+			}
+			return
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	st, _ := d2.Status(context.Background())
+	t.Fatalf("not restored: %+v", st)
+}
+
+// A profile edited while the daemon was down no longer describes the saved
+// config: restore must still start the core and must not crash.
+func TestRestoreAfterProfileEdit(t *testing.T) {
+	d := newEnv(t)
+	installFakeCore(t, d)
+	ln, port := listenPort(t)
+	defer ln.Close()
+	writeActiveProfile(t, d, testProfile("edited", port))
+	ctx := context.Background()
+	if _, err := d.Apply(ctx); err != nil {
+		t.Fatalf("apply: %v", err)
+	}
+	if err := d.Close(); err != nil {
+		t.Fatalf("close: %v", err)
+	}
+	p, err := profile.Load(d.paths.ProfileFile("edited"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	p.Inbounds.Mixed.Port++ // a different profile, the saved config stays as applied
+	if err := profile.Save(d.paths.ProfileFile("edited"), p); err != nil {
+		t.Fatal(err)
+	}
+
+	d2, err := New(Options{Paths: d.paths, PollEvery: 50 * time.Millisecond})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = d2.Close() }) // stop the restored core: the fake process would outlive the test
+	runCtx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	go func() { _ = d2.Run(runCtx) }()
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) {
+		st, _ := d2.Status(context.Background())
+		if st.State == "running" {
+			nodes, _ := d2.Nodes(ctx)
+			if len(nodes) != 0 {
+				t.Fatalf("nodes of an unapplied profile leaked into the runtime view: %+v", nodes)
+			}
 			return
 		}
 		time.Sleep(20 * time.Millisecond)
