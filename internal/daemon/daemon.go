@@ -17,11 +17,11 @@ import (
 
 // Options configures the daemon. Zero values select the defaults.
 type Options struct {
-	Paths       paths.Paths  // roots; zero value means paths.Default()
-	ClashListen string       // host:port of the core clash API, default 127.0.0.1:2090
+	Paths       paths.Paths   // roots; zero value means paths.Default()
+	ClashListen string        // host:port of the core clash API, default 127.0.0.1:2090
 	PollEvery   time.Duration // clash API polling interval, default 2s
-	Group       string       // group allowed to reach the control socket, optional
-	GroupRW     bool         // make the control socket group-accessible
+	Group       string        // group allowed to reach the control socket, optional
+	GroupRW     bool          // make the control socket group-accessible
 }
 
 // Daemon implements api.Service.

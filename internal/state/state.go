@@ -14,10 +14,10 @@ import (
 
 // State is the content of state.yaml.
 type State struct {
-	ActiveProfile   string    `yaml:"active_profile"`
-	AppliedRevision string    `yaml:"applied_revision"`
-	Core            string    `yaml:"core"`
-	CoreVersion     string    `yaml:"core_version"`
+	ActiveProfile   string `yaml:"active_profile"`
+	AppliedRevision string `yaml:"applied_revision"`
+	Core            string `yaml:"core"`
+	CoreVersion     string `yaml:"core_version"`
 	// Running says whether the VPN should be up: the daemon restores the
 	// last applied config on start when it is true. Down clears it.
 	Running bool `yaml:"running"`
