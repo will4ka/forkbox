@@ -1,0 +1,5864 @@
+{
+ "countries": [
+  {
+   "code": "ad",
+   "title": "Андорра",
+   "title_en": "Andorra",
+   "tld": "ad",
+   "domains": {
+    "id": "tld-ad",
+    "code": "ad",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Андорра (TLD)",
+    "tld": "ad",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-ad",
+    "code": "ad",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Андорра",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-ad.srs"
+   }
+  },
+  {
+   "code": "ae",
+   "title": "Объединенные Арабские Эмираты",
+   "title_en": "United Arab Emirates",
+   "tld": "ae",
+   "domains": {
+    "id": "tld-ae",
+    "code": "ae",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Объединенные Арабские Эмираты (TLD)",
+    "tld": "ae",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-ae",
+    "code": "ae",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Объединенные Арабские Эмираты",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-ae.srs"
+   }
+  },
+  {
+   "code": "af",
+   "title": "Афганистан",
+   "title_en": "Afghanistan",
+   "tld": "af",
+   "domains": {
+    "id": "tld-af",
+    "code": "af",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Афганистан (TLD)",
+    "tld": "af",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-af",
+    "code": "af",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Афганистан",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-af.srs"
+   }
+  },
+  {
+   "code": "ag",
+   "title": "Антигуа и Барбуда",
+   "title_en": "Antigua and Barbuda",
+   "tld": "ag",
+   "domains": {
+    "id": "tld-ag",
+    "code": "ag",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Антигуа и Барбуда (TLD)",
+    "tld": "ag",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-ag",
+    "code": "ag",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Антигуа и Барбуда",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-ag.srs"
+   }
+  },
+  {
+   "code": "ai",
+   "title": "Anguilla",
+   "title_en": "Anguilla",
+   "tld": "ai",
+   "domains": {
+    "id": "tld-ai",
+    "code": "ai",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Anguilla (TLD)",
+    "tld": "ai",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-ai",
+    "code": "ai",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Anguilla",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-ai.srs"
+   }
+  },
+  {
+   "code": "al",
+   "title": "Албания",
+   "title_en": "Albania",
+   "tld": "al",
+   "domains": {
+    "id": "tld-al",
+    "code": "al",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Албания (TLD)",
+    "tld": "al",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-al",
+    "code": "al",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Албания",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-al.srs"
+   }
+  },
+  {
+   "code": "am",
+   "title": "Армения",
+   "title_en": "Armenia",
+   "tld": "am",
+   "domains": {
+    "id": "tld-am",
+    "code": "am",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Армения (TLD)",
+    "tld": "am",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-am",
+    "code": "am",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Армения",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-am.srs"
+   }
+  },
+  {
+   "code": "ao",
+   "title": "Ангола",
+   "title_en": "Angola",
+   "tld": "ao",
+   "domains": {
+    "id": "tld-ao",
+    "code": "ao",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Ангола (TLD)",
+    "tld": "ao",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-ao",
+    "code": "ao",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Ангола",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-ao.srs"
+   }
+  },
+  {
+   "code": "aq",
+   "title": "Antarctica",
+   "title_en": "Antarctica",
+   "tld": "aq",
+   "domains": {
+    "id": "tld-aq",
+    "code": "aq",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Antarctica (TLD)",
+    "tld": "aq",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-aq",
+    "code": "aq",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Antarctica",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-aq.srs"
+   }
+  },
+  {
+   "code": "ar",
+   "title": "Аргентина",
+   "title_en": "Argentina",
+   "tld": "ar",
+   "domains": {
+    "id": "tld-ar",
+    "code": "ar",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Аргентина (TLD)",
+    "tld": "ar",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-ar",
+    "code": "ar",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Аргентина",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-ar.srs"
+   }
+  },
+  {
+   "code": "as",
+   "title": "American Samoa",
+   "title_en": "American Samoa",
+   "tld": "as",
+   "domains": {
+    "id": "tld-as",
+    "code": "as",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: American Samoa (TLD)",
+    "tld": "as",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-as",
+    "code": "as",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: American Samoa",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-as.srs"
+   }
+  },
+  {
+   "code": "at",
+   "title": "Австрия",
+   "title_en": "Austria",
+   "tld": "at",
+   "domains": {
+    "id": "tld-at",
+    "code": "at",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Австрия (TLD)",
+    "tld": "at",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-at",
+    "code": "at",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Австрия",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-at.srs"
+   }
+  },
+  {
+   "code": "au",
+   "title": "Австралия",
+   "title_en": "Australia",
+   "tld": "au",
+   "domains": {
+    "id": "tld-au",
+    "code": "au",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Австралия (TLD)",
+    "tld": "au",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-au",
+    "code": "au",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Австралия",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-au.srs"
+   }
+  },
+  {
+   "code": "aw",
+   "title": "Aruba",
+   "title_en": "Aruba",
+   "tld": "aw",
+   "domains": {
+    "id": "tld-aw",
+    "code": "aw",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Aruba (TLD)",
+    "tld": "aw",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-aw",
+    "code": "aw",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Aruba",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-aw.srs"
+   }
+  },
+  {
+   "code": "ax",
+   "title": "Åland Islands",
+   "title_en": "Åland Islands",
+   "tld": "ax",
+   "domains": {
+    "id": "tld-ax",
+    "code": "ax",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Åland Islands (TLD)",
+    "tld": "ax",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-ax",
+    "code": "ax",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Åland Islands",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-ax.srs"
+   }
+  },
+  {
+   "code": "az",
+   "title": "Азербайджан",
+   "title_en": "Azerbaijan",
+   "tld": "az",
+   "domains": {
+    "id": "tld-az",
+    "code": "az",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Азербайджан (TLD)",
+    "tld": "az",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-az",
+    "code": "az",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Азербайджан",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-az.srs"
+   }
+  },
+  {
+   "code": "ba",
+   "title": "Босния и Герцеговина",
+   "title_en": "Bosnia and Herzegovina",
+   "tld": "ba",
+   "domains": {
+    "id": "tld-ba",
+    "code": "ba",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Босния и Герцеговина (TLD)",
+    "tld": "ba",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-ba",
+    "code": "ba",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Босния и Герцеговина",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-ba.srs"
+   }
+  },
+  {
+   "code": "bb",
+   "title": "Барбадос",
+   "title_en": "Barbados",
+   "tld": "bb",
+   "domains": {
+    "id": "tld-bb",
+    "code": "bb",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Барбадос (TLD)",
+    "tld": "bb",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-bb",
+    "code": "bb",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Барбадос",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-bb.srs"
+   }
+  },
+  {
+   "code": "bd",
+   "title": "Бангладеш",
+   "title_en": "Bangladesh",
+   "tld": "bd",
+   "domains": {
+    "id": "tld-bd",
+    "code": "bd",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Бангладеш (TLD)",
+    "tld": "bd",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-bd",
+    "code": "bd",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Бангладеш",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-bd.srs"
+   }
+  },
+  {
+   "code": "be",
+   "title": "Бельгия",
+   "title_en": "Belgium",
+   "tld": "be",
+   "domains": {
+    "id": "tld-be",
+    "code": "be",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Бельгия (TLD)",
+    "tld": "be",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-be",
+    "code": "be",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Бельгия",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-be.srs"
+   }
+  },
+  {
+   "code": "bf",
+   "title": "Буркина-Фасо",
+   "title_en": "Burkina Faso",
+   "tld": "bf",
+   "domains": {
+    "id": "tld-bf",
+    "code": "bf",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Буркина-Фасо (TLD)",
+    "tld": "bf",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-bf",
+    "code": "bf",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Буркина-Фасо",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-bf.srs"
+   }
+  },
+  {
+   "code": "bg",
+   "title": "Болгария",
+   "title_en": "Bulgaria",
+   "tld": "bg",
+   "domains": {
+    "id": "tld-bg",
+    "code": "bg",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Болгария (TLD)",
+    "tld": "bg",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-bg",
+    "code": "bg",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Болгария",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-bg.srs"
+   }
+  },
+  {
+   "code": "bh",
+   "title": "Бахрейн",
+   "title_en": "Bahrain",
+   "tld": "bh",
+   "domains": {
+    "id": "tld-bh",
+    "code": "bh",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Бахрейн (TLD)",
+    "tld": "bh",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-bh",
+    "code": "bh",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Бахрейн",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-bh.srs"
+   }
+  },
+  {
+   "code": "bi",
+   "title": "Бурунди",
+   "title_en": "Burundi",
+   "tld": "bi",
+   "domains": {
+    "id": "tld-bi",
+    "code": "bi",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Бурунди (TLD)",
+    "tld": "bi",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-bi",
+    "code": "bi",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Бурунди",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-bi.srs"
+   }
+  },
+  {
+   "code": "bj",
+   "title": "Бенин",
+   "title_en": "Benin",
+   "tld": "bj",
+   "domains": {
+    "id": "tld-bj",
+    "code": "bj",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Бенин (TLD)",
+    "tld": "bj",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-bj",
+    "code": "bj",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Бенин",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-bj.srs"
+   }
+  },
+  {
+   "code": "bl",
+   "title": "Saint Barthélemy",
+   "title_en": "Saint Barthélemy",
+   "tld": "gp",
+   "domains": {
+    "id": "tld-bl",
+    "code": "bl",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Saint Barthélemy (TLD)",
+    "tld": "gp",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-bl",
+    "code": "bl",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Saint Barthélemy",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-bl.srs"
+   }
+  },
+  {
+   "code": "bm",
+   "title": "Bermuda",
+   "title_en": "Bermuda",
+   "tld": "bm",
+   "domains": {
+    "id": "tld-bm",
+    "code": "bm",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Bermuda (TLD)",
+    "tld": "bm",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-bm",
+    "code": "bm",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Bermuda",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-bm.srs"
+   }
+  },
+  {
+   "code": "bn",
+   "title": "Бруней-Даруссалам",
+   "title_en": "Brunei Darussalam",
+   "tld": "bn",
+   "domains": {
+    "id": "tld-bn",
+    "code": "bn",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Бруней-Даруссалам (TLD)",
+    "tld": "bn",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-bn",
+    "code": "bn",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Бруней-Даруссалам",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-bn.srs"
+   }
+  },
+  {
+   "code": "bo",
+   "title": "Боливия (Многонациональное Государство)",
+   "title_en": "Bolivia, Plurinational State of",
+   "tld": "bo",
+   "domains": {
+    "id": "tld-bo",
+    "code": "bo",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Боливия (Многонациональное Государство) (TLD)",
+    "tld": "bo",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-bo",
+    "code": "bo",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Боливия (Многонациональное Государство)",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-bo.srs"
+   }
+  },
+  {
+   "code": "bq",
+   "title": "Bonaire, Sint Eustatius and Saba",
+   "title_en": "Bonaire, Sint Eustatius and Saba",
+   "tld": "bq",
+   "domains": {
+    "id": "tld-bq",
+    "code": "bq",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Bonaire, Sint Eustatius and Saba (TLD)",
+    "tld": "bq",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-bq",
+    "code": "bq",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Bonaire, Sint Eustatius and Saba",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-bq.srs"
+   }
+  },
+  {
+   "code": "br",
+   "title": "Бразилия",
+   "title_en": "Brazil",
+   "tld": "br",
+   "domains": {
+    "id": "tld-br",
+    "code": "br",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Бразилия (TLD)",
+    "tld": "br",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-br",
+    "code": "br",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Бразилия",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-br.srs"
+   }
+  },
+  {
+   "code": "bs",
+   "title": "Багамские Острова",
+   "title_en": "Bahamas",
+   "tld": "bs",
+   "domains": {
+    "id": "tld-bs",
+    "code": "bs",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Багамские Острова (TLD)",
+    "tld": "bs",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-bs",
+    "code": "bs",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Багамские Острова",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-bs.srs"
+   }
+  },
+  {
+   "code": "bt",
+   "title": "Бутан",
+   "title_en": "Bhutan",
+   "tld": "bt",
+   "domains": {
+    "id": "tld-bt",
+    "code": "bt",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Бутан (TLD)",
+    "tld": "bt",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-bt",
+    "code": "bt",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Бутан",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-bt.srs"
+   }
+  },
+  {
+   "code": "bv",
+   "title": "Bouvet Island",
+   "title_en": "Bouvet Island",
+   "tld": "bv",
+   "domains": {
+    "id": "tld-bv",
+    "code": "bv",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Bouvet Island (TLD)",
+    "tld": "bv",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-bv",
+    "code": "bv",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Bouvet Island",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-bv.srs"
+   }
+  },
+  {
+   "code": "bw",
+   "title": "Ботсвана",
+   "title_en": "Botswana",
+   "tld": "bw",
+   "domains": {
+    "id": "tld-bw",
+    "code": "bw",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Ботсвана (TLD)",
+    "tld": "bw",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-bw",
+    "code": "bw",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Ботсвана",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-bw.srs"
+   }
+  },
+  {
+   "code": "by",
+   "title": "Беларусь",
+   "title_en": "Belarus",
+   "tld": "by",
+   "domains": {
+    "id": "tld-by",
+    "code": "by",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Беларусь (TLD)",
+    "tld": "by",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-by",
+    "code": "by",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Беларусь",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-by.srs"
+   }
+  },
+  {
+   "code": "bz",
+   "title": "Белиз",
+   "title_en": "Belize",
+   "tld": "bz",
+   "domains": {
+    "id": "tld-bz",
+    "code": "bz",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Белиз (TLD)",
+    "tld": "bz",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-bz",
+    "code": "bz",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Белиз",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-bz.srs"
+   }
+  },
+  {
+   "code": "ca",
+   "title": "Канада",
+   "title_en": "Canada",
+   "tld": "ca",
+   "domains": {
+    "id": "tld-ca",
+    "code": "ca",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Канада (TLD)",
+    "tld": "ca",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-ca",
+    "code": "ca",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Канада",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-ca.srs"
+   }
+  },
+  {
+   "code": "cc",
+   "title": "Cocos (Keeling) Islands",
+   "title_en": "Cocos (Keeling) Islands",
+   "tld": "cc",
+   "domains": {
+    "id": "tld-cc",
+    "code": "cc",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Cocos (Keeling) Islands (TLD)",
+    "tld": "cc",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-cc",
+    "code": "cc",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Cocos (Keeling) Islands",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-cc.srs"
+   }
+  },
+  {
+   "code": "cd",
+   "title": "Демократическая Республика Конго",
+   "title_en": "Congo, The Democratic Republic of the",
+   "tld": "cd",
+   "domains": {
+    "id": "tld-cd",
+    "code": "cd",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Демократическая Республика Конго (TLD)",
+    "tld": "cd",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-cd",
+    "code": "cd",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Демократическая Республика Конго",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-cd.srs"
+   }
+  },
+  {
+   "code": "cf",
+   "title": "Центральноафриканская Республика",
+   "title_en": "Central African Republic",
+   "tld": "cf",
+   "domains": {
+    "id": "tld-cf",
+    "code": "cf",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Центральноафриканская Республика (TLD)",
+    "tld": "cf",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-cf",
+    "code": "cf",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Центральноафриканская Республика",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-cf.srs"
+   }
+  },
+  {
+   "code": "cg",
+   "title": "Конго",
+   "title_en": "Congo",
+   "tld": "cg",
+   "domains": {
+    "id": "tld-cg",
+    "code": "cg",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Конго (TLD)",
+    "tld": "cg",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-cg",
+    "code": "cg",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Конго",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-cg.srs"
+   }
+  },
+  {
+   "code": "ch",
+   "title": "Швейцария",
+   "title_en": "Switzerland",
+   "tld": "ch",
+   "domains": {
+    "id": "tld-ch",
+    "code": "ch",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Швейцария (TLD)",
+    "tld": "ch",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-ch",
+    "code": "ch",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Швейцария",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-ch.srs"
+   }
+  },
+  {
+   "code": "ci",
+   "title": "Côte d'Ivoire",
+   "title_en": "Côte d'Ivoire",
+   "tld": "ci",
+   "domains": {
+    "id": "tld-ci",
+    "code": "ci",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Côte d'Ivoire (TLD)",
+    "tld": "ci",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-ci",
+    "code": "ci",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Côte d'Ivoire",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-ci.srs"
+   }
+  },
+  {
+   "code": "ck",
+   "title": "Острова Кука **",
+   "title_en": "Cook Islands",
+   "tld": "ck",
+   "domains": {
+    "id": "tld-ck",
+    "code": "ck",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Острова Кука ** (TLD)",
+    "tld": "ck",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-ck",
+    "code": "ck",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Острова Кука **",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-ck.srs"
+   }
+  },
+  {
+   "code": "cl",
+   "title": "Чили",
+   "title_en": "Chile",
+   "tld": "cl",
+   "domains": {
+    "id": "tld-cl",
+    "code": "cl",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Чили (TLD)",
+    "tld": "cl",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-cl",
+    "code": "cl",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Чили",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-cl.srs"
+   }
+  },
+  {
+   "code": "cm",
+   "title": "Камерун",
+   "title_en": "Cameroon",
+   "tld": "cm",
+   "domains": {
+    "id": "tld-cm",
+    "code": "cm",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Камерун (TLD)",
+    "tld": "cm",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-cm",
+    "code": "cm",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Камерун",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-cm.srs"
+   }
+  },
+  {
+   "code": "cn",
+   "title": "Китай",
+   "title_en": "China",
+   "tld": "cn",
+   "domains": {
+    "id": "tld-cn",
+    "code": "cn",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Китай (TLD)",
+    "tld": "cn",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-cn",
+    "code": "cn",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Китай",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-cn.srs"
+   }
+  },
+  {
+   "code": "co",
+   "title": "Колумбия",
+   "title_en": "Colombia",
+   "tld": "co",
+   "domains": {
+    "id": "tld-co",
+    "code": "co",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Колумбия (TLD)",
+    "tld": "co",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-co",
+    "code": "co",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Колумбия",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-co.srs"
+   }
+  },
+  {
+   "code": "cr",
+   "title": "Коста-Рика",
+   "title_en": "Costa Rica",
+   "tld": "cr",
+   "domains": {
+    "id": "tld-cr",
+    "code": "cr",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Коста-Рика (TLD)",
+    "tld": "cr",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-cr",
+    "code": "cr",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Коста-Рика",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-cr.srs"
+   }
+  },
+  {
+   "code": "cu",
+   "title": "Куба",
+   "title_en": "Cuba",
+   "tld": "cu",
+   "domains": {
+    "id": "tld-cu",
+    "code": "cu",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Куба (TLD)",
+    "tld": "cu",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-cu",
+    "code": "cu",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Куба",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-cu.srs"
+   }
+  },
+  {
+   "code": "cv",
+   "title": "Кабо-Верде",
+   "title_en": "Cabo Verde",
+   "tld": "cv",
+   "domains": {
+    "id": "tld-cv",
+    "code": "cv",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Кабо-Верде (TLD)",
+    "tld": "cv",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-cv",
+    "code": "cv",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Кабо-Верде",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-cv.srs"
+   }
+  },
+  {
+   "code": "cw",
+   "title": "Curaçao",
+   "title_en": "Curaçao",
+   "tld": "cw",
+   "domains": {
+    "id": "tld-cw",
+    "code": "cw",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Curaçao (TLD)",
+    "tld": "cw",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-cw",
+    "code": "cw",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Curaçao",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-cw.srs"
+   }
+  },
+  {
+   "code": "cx",
+   "title": "Christmas Island",
+   "title_en": "Christmas Island",
+   "tld": "cx",
+   "domains": {
+    "id": "tld-cx",
+    "code": "cx",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Christmas Island (TLD)",
+    "tld": "cx",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-cx",
+    "code": "cx",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Christmas Island",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-cx.srs"
+   }
+  },
+  {
+   "code": "cy",
+   "title": "Кипр",
+   "title_en": "Cyprus",
+   "tld": "cy",
+   "domains": {
+    "id": "tld-cy",
+    "code": "cy",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Кипр (TLD)",
+    "tld": "cy",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-cy",
+    "code": "cy",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Кипр",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-cy.srs"
+   }
+  },
+  {
+   "code": "cz",
+   "title": "Чехия",
+   "title_en": "Czechia",
+   "tld": "cz",
+   "domains": {
+    "id": "tld-cz",
+    "code": "cz",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Чехия (TLD)",
+    "tld": "cz",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-cz",
+    "code": "cz",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Чехия",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-cz.srs"
+   }
+  },
+  {
+   "code": "de",
+   "title": "Германия",
+   "title_en": "Germany",
+   "tld": "de",
+   "domains": {
+    "id": "tld-de",
+    "code": "de",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Германия (TLD)",
+    "tld": "de",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-de",
+    "code": "de",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Германия",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-de.srs"
+   }
+  },
+  {
+   "code": "dj",
+   "title": "Джибути",
+   "title_en": "Djibouti",
+   "tld": "dj",
+   "domains": {
+    "id": "tld-dj",
+    "code": "dj",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Джибути (TLD)",
+    "tld": "dj",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-dj",
+    "code": "dj",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Джибути",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-dj.srs"
+   }
+  },
+  {
+   "code": "dk",
+   "title": "Дания",
+   "title_en": "Denmark",
+   "tld": "dk",
+   "domains": {
+    "id": "tld-dk",
+    "code": "dk",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Дания (TLD)",
+    "tld": "dk",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-dk",
+    "code": "dk",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Дания",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-dk.srs"
+   }
+  },
+  {
+   "code": "dm",
+   "title": "Доминика",
+   "title_en": "Dominica",
+   "tld": "dm",
+   "domains": {
+    "id": "tld-dm",
+    "code": "dm",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Доминика (TLD)",
+    "tld": "dm",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-dm",
+    "code": "dm",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Доминика",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-dm.srs"
+   }
+  },
+  {
+   "code": "do",
+   "title": "Доминиканская Республика",
+   "title_en": "Dominican Republic",
+   "tld": "do",
+   "domains": {
+    "id": "tld-do",
+    "code": "do",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Доминиканская Республика (TLD)",
+    "tld": "do",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-do",
+    "code": "do",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Доминиканская Республика",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-do.srs"
+   }
+  },
+  {
+   "code": "dz",
+   "title": "Алжир",
+   "title_en": "Algeria",
+   "tld": "dz",
+   "domains": {
+    "id": "tld-dz",
+    "code": "dz",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Алжир (TLD)",
+    "tld": "dz",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-dz",
+    "code": "dz",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Алжир",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-dz.srs"
+   }
+  },
+  {
+   "code": "ec",
+   "title": "Эквадор",
+   "title_en": "Ecuador",
+   "tld": "ec",
+   "domains": {
+    "id": "tld-ec",
+    "code": "ec",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Эквадор (TLD)",
+    "tld": "ec",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-ec",
+    "code": "ec",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Эквадор",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-ec.srs"
+   }
+  },
+  {
+   "code": "ee",
+   "title": "Эстония",
+   "title_en": "Estonia",
+   "tld": "ee",
+   "domains": {
+    "id": "tld-ee",
+    "code": "ee",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Эстония (TLD)",
+    "tld": "ee",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-ee",
+    "code": "ee",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Эстония",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-ee.srs"
+   }
+  },
+  {
+   "code": "eg",
+   "title": "Египет",
+   "title_en": "Egypt",
+   "tld": "eg",
+   "domains": {
+    "id": "tld-eg",
+    "code": "eg",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Египет (TLD)",
+    "tld": "eg",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-eg",
+    "code": "eg",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Египет",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-eg.srs"
+   }
+  },
+  {
+   "code": "eh",
+   "title": "Western Sahara",
+   "title_en": "Western Sahara",
+   "tld": "eh",
+   "domains": {
+    "id": "tld-eh",
+    "code": "eh",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Western Sahara (TLD)",
+    "tld": "eh",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-eh",
+    "code": "eh",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Western Sahara",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-eh.srs"
+   }
+  },
+  {
+   "code": "er",
+   "title": "Эритрея",
+   "title_en": "Eritrea",
+   "tld": "er",
+   "domains": {
+    "id": "tld-er",
+    "code": "er",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Эритрея (TLD)",
+    "tld": "er",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-er",
+    "code": "er",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Эритрея",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-er.srs"
+   }
+  },
+  {
+   "code": "es",
+   "title": "Испания",
+   "title_en": "Spain",
+   "tld": "es",
+   "domains": {
+    "id": "tld-es",
+    "code": "es",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Испания (TLD)",
+    "tld": "es",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-es",
+    "code": "es",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Испания",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-es.srs"
+   }
+  },
+  {
+   "code": "et",
+   "title": "Эфиопия",
+   "title_en": "Ethiopia",
+   "tld": "et",
+   "domains": {
+    "id": "tld-et",
+    "code": "et",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Эфиопия (TLD)",
+    "tld": "et",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-et",
+    "code": "et",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Эфиопия",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-et.srs"
+   }
+  },
+  {
+   "code": "fi",
+   "title": "Финляндия",
+   "title_en": "Finland",
+   "tld": "fi",
+   "domains": {
+    "id": "tld-fi",
+    "code": "fi",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Финляндия (TLD)",
+    "tld": "fi",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-fi",
+    "code": "fi",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Финляндия",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-fi.srs"
+   }
+  },
+  {
+   "code": "fj",
+   "title": "Фиджи",
+   "title_en": "Fiji",
+   "tld": "fj",
+   "domains": {
+    "id": "tld-fj",
+    "code": "fj",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Фиджи (TLD)",
+    "tld": "fj",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-fj",
+    "code": "fj",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Фиджи",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-fj.srs"
+   }
+  },
+  {
+   "code": "fk",
+   "title": "Falkland Islands (Malvinas)",
+   "title_en": "Falkland Islands (Malvinas)",
+   "tld": "fk",
+   "domains": {
+    "id": "tld-fk",
+    "code": "fk",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Falkland Islands (Malvinas) (TLD)",
+    "tld": "fk",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-fk",
+    "code": "fk",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Falkland Islands (Malvinas)",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-fk.srs"
+   }
+  },
+  {
+   "code": "fm",
+   "title": "Микронезия (Федеративные Штаты)",
+   "title_en": "Micronesia, Federated States of",
+   "tld": "fm",
+   "domains": {
+    "id": "tld-fm",
+    "code": "fm",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Микронезия (Федеративные Штаты) (TLD)",
+    "tld": "fm",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-fm",
+    "code": "fm",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Микронезия (Федеративные Штаты)",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-fm.srs"
+   }
+  },
+  {
+   "code": "fo",
+   "title": "Faroe Islands",
+   "title_en": "Faroe Islands",
+   "tld": "fo",
+   "domains": {
+    "id": "tld-fo",
+    "code": "fo",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Faroe Islands (TLD)",
+    "tld": "fo",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-fo",
+    "code": "fo",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Faroe Islands",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-fo.srs"
+   }
+  },
+  {
+   "code": "fr",
+   "title": "Франция",
+   "title_en": "France",
+   "tld": "fr",
+   "domains": {
+    "id": "tld-fr",
+    "code": "fr",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Франция (TLD)",
+    "tld": "fr",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-fr",
+    "code": "fr",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Франция",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-fr.srs"
+   }
+  },
+  {
+   "code": "ga",
+   "title": "Габон",
+   "title_en": "Gabon",
+   "tld": "ga",
+   "domains": {
+    "id": "tld-ga",
+    "code": "ga",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Габон (TLD)",
+    "tld": "ga",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-ga",
+    "code": "ga",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Габон",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-ga.srs"
+   }
+  },
+  {
+   "code": "gb",
+   "title": "Соединенное Королевство Великобритании и Северной Ирландии",
+   "title_en": "United Kingdom",
+   "tld": "uk",
+   "domains": {
+    "id": "tld-gb",
+    "code": "gb",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Соединенное Королевство Великобритании и Северной Ирландии (TLD)",
+    "tld": "uk",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-gb",
+    "code": "gb",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Соединенное Королевство Великобритании и Северной Ирландии",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-gb.srs"
+   }
+  },
+  {
+   "code": "gd",
+   "title": "Гренада",
+   "title_en": "Grenada",
+   "tld": "gd",
+   "domains": {
+    "id": "tld-gd",
+    "code": "gd",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Гренада (TLD)",
+    "tld": "gd",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-gd",
+    "code": "gd",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Гренада",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-gd.srs"
+   }
+  },
+  {
+   "code": "ge",
+   "title": "Грузия",
+   "title_en": "Georgia",
+   "tld": "ge",
+   "domains": {
+    "id": "tld-ge",
+    "code": "ge",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Грузия (TLD)",
+    "tld": "ge",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-ge",
+    "code": "ge",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Грузия",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-ge.srs"
+   }
+  },
+  {
+   "code": "gf",
+   "title": "French Guiana",
+   "title_en": "French Guiana",
+   "tld": "gf",
+   "domains": {
+    "id": "tld-gf",
+    "code": "gf",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: French Guiana (TLD)",
+    "tld": "gf",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-gf",
+    "code": "gf",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: French Guiana",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-gf.srs"
+   }
+  },
+  {
+   "code": "gg",
+   "title": "Guernsey",
+   "title_en": "Guernsey",
+   "tld": "gg",
+   "domains": {
+    "id": "tld-gg",
+    "code": "gg",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Guernsey (TLD)",
+    "tld": "gg",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-gg",
+    "code": "gg",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Guernsey",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-gg.srs"
+   }
+  },
+  {
+   "code": "gh",
+   "title": "Гана",
+   "title_en": "Ghana",
+   "tld": "gh",
+   "domains": {
+    "id": "tld-gh",
+    "code": "gh",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Гана (TLD)",
+    "tld": "gh",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-gh",
+    "code": "gh",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Гана",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-gh.srs"
+   }
+  },
+  {
+   "code": "gi",
+   "title": "Gibraltar",
+   "title_en": "Gibraltar",
+   "tld": "gi",
+   "domains": {
+    "id": "tld-gi",
+    "code": "gi",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Gibraltar (TLD)",
+    "tld": "gi",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-gi",
+    "code": "gi",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Gibraltar",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-gi.srs"
+   }
+  },
+  {
+   "code": "gl",
+   "title": "Greenland",
+   "title_en": "Greenland",
+   "tld": "gl",
+   "domains": {
+    "id": "tld-gl",
+    "code": "gl",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Greenland (TLD)",
+    "tld": "gl",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-gl",
+    "code": "gl",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Greenland",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-gl.srs"
+   }
+  },
+  {
+   "code": "gm",
+   "title": "Гамбия",
+   "title_en": "Gambia",
+   "tld": "gm",
+   "domains": {
+    "id": "tld-gm",
+    "code": "gm",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Гамбия (TLD)",
+    "tld": "gm",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-gm",
+    "code": "gm",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Гамбия",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-gm.srs"
+   }
+  },
+  {
+   "code": "gn",
+   "title": "Гвинея",
+   "title_en": "Guinea",
+   "tld": "gn",
+   "domains": {
+    "id": "tld-gn",
+    "code": "gn",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Гвинея (TLD)",
+    "tld": "gn",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-gn",
+    "code": "gn",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Гвинея",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-gn.srs"
+   }
+  },
+  {
+   "code": "gp",
+   "title": "Guadeloupe",
+   "title_en": "Guadeloupe",
+   "tld": "gp",
+   "domains": {
+    "id": "tld-gp",
+    "code": "gp",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Guadeloupe (TLD)",
+    "tld": "gp",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-gp",
+    "code": "gp",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Guadeloupe",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-gp.srs"
+   }
+  },
+  {
+   "code": "gq",
+   "title": "Экваториальная Гвинея",
+   "title_en": "Equatorial Guinea",
+   "tld": "gq",
+   "domains": {
+    "id": "tld-gq",
+    "code": "gq",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Экваториальная Гвинея (TLD)",
+    "tld": "gq",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-gq",
+    "code": "gq",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Экваториальная Гвинея",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-gq.srs"
+   }
+  },
+  {
+   "code": "gr",
+   "title": "Греция",
+   "title_en": "Greece",
+   "tld": "gr",
+   "domains": {
+    "id": "tld-gr",
+    "code": "gr",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Греция (TLD)",
+    "tld": "gr",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-gr",
+    "code": "gr",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Греция",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-gr.srs"
+   }
+  },
+  {
+   "code": "gs",
+   "title": "South Georgia and the South Sandwich Islands",
+   "title_en": "South Georgia and the South Sandwich Islands",
+   "tld": "gs",
+   "domains": {
+    "id": "tld-gs",
+    "code": "gs",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: South Georgia and the South Sandwich Islands (TLD)",
+    "tld": "gs",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-gs",
+    "code": "gs",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: South Georgia and the South Sandwich Islands",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-gs.srs"
+   }
+  },
+  {
+   "code": "gt",
+   "title": "Гватемала",
+   "title_en": "Guatemala",
+   "tld": "gt",
+   "domains": {
+    "id": "tld-gt",
+    "code": "gt",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Гватемала (TLD)",
+    "tld": "gt",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-gt",
+    "code": "gt",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Гватемала",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-gt.srs"
+   }
+  },
+  {
+   "code": "gu",
+   "title": "Guam",
+   "title_en": "Guam",
+   "tld": "gu",
+   "domains": {
+    "id": "tld-gu",
+    "code": "gu",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Guam (TLD)",
+    "tld": "gu",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-gu",
+    "code": "gu",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Guam",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-gu.srs"
+   }
+  },
+  {
+   "code": "gw",
+   "title": "Гвинея-Бисау",
+   "title_en": "Guinea-Bissau",
+   "tld": "gw",
+   "domains": {
+    "id": "tld-gw",
+    "code": "gw",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Гвинея-Бисау (TLD)",
+    "tld": "gw",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-gw",
+    "code": "gw",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Гвинея-Бисау",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-gw.srs"
+   }
+  },
+  {
+   "code": "gy",
+   "title": "Гайана",
+   "title_en": "Guyana",
+   "tld": "gy",
+   "domains": {
+    "id": "tld-gy",
+    "code": "gy",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Гайана (TLD)",
+    "tld": "gy",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-gy",
+    "code": "gy",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Гайана",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-gy.srs"
+   }
+  },
+  {
+   "code": "hk",
+   "title": "Hong Kong",
+   "title_en": "Hong Kong",
+   "tld": "hk",
+   "domains": {
+    "id": "tld-hk",
+    "code": "hk",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Hong Kong (TLD)",
+    "tld": "hk",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-hk",
+    "code": "hk",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Hong Kong",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-hk.srs"
+   }
+  },
+  {
+   "code": "hm",
+   "title": "Heard Island and McDonald Islands",
+   "title_en": "Heard Island and McDonald Islands",
+   "tld": "hm",
+   "domains": {
+    "id": "tld-hm",
+    "code": "hm",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Heard Island and McDonald Islands (TLD)",
+    "tld": "hm",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-hm",
+    "code": "hm",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Heard Island and McDonald Islands",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-hm.srs"
+   }
+  },
+  {
+   "code": "hn",
+   "title": "Гондурас",
+   "title_en": "Honduras",
+   "tld": "hn",
+   "domains": {
+    "id": "tld-hn",
+    "code": "hn",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Гондурас (TLD)",
+    "tld": "hn",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-hn",
+    "code": "hn",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Гондурас",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-hn.srs"
+   }
+  },
+  {
+   "code": "hr",
+   "title": "Хорватия",
+   "title_en": "Croatia",
+   "tld": "hr",
+   "domains": {
+    "id": "tld-hr",
+    "code": "hr",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Хорватия (TLD)",
+    "tld": "hr",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-hr",
+    "code": "hr",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Хорватия",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-hr.srs"
+   }
+  },
+  {
+   "code": "ht",
+   "title": "Гаити",
+   "title_en": "Haiti",
+   "tld": "ht",
+   "domains": {
+    "id": "tld-ht",
+    "code": "ht",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Гаити (TLD)",
+    "tld": "ht",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-ht",
+    "code": "ht",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Гаити",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-ht.srs"
+   }
+  },
+  {
+   "code": "hu",
+   "title": "Венгрия",
+   "title_en": "Hungary",
+   "tld": "hu",
+   "domains": {
+    "id": "tld-hu",
+    "code": "hu",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Венгрия (TLD)",
+    "tld": "hu",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-hu",
+    "code": "hu",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Венгрия",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-hu.srs"
+   }
+  },
+  {
+   "code": "id",
+   "title": "Индонезия",
+   "title_en": "Indonesia",
+   "tld": "id",
+   "domains": {
+    "id": "tld-id",
+    "code": "id",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Индонезия (TLD)",
+    "tld": "id",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-id",
+    "code": "id",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Индонезия",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-id.srs"
+   }
+  },
+  {
+   "code": "ie",
+   "title": "Ирландия",
+   "title_en": "Ireland",
+   "tld": "ie",
+   "domains": {
+    "id": "tld-ie",
+    "code": "ie",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Ирландия (TLD)",
+    "tld": "ie",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-ie",
+    "code": "ie",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Ирландия",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-ie.srs"
+   }
+  },
+  {
+   "code": "il",
+   "title": "Израиль",
+   "title_en": "Israel",
+   "tld": "il",
+   "domains": {
+    "id": "tld-il",
+    "code": "il",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Израиль (TLD)",
+    "tld": "il",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-il",
+    "code": "il",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Израиль",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-il.srs"
+   }
+  },
+  {
+   "code": "im",
+   "title": "Isle of Man",
+   "title_en": "Isle of Man",
+   "tld": "im",
+   "domains": {
+    "id": "tld-im",
+    "code": "im",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Isle of Man (TLD)",
+    "tld": "im",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-im",
+    "code": "im",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Isle of Man",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-im.srs"
+   }
+  },
+  {
+   "code": "in",
+   "title": "Индия",
+   "title_en": "India",
+   "tld": "in",
+   "domains": {
+    "id": "tld-in",
+    "code": "in",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Индия (TLD)",
+    "tld": "in",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-in",
+    "code": "in",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Индия",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-in.srs"
+   }
+  },
+  {
+   "code": "io",
+   "title": "British Indian Ocean Territory",
+   "title_en": "British Indian Ocean Territory",
+   "tld": "io",
+   "domains": {
+    "id": "tld-io",
+    "code": "io",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: British Indian Ocean Territory (TLD)",
+    "tld": "io",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-io",
+    "code": "io",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: British Indian Ocean Territory",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-io.srs"
+   }
+  },
+  {
+   "code": "iq",
+   "title": "Ирак",
+   "title_en": "Iraq",
+   "tld": "iq",
+   "domains": {
+    "id": "tld-iq",
+    "code": "iq",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Ирак (TLD)",
+    "tld": "iq",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-iq",
+    "code": "iq",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Ирак",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-iq.srs"
+   }
+  },
+  {
+   "code": "ir",
+   "title": "Иран (Исламская Республика)",
+   "title_en": "Iran, Islamic Republic of",
+   "tld": "ir",
+   "domains": {
+    "id": "geosite-category-ir",
+    "code": "ir",
+    "kind": "domains",
+    "source": "geosite",
+    "title": "Домены: Иран (Исламская Республика)",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/geosite-category-ir.srs"
+   },
+   "ips": {
+    "id": "geoip-ir",
+    "code": "ir",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Иран (Исламская Республика)",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-ir.srs"
+   }
+  },
+  {
+   "code": "is",
+   "title": "Исландия",
+   "title_en": "Iceland",
+   "tld": "is",
+   "domains": {
+    "id": "tld-is",
+    "code": "is",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Исландия (TLD)",
+    "tld": "is",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-is",
+    "code": "is",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Исландия",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-is.srs"
+   }
+  },
+  {
+   "code": "it",
+   "title": "Италия",
+   "title_en": "Italy",
+   "tld": "it",
+   "domains": {
+    "id": "tld-it",
+    "code": "it",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Италия (TLD)",
+    "tld": "it",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-it",
+    "code": "it",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Италия",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-it.srs"
+   }
+  },
+  {
+   "code": "je",
+   "title": "Jersey",
+   "title_en": "Jersey",
+   "tld": "je",
+   "domains": {
+    "id": "tld-je",
+    "code": "je",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Jersey (TLD)",
+    "tld": "je",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-je",
+    "code": "je",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Jersey",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-je.srs"
+   }
+  },
+  {
+   "code": "jm",
+   "title": "Ямайка",
+   "title_en": "Jamaica",
+   "tld": "jm",
+   "domains": {
+    "id": "tld-jm",
+    "code": "jm",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Ямайка (TLD)",
+    "tld": "jm",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-jm",
+    "code": "jm",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Ямайка",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-jm.srs"
+   }
+  },
+  {
+   "code": "jo",
+   "title": "Иордания",
+   "title_en": "Jordan",
+   "tld": "jo",
+   "domains": {
+    "id": "tld-jo",
+    "code": "jo",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Иордания (TLD)",
+    "tld": "jo",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-jo",
+    "code": "jo",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Иордания",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-jo.srs"
+   }
+  },
+  {
+   "code": "jp",
+   "title": "Япония",
+   "title_en": "Japan",
+   "tld": "jp",
+   "domains": {
+    "id": "tld-jp",
+    "code": "jp",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Япония (TLD)",
+    "tld": "jp",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-jp",
+    "code": "jp",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Япония",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-jp.srs"
+   }
+  },
+  {
+   "code": "ke",
+   "title": "Кения",
+   "title_en": "Kenya",
+   "tld": "ke",
+   "domains": {
+    "id": "tld-ke",
+    "code": "ke",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Кения (TLD)",
+    "tld": "ke",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-ke",
+    "code": "ke",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Кения",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-ke.srs"
+   }
+  },
+  {
+   "code": "kg",
+   "title": "Кыргызстан",
+   "title_en": "Kyrgyzstan",
+   "tld": "kg",
+   "domains": {
+    "id": "tld-kg",
+    "code": "kg",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Кыргызстан (TLD)",
+    "tld": "kg",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-kg",
+    "code": "kg",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Кыргызстан",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-kg.srs"
+   }
+  },
+  {
+   "code": "kh",
+   "title": "Камбоджа",
+   "title_en": "Cambodia",
+   "tld": "kh",
+   "domains": {
+    "id": "tld-kh",
+    "code": "kh",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Камбоджа (TLD)",
+    "tld": "kh",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-kh",
+    "code": "kh",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Камбоджа",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-kh.srs"
+   }
+  },
+  {
+   "code": "ki",
+   "title": "Кирибати",
+   "title_en": "Kiribati",
+   "tld": "ki",
+   "domains": {
+    "id": "tld-ki",
+    "code": "ki",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Кирибати (TLD)",
+    "tld": "ki",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-ki",
+    "code": "ki",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Кирибати",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-ki.srs"
+   }
+  },
+  {
+   "code": "km",
+   "title": "Коморские Острова",
+   "title_en": "Comoros",
+   "tld": "km",
+   "domains": {
+    "id": "tld-km",
+    "code": "km",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Коморские Острова (TLD)",
+    "tld": "km",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-km",
+    "code": "km",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Коморские Острова",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-km.srs"
+   }
+  },
+  {
+   "code": "kn",
+   "title": "Сент-Китс и Невис",
+   "title_en": "Saint Kitts and Nevis",
+   "tld": "kn",
+   "domains": {
+    "id": "tld-kn",
+    "code": "kn",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Сент-Китс и Невис (TLD)",
+    "tld": "kn",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-kn",
+    "code": "kn",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Сент-Китс и Невис",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-kn.srs"
+   }
+  },
+  {
+   "code": "kp",
+   "title": "Корейская Народно-Демократическая Республика",
+   "title_en": "Korea, Democratic People's Republic of",
+   "tld": "kp",
+   "domains": {
+    "id": "tld-kp",
+    "code": "kp",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Корейская Народно-Демократическая Республика (TLD)",
+    "tld": "kp",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-kp",
+    "code": "kp",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Корейская Народно-Демократическая Республика",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-kp.srs"
+   }
+  },
+  {
+   "code": "kr",
+   "title": "Республика Корея",
+   "title_en": "Korea, Republic of",
+   "tld": "kr",
+   "domains": {
+    "id": "tld-kr",
+    "code": "kr",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Республика Корея (TLD)",
+    "tld": "kr",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-kr",
+    "code": "kr",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Республика Корея",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-kr.srs"
+   }
+  },
+  {
+   "code": "kw",
+   "title": "Кувейт",
+   "title_en": "Kuwait",
+   "tld": "kw",
+   "domains": {
+    "id": "tld-kw",
+    "code": "kw",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Кувейт (TLD)",
+    "tld": "kw",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-kw",
+    "code": "kw",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Кувейт",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-kw.srs"
+   }
+  },
+  {
+   "code": "ky",
+   "title": "Cayman Islands",
+   "title_en": "Cayman Islands",
+   "tld": "ky",
+   "domains": {
+    "id": "tld-ky",
+    "code": "ky",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Cayman Islands (TLD)",
+    "tld": "ky",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-ky",
+    "code": "ky",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Cayman Islands",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-ky.srs"
+   }
+  },
+  {
+   "code": "kz",
+   "title": "Казахстан",
+   "title_en": "Kazakhstan",
+   "tld": "kz",
+   "domains": {
+    "id": "tld-kz",
+    "code": "kz",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Казахстан (TLD)",
+    "tld": "kz",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-kz",
+    "code": "kz",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Казахстан",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-kz.srs"
+   }
+  },
+  {
+   "code": "la",
+   "title": "Лаосская Народно-Демократическая Республика",
+   "title_en": "Lao People's Democratic Republic",
+   "tld": "la",
+   "domains": {
+    "id": "tld-la",
+    "code": "la",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Лаосская Народно-Демократическая Республика (TLD)",
+    "tld": "la",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-la",
+    "code": "la",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Лаосская Народно-Демократическая Республика",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-la.srs"
+   }
+  },
+  {
+   "code": "lb",
+   "title": "Ливан",
+   "title_en": "Lebanon",
+   "tld": "lb",
+   "domains": {
+    "id": "tld-lb",
+    "code": "lb",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Ливан (TLD)",
+    "tld": "lb",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-lb",
+    "code": "lb",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Ливан",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-lb.srs"
+   }
+  },
+  {
+   "code": "lc",
+   "title": "Сент-Люсия",
+   "title_en": "Saint Lucia",
+   "tld": "lc",
+   "domains": {
+    "id": "tld-lc",
+    "code": "lc",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Сент-Люсия (TLD)",
+    "tld": "lc",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-lc",
+    "code": "lc",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Сент-Люсия",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-lc.srs"
+   }
+  },
+  {
+   "code": "li",
+   "title": "Лихтенштейн",
+   "title_en": "Liechtenstein",
+   "tld": "li",
+   "domains": {
+    "id": "tld-li",
+    "code": "li",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Лихтенштейн (TLD)",
+    "tld": "li",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-li",
+    "code": "li",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Лихтенштейн",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-li.srs"
+   }
+  },
+  {
+   "code": "lk",
+   "title": "Шри-Ланка",
+   "title_en": "Sri Lanka",
+   "tld": "lk",
+   "domains": {
+    "id": "tld-lk",
+    "code": "lk",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Шри-Ланка (TLD)",
+    "tld": "lk",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-lk",
+    "code": "lk",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Шри-Ланка",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-lk.srs"
+   }
+  },
+  {
+   "code": "lr",
+   "title": "Либерия",
+   "title_en": "Liberia",
+   "tld": "lr",
+   "domains": {
+    "id": "tld-lr",
+    "code": "lr",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Либерия (TLD)",
+    "tld": "lr",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-lr",
+    "code": "lr",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Либерия",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-lr.srs"
+   }
+  },
+  {
+   "code": "ls",
+   "title": "Лесото",
+   "title_en": "Lesotho",
+   "tld": "ls",
+   "domains": {
+    "id": "tld-ls",
+    "code": "ls",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Лесото (TLD)",
+    "tld": "ls",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-ls",
+    "code": "ls",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Лесото",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-ls.srs"
+   }
+  },
+  {
+   "code": "lt",
+   "title": "Литва",
+   "title_en": "Lithuania",
+   "tld": "lt",
+   "domains": {
+    "id": "tld-lt",
+    "code": "lt",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Литва (TLD)",
+    "tld": "lt",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-lt",
+    "code": "lt",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Литва",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-lt.srs"
+   }
+  },
+  {
+   "code": "lu",
+   "title": "Люксембург",
+   "title_en": "Luxembourg",
+   "tld": "lu",
+   "domains": {
+    "id": "tld-lu",
+    "code": "lu",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Люксембург (TLD)",
+    "tld": "lu",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-lu",
+    "code": "lu",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Люксембург",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-lu.srs"
+   }
+  },
+  {
+   "code": "lv",
+   "title": "Латвия",
+   "title_en": "Latvia",
+   "tld": "lv",
+   "domains": {
+    "id": "tld-lv",
+    "code": "lv",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Латвия (TLD)",
+    "tld": "lv",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-lv",
+    "code": "lv",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Латвия",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-lv.srs"
+   }
+  },
+  {
+   "code": "ly",
+   "title": "Ливия",
+   "title_en": "Libya",
+   "tld": "ly",
+   "domains": {
+    "id": "tld-ly",
+    "code": "ly",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Ливия (TLD)",
+    "tld": "ly",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-ly",
+    "code": "ly",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Ливия",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-ly.srs"
+   }
+  },
+  {
+   "code": "ma",
+   "title": "Марокко",
+   "title_en": "Morocco",
+   "tld": "ma",
+   "domains": {
+    "id": "tld-ma",
+    "code": "ma",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Марокко (TLD)",
+    "tld": "ma",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-ma",
+    "code": "ma",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Марокко",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-ma.srs"
+   }
+  },
+  {
+   "code": "mc",
+   "title": "Монако",
+   "title_en": "Monaco",
+   "tld": "mc",
+   "domains": {
+    "id": "tld-mc",
+    "code": "mc",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Монако (TLD)",
+    "tld": "mc",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-mc",
+    "code": "mc",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Монако",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-mc.srs"
+   }
+  },
+  {
+   "code": "md",
+   "title": "Республика Молдова",
+   "title_en": "Moldova, Republic of",
+   "tld": "md",
+   "domains": {
+    "id": "tld-md",
+    "code": "md",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Республика Молдова (TLD)",
+    "tld": "md",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-md",
+    "code": "md",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Республика Молдова",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-md.srs"
+   }
+  },
+  {
+   "code": "me",
+   "title": "Черногория",
+   "title_en": "Montenegro",
+   "tld": "me",
+   "domains": {
+    "id": "tld-me",
+    "code": "me",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Черногория (TLD)",
+    "tld": "me",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-me",
+    "code": "me",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Черногория",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-me.srs"
+   }
+  },
+  {
+   "code": "mf",
+   "title": "Saint Martin (French part)",
+   "title_en": "Saint Martin (French part)",
+   "tld": "gp",
+   "domains": {
+    "id": "tld-mf",
+    "code": "mf",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Saint Martin (French part) (TLD)",
+    "tld": "gp",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-mf",
+    "code": "mf",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Saint Martin (French part)",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-mf.srs"
+   }
+  },
+  {
+   "code": "mg",
+   "title": "Мадагаскар",
+   "title_en": "Madagascar",
+   "tld": "mg",
+   "domains": {
+    "id": "tld-mg",
+    "code": "mg",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Мадагаскар (TLD)",
+    "tld": "mg",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-mg",
+    "code": "mg",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Мадагаскар",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-mg.srs"
+   }
+  },
+  {
+   "code": "mh",
+   "title": "Маршалловы Острова",
+   "title_en": "Marshall Islands",
+   "tld": "mh",
+   "domains": {
+    "id": "tld-mh",
+    "code": "mh",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Маршалловы Острова (TLD)",
+    "tld": "mh",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-mh",
+    "code": "mh",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Маршалловы Острова",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-mh.srs"
+   }
+  },
+  {
+   "code": "mk",
+   "title": "Северная Македония",
+   "title_en": "North Macedonia",
+   "tld": "mk",
+   "domains": {
+    "id": "tld-mk",
+    "code": "mk",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Северная Македония (TLD)",
+    "tld": "mk",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-mk",
+    "code": "mk",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Северная Македония",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-mk.srs"
+   }
+  },
+  {
+   "code": "ml",
+   "title": "Мали",
+   "title_en": "Mali",
+   "tld": "ml",
+   "domains": {
+    "id": "tld-ml",
+    "code": "ml",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Мали (TLD)",
+    "tld": "ml",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-ml",
+    "code": "ml",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Мали",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-ml.srs"
+   }
+  },
+  {
+   "code": "mm",
+   "title": "Мьянма",
+   "title_en": "Myanmar",
+   "tld": "mm",
+   "domains": {
+    "id": "tld-mm",
+    "code": "mm",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Мьянма (TLD)",
+    "tld": "mm",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-mm",
+    "code": "mm",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Мьянма",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-mm.srs"
+   }
+  },
+  {
+   "code": "mn",
+   "title": "Монголия",
+   "title_en": "Mongolia",
+   "tld": "mn",
+   "domains": {
+    "id": "tld-mn",
+    "code": "mn",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Монголия (TLD)",
+    "tld": "mn",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-mn",
+    "code": "mn",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Монголия",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-mn.srs"
+   }
+  },
+  {
+   "code": "mo",
+   "title": "Macao",
+   "title_en": "Macao",
+   "tld": "mo",
+   "domains": {
+    "id": "tld-mo",
+    "code": "mo",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Macao (TLD)",
+    "tld": "mo",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-mo",
+    "code": "mo",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Macao",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-mo.srs"
+   }
+  },
+  {
+   "code": "mp",
+   "title": "Northern Mariana Islands",
+   "title_en": "Northern Mariana Islands",
+   "tld": "mp",
+   "domains": {
+    "id": "tld-mp",
+    "code": "mp",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Northern Mariana Islands (TLD)",
+    "tld": "mp",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-mp",
+    "code": "mp",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Northern Mariana Islands",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-mp.srs"
+   }
+  },
+  {
+   "code": "mq",
+   "title": "Martinique",
+   "title_en": "Martinique",
+   "tld": "mq",
+   "domains": {
+    "id": "tld-mq",
+    "code": "mq",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Martinique (TLD)",
+    "tld": "mq",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-mq",
+    "code": "mq",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Martinique",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-mq.srs"
+   }
+  },
+  {
+   "code": "mr",
+   "title": "Мавритания",
+   "title_en": "Mauritania",
+   "tld": "mr",
+   "domains": {
+    "id": "tld-mr",
+    "code": "mr",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Мавритания (TLD)",
+    "tld": "mr",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-mr",
+    "code": "mr",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Мавритания",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-mr.srs"
+   }
+  },
+  {
+   "code": "ms",
+   "title": "Montserrat",
+   "title_en": "Montserrat",
+   "tld": "ms",
+   "domains": {
+    "id": "tld-ms",
+    "code": "ms",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Montserrat (TLD)",
+    "tld": "ms",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-ms",
+    "code": "ms",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Montserrat",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-ms.srs"
+   }
+  },
+  {
+   "code": "mt",
+   "title": "Мальта",
+   "title_en": "Malta",
+   "tld": "mt",
+   "domains": {
+    "id": "tld-mt",
+    "code": "mt",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Мальта (TLD)",
+    "tld": "mt",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-mt",
+    "code": "mt",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Мальта",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-mt.srs"
+   }
+  },
+  {
+   "code": "mu",
+   "title": "Маврикий",
+   "title_en": "Mauritius",
+   "tld": "mu",
+   "domains": {
+    "id": "tld-mu",
+    "code": "mu",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Маврикий (TLD)",
+    "tld": "mu",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-mu",
+    "code": "mu",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Маврикий",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-mu.srs"
+   }
+  },
+  {
+   "code": "mv",
+   "title": "Мальдивские Острова",
+   "title_en": "Maldives",
+   "tld": "mv",
+   "domains": {
+    "id": "tld-mv",
+    "code": "mv",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Мальдивские Острова (TLD)",
+    "tld": "mv",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-mv",
+    "code": "mv",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Мальдивские Острова",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-mv.srs"
+   }
+  },
+  {
+   "code": "mw",
+   "title": "Малави",
+   "title_en": "Malawi",
+   "tld": "mw",
+   "domains": {
+    "id": "tld-mw",
+    "code": "mw",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Малави (TLD)",
+    "tld": "mw",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-mw",
+    "code": "mw",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Малави",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-mw.srs"
+   }
+  },
+  {
+   "code": "mx",
+   "title": "Мексика",
+   "title_en": "Mexico",
+   "tld": "mx",
+   "domains": {
+    "id": "tld-mx",
+    "code": "mx",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Мексика (TLD)",
+    "tld": "mx",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-mx",
+    "code": "mx",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Мексика",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-mx.srs"
+   }
+  },
+  {
+   "code": "my",
+   "title": "Малайзия",
+   "title_en": "Malaysia",
+   "tld": "my",
+   "domains": {
+    "id": "tld-my",
+    "code": "my",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Малайзия (TLD)",
+    "tld": "my",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-my",
+    "code": "my",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Малайзия",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-my.srs"
+   }
+  },
+  {
+   "code": "mz",
+   "title": "Мозамбик",
+   "title_en": "Mozambique",
+   "tld": "mz",
+   "domains": {
+    "id": "tld-mz",
+    "code": "mz",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Мозамбик (TLD)",
+    "tld": "mz",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-mz",
+    "code": "mz",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Мозамбик",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-mz.srs"
+   }
+  },
+  {
+   "code": "na",
+   "title": "Намибия",
+   "title_en": "Namibia",
+   "tld": "na",
+   "domains": {
+    "id": "tld-na",
+    "code": "na",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Намибия (TLD)",
+    "tld": "na",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-na",
+    "code": "na",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Намибия",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-na.srs"
+   }
+  },
+  {
+   "code": "nc",
+   "title": "New Caledonia",
+   "title_en": "New Caledonia",
+   "tld": "nc",
+   "domains": {
+    "id": "tld-nc",
+    "code": "nc",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: New Caledonia (TLD)",
+    "tld": "nc",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-nc",
+    "code": "nc",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: New Caledonia",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-nc.srs"
+   }
+  },
+  {
+   "code": "ne",
+   "title": "Нигер",
+   "title_en": "Niger",
+   "tld": "ne",
+   "domains": {
+    "id": "tld-ne",
+    "code": "ne",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Нигер (TLD)",
+    "tld": "ne",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-ne",
+    "code": "ne",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Нигер",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-ne.srs"
+   }
+  },
+  {
+   "code": "nf",
+   "title": "Norfolk Island",
+   "title_en": "Norfolk Island",
+   "tld": "nf",
+   "domains": {
+    "id": "tld-nf",
+    "code": "nf",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Norfolk Island (TLD)",
+    "tld": "nf",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-nf",
+    "code": "nf",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Norfolk Island",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-nf.srs"
+   }
+  },
+  {
+   "code": "ng",
+   "title": "Нигерия",
+   "title_en": "Nigeria",
+   "tld": "ng",
+   "domains": {
+    "id": "tld-ng",
+    "code": "ng",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Нигерия (TLD)",
+    "tld": "ng",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-ng",
+    "code": "ng",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Нигерия",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-ng.srs"
+   }
+  },
+  {
+   "code": "ni",
+   "title": "Никарагуа",
+   "title_en": "Nicaragua",
+   "tld": "ni",
+   "domains": {
+    "id": "tld-ni",
+    "code": "ni",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Никарагуа (TLD)",
+    "tld": "ni",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-ni",
+    "code": "ni",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Никарагуа",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-ni.srs"
+   }
+  },
+  {
+   "code": "nl",
+   "title": "Нидерланды",
+   "title_en": "Netherlands",
+   "tld": "nl",
+   "domains": {
+    "id": "tld-nl",
+    "code": "nl",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Нидерланды (TLD)",
+    "tld": "nl",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-nl",
+    "code": "nl",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Нидерланды",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-nl.srs"
+   }
+  },
+  {
+   "code": "no",
+   "title": "Норвегия",
+   "title_en": "Norway",
+   "tld": "no",
+   "domains": {
+    "id": "tld-no",
+    "code": "no",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Норвегия (TLD)",
+    "tld": "no",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-no",
+    "code": "no",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Норвегия",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-no.srs"
+   }
+  },
+  {
+   "code": "np",
+   "title": "Непал",
+   "title_en": "Nepal",
+   "tld": "np",
+   "domains": {
+    "id": "tld-np",
+    "code": "np",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Непал (TLD)",
+    "tld": "np",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-np",
+    "code": "np",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Непал",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-np.srs"
+   }
+  },
+  {
+   "code": "nr",
+   "title": "Науру",
+   "title_en": "Nauru",
+   "tld": "nr",
+   "domains": {
+    "id": "tld-nr",
+    "code": "nr",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Науру (TLD)",
+    "tld": "nr",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-nr",
+    "code": "nr",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Науру",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-nr.srs"
+   }
+  },
+  {
+   "code": "nu",
+   "title": "Ниуэ **",
+   "title_en": "Niue",
+   "tld": "nu",
+   "domains": {
+    "id": "tld-nu",
+    "code": "nu",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Ниуэ ** (TLD)",
+    "tld": "nu",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-nu",
+    "code": "nu",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Ниуэ **",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-nu.srs"
+   }
+  },
+  {
+   "code": "nz",
+   "title": "Новая Зеландия",
+   "title_en": "New Zealand",
+   "tld": "nz",
+   "domains": {
+    "id": "tld-nz",
+    "code": "nz",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Новая Зеландия (TLD)",
+    "tld": "nz",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-nz",
+    "code": "nz",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Новая Зеландия",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-nz.srs"
+   }
+  },
+  {
+   "code": "om",
+   "title": "Оман",
+   "title_en": "Oman",
+   "tld": "om",
+   "domains": {
+    "id": "tld-om",
+    "code": "om",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Оман (TLD)",
+    "tld": "om",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-om",
+    "code": "om",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Оман",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-om.srs"
+   }
+  },
+  {
+   "code": "pa",
+   "title": "Панама",
+   "title_en": "Panama",
+   "tld": "pa",
+   "domains": {
+    "id": "tld-pa",
+    "code": "pa",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Панама (TLD)",
+    "tld": "pa",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-pa",
+    "code": "pa",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Панама",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-pa.srs"
+   }
+  },
+  {
+   "code": "pe",
+   "title": "Перу",
+   "title_en": "Peru",
+   "tld": "pe",
+   "domains": {
+    "id": "tld-pe",
+    "code": "pe",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Перу (TLD)",
+    "tld": "pe",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-pe",
+    "code": "pe",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Перу",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-pe.srs"
+   }
+  },
+  {
+   "code": "pf",
+   "title": "French Polynesia",
+   "title_en": "French Polynesia",
+   "tld": "pf",
+   "domains": {
+    "id": "tld-pf",
+    "code": "pf",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: French Polynesia (TLD)",
+    "tld": "pf",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-pf",
+    "code": "pf",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: French Polynesia",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-pf.srs"
+   }
+  },
+  {
+   "code": "pg",
+   "title": "Папуа — Новая Гвинея",
+   "title_en": "Papua New Guinea",
+   "tld": "pg",
+   "domains": {
+    "id": "tld-pg",
+    "code": "pg",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Папуа — Новая Гвинея (TLD)",
+    "tld": "pg",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-pg",
+    "code": "pg",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Папуа — Новая Гвинея",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-pg.srs"
+   }
+  },
+  {
+   "code": "ph",
+   "title": "Филиппины",
+   "title_en": "Philippines",
+   "tld": "ph",
+   "domains": {
+    "id": "tld-ph",
+    "code": "ph",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Филиппины (TLD)",
+    "tld": "ph",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-ph",
+    "code": "ph",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Филиппины",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-ph.srs"
+   }
+  },
+  {
+   "code": "pk",
+   "title": "Пакистан",
+   "title_en": "Pakistan",
+   "tld": "pk",
+   "domains": {
+    "id": "tld-pk",
+    "code": "pk",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Пакистан (TLD)",
+    "tld": "pk",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-pk",
+    "code": "pk",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Пакистан",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-pk.srs"
+   }
+  },
+  {
+   "code": "pl",
+   "title": "Польша",
+   "title_en": "Poland",
+   "tld": "pl",
+   "domains": {
+    "id": "tld-pl",
+    "code": "pl",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Польша (TLD)",
+    "tld": "pl",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-pl",
+    "code": "pl",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Польша",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-pl.srs"
+   }
+  },
+  {
+   "code": "pm",
+   "title": "Saint Pierre and Miquelon",
+   "title_en": "Saint Pierre and Miquelon",
+   "tld": "pm",
+   "domains": {
+    "id": "tld-pm",
+    "code": "pm",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Saint Pierre and Miquelon (TLD)",
+    "tld": "pm",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-pm",
+    "code": "pm",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Saint Pierre and Miquelon",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-pm.srs"
+   }
+  },
+  {
+   "code": "pn",
+   "title": "Pitcairn",
+   "title_en": "Pitcairn",
+   "tld": "pn",
+   "domains": {
+    "id": "tld-pn",
+    "code": "pn",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Pitcairn (TLD)",
+    "tld": "pn",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-pn",
+    "code": "pn",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Pitcairn",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-pn.srs"
+   }
+  },
+  {
+   "code": "pr",
+   "title": "Puerto Rico",
+   "title_en": "Puerto Rico",
+   "tld": "pr",
+   "domains": {
+    "id": "tld-pr",
+    "code": "pr",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Puerto Rico (TLD)",
+    "tld": "pr",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-pr",
+    "code": "pr",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Puerto Rico",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-pr.srs"
+   }
+  },
+  {
+   "code": "ps",
+   "title": "Государство Палестина *",
+   "title_en": "Palestine, State of",
+   "tld": "ps",
+   "domains": {
+    "id": "tld-ps",
+    "code": "ps",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Государство Палестина * (TLD)",
+    "tld": "ps",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-ps",
+    "code": "ps",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Государство Палестина *",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-ps.srs"
+   }
+  },
+  {
+   "code": "pt",
+   "title": "Португалия",
+   "title_en": "Portugal",
+   "tld": "pt",
+   "domains": {
+    "id": "geosite-category-pt",
+    "code": "pt",
+    "kind": "domains",
+    "source": "geosite",
+    "title": "Домены: Португалия",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/geosite-category-pt.srs"
+   },
+   "ips": {
+    "id": "geoip-pt",
+    "code": "pt",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Португалия",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-pt.srs"
+   }
+  },
+  {
+   "code": "pw",
+   "title": "Палау",
+   "title_en": "Palau",
+   "tld": "pw",
+   "domains": {
+    "id": "tld-pw",
+    "code": "pw",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Палау (TLD)",
+    "tld": "pw",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-pw",
+    "code": "pw",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Палау",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-pw.srs"
+   }
+  },
+  {
+   "code": "py",
+   "title": "Парагвай",
+   "title_en": "Paraguay",
+   "tld": "py",
+   "domains": {
+    "id": "tld-py",
+    "code": "py",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Парагвай (TLD)",
+    "tld": "py",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-py",
+    "code": "py",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Парагвай",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-py.srs"
+   }
+  },
+  {
+   "code": "qa",
+   "title": "Катар",
+   "title_en": "Qatar",
+   "tld": "qa",
+   "domains": {
+    "id": "tld-qa",
+    "code": "qa",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Катар (TLD)",
+    "tld": "qa",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-qa",
+    "code": "qa",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Катар",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-qa.srs"
+   }
+  },
+  {
+   "code": "re",
+   "title": "Réunion",
+   "title_en": "Réunion",
+   "tld": "re",
+   "domains": {
+    "id": "tld-re",
+    "code": "re",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Réunion (TLD)",
+    "tld": "re",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-re",
+    "code": "re",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Réunion",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-re.srs"
+   }
+  },
+  {
+   "code": "ro",
+   "title": "Румыния",
+   "title_en": "Romania",
+   "tld": "ro",
+   "domains": {
+    "id": "tld-ro",
+    "code": "ro",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Румыния (TLD)",
+    "tld": "ro",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-ro",
+    "code": "ro",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Румыния",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-ro.srs"
+   }
+  },
+  {
+   "code": "rs",
+   "title": "Сербия",
+   "title_en": "Serbia",
+   "tld": "rs",
+   "domains": {
+    "id": "tld-rs",
+    "code": "rs",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Сербия (TLD)",
+    "tld": "rs",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-rs",
+    "code": "rs",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Сербия",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-rs.srs"
+   }
+  },
+  {
+   "code": "ru",
+   "title": "Российская Федерация",
+   "title_en": "Russian Federation",
+   "tld": "ru",
+   "domains": {
+    "id": "geosite-category-ru",
+    "code": "ru",
+    "kind": "domains",
+    "source": "geosite",
+    "title": "Домены: Российская Федерация",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/geosite-category-ru.srs"
+   },
+   "ips": {
+    "id": "geoip-ru",
+    "code": "ru",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Российская Федерация",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-ru.srs"
+   }
+  },
+  {
+   "code": "rw",
+   "title": "Руанда",
+   "title_en": "Rwanda",
+   "tld": "rw",
+   "domains": {
+    "id": "tld-rw",
+    "code": "rw",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Руанда (TLD)",
+    "tld": "rw",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-rw",
+    "code": "rw",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Руанда",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-rw.srs"
+   }
+  },
+  {
+   "code": "sa",
+   "title": "Саудовская Аравия",
+   "title_en": "Saudi Arabia",
+   "tld": "sa",
+   "domains": {
+    "id": "tld-sa",
+    "code": "sa",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Саудовская Аравия (TLD)",
+    "tld": "sa",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-sa",
+    "code": "sa",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Саудовская Аравия",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-sa.srs"
+   }
+  },
+  {
+   "code": "sb",
+   "title": "Соломоновы Острова",
+   "title_en": "Solomon Islands",
+   "tld": "sb",
+   "domains": {
+    "id": "tld-sb",
+    "code": "sb",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Соломоновы Острова (TLD)",
+    "tld": "sb",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-sb",
+    "code": "sb",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Соломоновы Острова",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-sb.srs"
+   }
+  },
+  {
+   "code": "sc",
+   "title": "Сейшельские Острова",
+   "title_en": "Seychelles",
+   "tld": "sc",
+   "domains": {
+    "id": "tld-sc",
+    "code": "sc",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Сейшельские Острова (TLD)",
+    "tld": "sc",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-sc",
+    "code": "sc",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Сейшельские Острова",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-sc.srs"
+   }
+  },
+  {
+   "code": "sd",
+   "title": "Судан",
+   "title_en": "Sudan",
+   "tld": "sd",
+   "domains": {
+    "id": "tld-sd",
+    "code": "sd",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Судан (TLD)",
+    "tld": "sd",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-sd",
+    "code": "sd",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Судан",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-sd.srs"
+   }
+  },
+  {
+   "code": "se",
+   "title": "Швеция",
+   "title_en": "Sweden",
+   "tld": "se",
+   "domains": {
+    "id": "tld-se",
+    "code": "se",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Швеция (TLD)",
+    "tld": "se",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-se",
+    "code": "se",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Швеция",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-se.srs"
+   }
+  },
+  {
+   "code": "sg",
+   "title": "Сингапур",
+   "title_en": "Singapore",
+   "tld": "sg",
+   "domains": {
+    "id": "tld-sg",
+    "code": "sg",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Сингапур (TLD)",
+    "tld": "sg",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-sg",
+    "code": "sg",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Сингапур",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-sg.srs"
+   }
+  },
+  {
+   "code": "sh",
+   "title": "Saint Helena, Ascension and Tristan da Cunha",
+   "title_en": "Saint Helena, Ascension and Tristan da Cunha",
+   "tld": "sh",
+   "domains": {
+    "id": "tld-sh",
+    "code": "sh",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Saint Helena, Ascension and Tristan da Cunha (TLD)",
+    "tld": "sh",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-sh",
+    "code": "sh",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Saint Helena, Ascension and Tristan da Cunha",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-sh.srs"
+   }
+  },
+  {
+   "code": "si",
+   "title": "Словения",
+   "title_en": "Slovenia",
+   "tld": "si",
+   "domains": {
+    "id": "tld-si",
+    "code": "si",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Словения (TLD)",
+    "tld": "si",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-si",
+    "code": "si",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Словения",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-si.srs"
+   }
+  },
+  {
+   "code": "sj",
+   "title": "Svalbard and Jan Mayen",
+   "title_en": "Svalbard and Jan Mayen",
+   "tld": "sj",
+   "domains": {
+    "id": "tld-sj",
+    "code": "sj",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Svalbard and Jan Mayen (TLD)",
+    "tld": "sj",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-sj",
+    "code": "sj",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Svalbard and Jan Mayen",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-sj.srs"
+   }
+  },
+  {
+   "code": "sk",
+   "title": "Словакия",
+   "title_en": "Slovakia",
+   "tld": "sk",
+   "domains": {
+    "id": "tld-sk",
+    "code": "sk",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Словакия (TLD)",
+    "tld": "sk",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-sk",
+    "code": "sk",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Словакия",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-sk.srs"
+   }
+  },
+  {
+   "code": "sl",
+   "title": "Сьерра-Леоне",
+   "title_en": "Sierra Leone",
+   "tld": "sl",
+   "domains": {
+    "id": "tld-sl",
+    "code": "sl",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Сьерра-Леоне (TLD)",
+    "tld": "sl",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-sl",
+    "code": "sl",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Сьерра-Леоне",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-sl.srs"
+   }
+  },
+  {
+   "code": "sm",
+   "title": "Сан-Марино",
+   "title_en": "San Marino",
+   "tld": "sm",
+   "domains": {
+    "id": "tld-sm",
+    "code": "sm",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Сан-Марино (TLD)",
+    "tld": "sm",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-sm",
+    "code": "sm",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Сан-Марино",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-sm.srs"
+   }
+  },
+  {
+   "code": "sn",
+   "title": "Сенегал",
+   "title_en": "Senegal",
+   "tld": "sn",
+   "domains": {
+    "id": "tld-sn",
+    "code": "sn",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Сенегал (TLD)",
+    "tld": "sn",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-sn",
+    "code": "sn",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Сенегал",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-sn.srs"
+   }
+  },
+  {
+   "code": "so",
+   "title": "Сомали",
+   "title_en": "Somalia",
+   "tld": "so",
+   "domains": {
+    "id": "tld-so",
+    "code": "so",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Сомали (TLD)",
+    "tld": "so",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-so",
+    "code": "so",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Сомали",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-so.srs"
+   }
+  },
+  {
+   "code": "sr",
+   "title": "Суринам",
+   "title_en": "Suriname",
+   "tld": "sr",
+   "domains": {
+    "id": "tld-sr",
+    "code": "sr",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Суринам (TLD)",
+    "tld": "sr",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-sr",
+    "code": "sr",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Суринам",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-sr.srs"
+   }
+  },
+  {
+   "code": "ss",
+   "title": "Южный Судан",
+   "title_en": "South Sudan",
+   "tld": "ss",
+   "domains": {
+    "id": "tld-ss",
+    "code": "ss",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Южный Судан (TLD)",
+    "tld": "ss",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-ss",
+    "code": "ss",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Южный Судан",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-ss.srs"
+   }
+  },
+  {
+   "code": "st",
+   "title": "Сан-Томе и Принсипи",
+   "title_en": "Sao Tome and Principe",
+   "tld": "st",
+   "domains": {
+    "id": "tld-st",
+    "code": "st",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Сан-Томе и Принсипи (TLD)",
+    "tld": "st",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-st",
+    "code": "st",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Сан-Томе и Принсипи",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-st.srs"
+   }
+  },
+  {
+   "code": "sv",
+   "title": "Сальвадор",
+   "title_en": "El Salvador",
+   "tld": "sv",
+   "domains": {
+    "id": "tld-sv",
+    "code": "sv",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Сальвадор (TLD)",
+    "tld": "sv",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-sv",
+    "code": "sv",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Сальвадор",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-sv.srs"
+   }
+  },
+  {
+   "code": "sx",
+   "title": "Sint Maarten (Dutch part)",
+   "title_en": "Sint Maarten (Dutch part)",
+   "tld": "sx",
+   "domains": {
+    "id": "tld-sx",
+    "code": "sx",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Sint Maarten (Dutch part) (TLD)",
+    "tld": "sx",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-sx",
+    "code": "sx",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Sint Maarten (Dutch part)",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-sx.srs"
+   }
+  },
+  {
+   "code": "sy",
+   "title": "Сирийская Арабская Республика",
+   "title_en": "Syrian Arab Republic",
+   "tld": "sy",
+   "domains": {
+    "id": "tld-sy",
+    "code": "sy",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Сирийская Арабская Республика (TLD)",
+    "tld": "sy",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-sy",
+    "code": "sy",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Сирийская Арабская Республика",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-sy.srs"
+   }
+  },
+  {
+   "code": "sz",
+   "title": "Эсватини",
+   "title_en": "Eswatini",
+   "tld": "sz",
+   "domains": {
+    "id": "tld-sz",
+    "code": "sz",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Эсватини (TLD)",
+    "tld": "sz",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-sz",
+    "code": "sz",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Эсватини",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-sz.srs"
+   }
+  },
+  {
+   "code": "tc",
+   "title": "Turks and Caicos Islands",
+   "title_en": "Turks and Caicos Islands",
+   "tld": "tc",
+   "domains": {
+    "id": "tld-tc",
+    "code": "tc",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Turks and Caicos Islands (TLD)",
+    "tld": "tc",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-tc",
+    "code": "tc",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Turks and Caicos Islands",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-tc.srs"
+   }
+  },
+  {
+   "code": "td",
+   "title": "Чад",
+   "title_en": "Chad",
+   "tld": "td",
+   "domains": {
+    "id": "tld-td",
+    "code": "td",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Чад (TLD)",
+    "tld": "td",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-td",
+    "code": "td",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Чад",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-td.srs"
+   }
+  },
+  {
+   "code": "tf",
+   "title": "French Southern Territories",
+   "title_en": "French Southern Territories",
+   "tld": "tf",
+   "domains": {
+    "id": "tld-tf",
+    "code": "tf",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: French Southern Territories (TLD)",
+    "tld": "tf",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-tf",
+    "code": "tf",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: French Southern Territories",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-tf.srs"
+   }
+  },
+  {
+   "code": "tg",
+   "title": "Того",
+   "title_en": "Togo",
+   "tld": "tg",
+   "domains": {
+    "id": "tld-tg",
+    "code": "tg",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Того (TLD)",
+    "tld": "tg",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-tg",
+    "code": "tg",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Того",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-tg.srs"
+   }
+  },
+  {
+   "code": "th",
+   "title": "Таиланд",
+   "title_en": "Thailand",
+   "tld": "th",
+   "domains": {
+    "id": "tld-th",
+    "code": "th",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Таиланд (TLD)",
+    "tld": "th",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-th",
+    "code": "th",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Таиланд",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-th.srs"
+   }
+  },
+  {
+   "code": "tj",
+   "title": "Таджикистан",
+   "title_en": "Tajikistan",
+   "tld": "tj",
+   "domains": {
+    "id": "tld-tj",
+    "code": "tj",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Таджикистан (TLD)",
+    "tld": "tj",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-tj",
+    "code": "tj",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Таджикистан",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-tj.srs"
+   }
+  },
+  {
+   "code": "tk",
+   "title": "Tokelau",
+   "title_en": "Tokelau",
+   "tld": "tk",
+   "domains": {
+    "id": "tld-tk",
+    "code": "tk",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Tokelau (TLD)",
+    "tld": "tk",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-tk",
+    "code": "tk",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Tokelau",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-tk.srs"
+   }
+  },
+  {
+   "code": "tl",
+   "title": "Тимор-Лешти",
+   "title_en": "Timor-Leste",
+   "tld": "tl",
+   "domains": {
+    "id": "tld-tl",
+    "code": "tl",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Тимор-Лешти (TLD)",
+    "tld": "tl",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-tl",
+    "code": "tl",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Тимор-Лешти",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-tl.srs"
+   }
+  },
+  {
+   "code": "tm",
+   "title": "Туркменистан",
+   "title_en": "Turkmenistan",
+   "tld": "tm",
+   "domains": {
+    "id": "geosite-category-tm",
+    "code": "tm",
+    "kind": "domains",
+    "source": "geosite",
+    "title": "Домены: Туркменистан",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/geosite-category-tm.srs"
+   },
+   "ips": {
+    "id": "geoip-tm",
+    "code": "tm",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Туркменистан",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-tm.srs"
+   }
+  },
+  {
+   "code": "tn",
+   "title": "Тунис",
+   "title_en": "Tunisia",
+   "tld": "tn",
+   "domains": {
+    "id": "tld-tn",
+    "code": "tn",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Тунис (TLD)",
+    "tld": "tn",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-tn",
+    "code": "tn",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Тунис",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-tn.srs"
+   }
+  },
+  {
+   "code": "to",
+   "title": "Тонга",
+   "title_en": "Tonga",
+   "tld": "to",
+   "domains": {
+    "id": "tld-to",
+    "code": "to",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Тонга (TLD)",
+    "tld": "to",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-to",
+    "code": "to",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Тонга",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-to.srs"
+   }
+  },
+  {
+   "code": "tr",
+   "title": "Türkiye",
+   "title_en": "Türkiye",
+   "tld": "tr",
+   "domains": {
+    "id": "tld-tr",
+    "code": "tr",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Türkiye (TLD)",
+    "tld": "tr",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-tr",
+    "code": "tr",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Türkiye",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-tr.srs"
+   }
+  },
+  {
+   "code": "tt",
+   "title": "Тринидад и Тобаго",
+   "title_en": "Trinidad and Tobago",
+   "tld": "tt",
+   "domains": {
+    "id": "tld-tt",
+    "code": "tt",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Тринидад и Тобаго (TLD)",
+    "tld": "tt",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-tt",
+    "code": "tt",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Тринидад и Тобаго",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-tt.srs"
+   }
+  },
+  {
+   "code": "tv",
+   "title": "Тувалу",
+   "title_en": "Tuvalu",
+   "tld": "tv",
+   "domains": {
+    "id": "tld-tv",
+    "code": "tv",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Тувалу (TLD)",
+    "tld": "tv",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-tv",
+    "code": "tv",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Тувалу",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-tv.srs"
+   }
+  },
+  {
+   "code": "tw",
+   "title": "Taiwan, Province of China",
+   "title_en": "Taiwan, Province of China",
+   "tld": "tw",
+   "domains": {
+    "id": "tld-tw",
+    "code": "tw",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Taiwan, Province of China (TLD)",
+    "tld": "tw",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-tw",
+    "code": "tw",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Taiwan, Province of China",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-tw.srs"
+   }
+  },
+  {
+   "code": "tz",
+   "title": "Объединенная Республика Танзания",
+   "title_en": "Tanzania, United Republic of",
+   "tld": "tz",
+   "domains": {
+    "id": "tld-tz",
+    "code": "tz",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Объединенная Республика Танзания (TLD)",
+    "tld": "tz",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-tz",
+    "code": "tz",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Объединенная Республика Танзания",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-tz.srs"
+   }
+  },
+  {
+   "code": "ua",
+   "title": "Украина",
+   "title_en": "Ukraine",
+   "tld": "ua",
+   "domains": {
+    "id": "tld-ua",
+    "code": "ua",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Украина (TLD)",
+    "tld": "ua",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-ua",
+    "code": "ua",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Украина",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-ua.srs"
+   }
+  },
+  {
+   "code": "ug",
+   "title": "Уганда",
+   "title_en": "Uganda",
+   "tld": "ug",
+   "domains": {
+    "id": "tld-ug",
+    "code": "ug",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Уганда (TLD)",
+    "tld": "ug",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-ug",
+    "code": "ug",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Уганда",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-ug.srs"
+   }
+  },
+  {
+   "code": "um",
+   "title": "United States Minor Outlying Islands",
+   "title_en": "United States Minor Outlying Islands",
+   "tld": "um",
+   "domains": {
+    "id": "tld-um",
+    "code": "um",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: United States Minor Outlying Islands (TLD)",
+    "tld": "um",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-um",
+    "code": "um",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: United States Minor Outlying Islands",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-um.srs"
+   }
+  },
+  {
+   "code": "us",
+   "title": "Соединенные Штаты Америки",
+   "title_en": "United States",
+   "tld": "us",
+   "domains": {
+    "id": "tld-us",
+    "code": "us",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Соединенные Штаты Америки (TLD)",
+    "tld": "us",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-us",
+    "code": "us",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Соединенные Штаты Америки",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-us.srs"
+   }
+  },
+  {
+   "code": "uy",
+   "title": "Уругвай",
+   "title_en": "Uruguay",
+   "tld": "uy",
+   "domains": {
+    "id": "tld-uy",
+    "code": "uy",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Уругвай (TLD)",
+    "tld": "uy",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-uy",
+    "code": "uy",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Уругвай",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-uy.srs"
+   }
+  },
+  {
+   "code": "uz",
+   "title": "Узбекистан",
+   "title_en": "Uzbekistan",
+   "tld": "uz",
+   "domains": {
+    "id": "tld-uz",
+    "code": "uz",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Узбекистан (TLD)",
+    "tld": "uz",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-uz",
+    "code": "uz",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Узбекистан",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-uz.srs"
+   }
+  },
+  {
+   "code": "va",
+   "title": "Святой Престол *",
+   "title_en": "Holy See (Vatican City State)",
+   "tld": "va",
+   "domains": {
+    "id": "tld-va",
+    "code": "va",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Святой Престол * (TLD)",
+    "tld": "va",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-va",
+    "code": "va",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Святой Престол *",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-va.srs"
+   }
+  },
+  {
+   "code": "vc",
+   "title": "Сент-Винсент и Гренадины",
+   "title_en": "Saint Vincent and the Grenadines",
+   "tld": "vc",
+   "domains": {
+    "id": "tld-vc",
+    "code": "vc",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Сент-Винсент и Гренадины (TLD)",
+    "tld": "vc",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-vc",
+    "code": "vc",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Сент-Винсент и Гренадины",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-vc.srs"
+   }
+  },
+  {
+   "code": "ve",
+   "title": "Венесуэла (Боливарианская Республика)",
+   "title_en": "Venezuela, Bolivarian Republic of",
+   "tld": "ve",
+   "domains": {
+    "id": "tld-ve",
+    "code": "ve",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Венесуэла (Боливарианская Республика) (TLD)",
+    "tld": "ve",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-ve",
+    "code": "ve",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Венесуэла (Боливарианская Республика)",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-ve.srs"
+   }
+  },
+  {
+   "code": "vg",
+   "title": "Virgin Islands, British",
+   "title_en": "Virgin Islands, British",
+   "tld": "vg",
+   "domains": {
+    "id": "tld-vg",
+    "code": "vg",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Virgin Islands, British (TLD)",
+    "tld": "vg",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-vg",
+    "code": "vg",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Virgin Islands, British",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-vg.srs"
+   }
+  },
+  {
+   "code": "vi",
+   "title": "Virgin Islands, U.S",
+   "title_en": "Virgin Islands, U.S.",
+   "tld": "vi",
+   "domains": {
+    "id": "tld-vi",
+    "code": "vi",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Virgin Islands, U.S (TLD)",
+    "tld": "vi",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-vi",
+    "code": "vi",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Virgin Islands, U.S",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-vi.srs"
+   }
+  },
+  {
+   "code": "vn",
+   "title": "Вьетнам",
+   "title_en": "Viet Nam",
+   "tld": "vn",
+   "domains": {
+    "id": "tld-vn",
+    "code": "vn",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Вьетнам (TLD)",
+    "tld": "vn",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-vn",
+    "code": "vn",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Вьетнам",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-vn.srs"
+   }
+  },
+  {
+   "code": "vu",
+   "title": "Вануату",
+   "title_en": "Vanuatu",
+   "tld": "vu",
+   "domains": {
+    "id": "tld-vu",
+    "code": "vu",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Вануату (TLD)",
+    "tld": "vu",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-vu",
+    "code": "vu",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Вануату",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-vu.srs"
+   }
+  },
+  {
+   "code": "wf",
+   "title": "Wallis and Futuna",
+   "title_en": "Wallis and Futuna",
+   "tld": "wf",
+   "domains": {
+    "id": "tld-wf",
+    "code": "wf",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Wallis and Futuna (TLD)",
+    "tld": "wf",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-wf",
+    "code": "wf",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Wallis and Futuna",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-wf.srs"
+   }
+  },
+  {
+   "code": "ws",
+   "title": "Самоа",
+   "title_en": "Samoa",
+   "tld": "ws",
+   "domains": {
+    "id": "tld-ws",
+    "code": "ws",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Самоа (TLD)",
+    "tld": "ws",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-ws",
+    "code": "ws",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Самоа",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-ws.srs"
+   }
+  },
+  {
+   "code": "ye",
+   "title": "Йемен",
+   "title_en": "Yemen",
+   "tld": "ye",
+   "domains": {
+    "id": "tld-ye",
+    "code": "ye",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Йемен (TLD)",
+    "tld": "ye",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-ye",
+    "code": "ye",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Йемен",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-ye.srs"
+   }
+  },
+  {
+   "code": "yt",
+   "title": "Mayotte",
+   "title_en": "Mayotte",
+   "tld": "yt",
+   "domains": {
+    "id": "tld-yt",
+    "code": "yt",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Mayotte (TLD)",
+    "tld": "yt",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-yt",
+    "code": "yt",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Mayotte",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-yt.srs"
+   }
+  },
+  {
+   "code": "za",
+   "title": "Южная Африка",
+   "title_en": "South Africa",
+   "tld": "za",
+   "domains": {
+    "id": "tld-za",
+    "code": "za",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Южная Африка (TLD)",
+    "tld": "za",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-za",
+    "code": "za",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Южная Африка",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-za.srs"
+   }
+  },
+  {
+   "code": "zm",
+   "title": "Замбия",
+   "title_en": "Zambia",
+   "tld": "zm",
+   "domains": {
+    "id": "tld-zm",
+    "code": "zm",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Замбия (TLD)",
+    "tld": "zm",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-zm",
+    "code": "zm",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Замбия",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-zm.srs"
+   }
+  },
+  {
+   "code": "zw",
+   "title": "Зимбабве",
+   "title_en": "Zimbabwe",
+   "tld": "zw",
+   "domains": {
+    "id": "tld-zw",
+    "code": "zw",
+    "kind": "domains",
+    "source": "tld",
+    "title": "Домены: Зимбабве (TLD)",
+    "tld": "zw",
+    "approx": true
+   },
+   "ips": {
+    "id": "geoip-zw",
+    "code": "zw",
+    "kind": "ips",
+    "source": "geoip",
+    "title": "IP: Зимбабве",
+    "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-zw.srs"
+   }
+  }
+ ],
+ "categories": [
+  {
+   "id": "geosite-category-ads-all",
+   "code": "category-ads-all",
+   "kind": "domains",
+   "source": "geosite",
+   "title": "Реклама",
+   "url": "https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/geosite-category-ads-all.srs",
+   "group": "block"
+  },
+  {
+   "id": "geosite-category-games",
+   "code": "category-games",
+   "kind": "domains",
+   "source": "geosite",
+   "title": "Игры",
+   "url": "https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/geosite-category-games.srs",
+   "group": "services"
+  },
+  {
+   "id": "geosite-telegram",
+   "code": "telegram",
+   "kind": "domains",
+   "source": "geosite",
+   "title": "Telegram",
+   "url": "https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/geosite-telegram.srs",
+   "group": "services"
+  },
+  {
+   "id": "geoip-telegram",
+   "code": "telegram",
+   "kind": "ips",
+   "source": "geoip",
+   "title": "Telegram",
+   "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-telegram.srs",
+   "group": "services"
+  },
+  {
+   "id": "geosite-youtube",
+   "code": "youtube",
+   "kind": "domains",
+   "source": "geosite",
+   "title": "YouTube",
+   "url": "https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/geosite-youtube.srs",
+   "group": "services"
+  },
+  {
+   "id": "geosite-openai",
+   "code": "openai",
+   "kind": "domains",
+   "source": "geosite",
+   "title": "OpenAI",
+   "url": "https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/geosite-openai.srs",
+   "group": "services"
+  },
+  {
+   "id": "geosite-anthropic",
+   "code": "anthropic",
+   "kind": "domains",
+   "source": "geosite",
+   "title": "Anthropic",
+   "url": "https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/geosite-anthropic.srs",
+   "group": "services"
+  },
+  {
+   "id": "geosite-google-gemini",
+   "code": "google-gemini",
+   "kind": "domains",
+   "source": "geosite",
+   "title": "Google Gemini",
+   "url": "https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/geosite-google-gemini.srs",
+   "group": "services"
+  },
+  {
+   "id": "geosite-discord",
+   "code": "discord",
+   "kind": "domains",
+   "source": "geosite",
+   "title": "Discord",
+   "url": "https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/geosite-discord.srs",
+   "group": "services"
+  },
+  {
+   "id": "geosite-netflix",
+   "code": "netflix",
+   "kind": "domains",
+   "source": "geosite",
+   "title": "Netflix",
+   "url": "https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/geosite-netflix.srs",
+   "group": "services"
+  },
+  {
+   "id": "geosite-tiktok",
+   "code": "tiktok",
+   "kind": "domains",
+   "source": "geosite",
+   "title": "TikTok",
+   "url": "https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/geosite-tiktok.srs",
+   "group": "services"
+  },
+  {
+   "id": "geosite-steam",
+   "code": "steam",
+   "kind": "domains",
+   "source": "geosite",
+   "title": "Steam",
+   "url": "https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/geosite-steam.srs",
+   "group": "services"
+  },
+  {
+   "id": "geosite-whatsapp",
+   "code": "whatsapp",
+   "kind": "domains",
+   "source": "geosite",
+   "title": "WhatsApp",
+   "url": "https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/geosite-whatsapp.srs",
+   "group": "services"
+  },
+  {
+   "id": "geosite-category-public-tracker",
+   "code": "category-public-tracker",
+   "kind": "domains",
+   "source": "geosite",
+   "title": "Торрент-трекеры",
+   "url": "https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/geosite-category-public-tracker.srs",
+   "group": "block"
+  },
+  {
+   "id": "geosite-category-ai-chat-!cn",
+   "code": "category-ai-chat-!cn",
+   "kind": "domains",
+   "source": "geosite",
+   "title": "ИИ-чаты",
+   "url": "https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/geosite-category-ai-chat-!cn.srs",
+   "group": "services"
+  }
+ ]
+}

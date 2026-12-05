@@ -1,0 +1,170 @@
+package routing
+
+import (
+	"errors"
+	"reflect"
+	"testing"
+
+	"forklient/internal/geo"
+)
+
+func testCatalog(t *testing.T) *geo.Catalog {
+	t.Helper()
+	c, err := geo.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return c
+}
+
+func TestCompileBasics(t *testing.T) {
+	rules := []Rule{
+		{ID: "a", Target: Direct, IPIsPrivate: true},
+		{ID: "b", Target: Block, RuleSet: []string{"geosite-category-ads-all"}},
+		{ID: "c", Disabled: true, Target: Direct, DomainSuffix: []string{"skip.example"}},
+		{ID: "d", Target: "proxy", DomainSuffix: []string{"example.com"}},
+	}
+	c, err := Compile(rules, CompileOptions{
+		DNSTag: func(r Rule) (string, error) {
+			if r.Target == Direct {
+				return "direct-dns", nil
+			}
+			return "proxy-dns", nil
+		},
+	})
+	if err != nil {
+		t.Fatalf("Compile: %v", err)
+	}
+	if len(c.RouteRules) != 3 {
+		t.Fatalf("route rules = %d, want 3", len(c.RouteRules))
+	}
+	if c.RouteRules[0]["ip_is_private"] != true || c.RouteRules[0]["outbound"] != "direct" {
+		t.Errorf("private rule = %v", c.RouteRules[0])
+	}
+	if c.RouteRules[1]["action"] != "reject" {
+		t.Errorf("block rule must use action reject: %v", c.RouteRules[1])
+	}
+	if _, ok := c.RouteRules[1]["outbound"]; ok {
+		t.Error("block rule must not carry outbound")
+	}
+	if got := c.RouteRules[2]["domain_suffix"]; !reflect.DeepEqual(got, []string{"example.com"}) {
+		t.Errorf("suffix = %v", got)
+	}
+	if got := c.RouteRules[2]["outbound"]; got != "proxy" {
+		t.Errorf("outbound = %v", got)
+	}
+	if len(c.DNSRules) != 2 {
+		t.Fatalf("dns rules = %d, want 2 (suffix rule + ads rule_set): %v", len(c.DNSRules), c.DNSRules)
+	}
+	if c.DNSRules[0]["server"] != "proxy-dns" {
+		t.Errorf("dns server = %v", c.DNSRules[0]["server"])
+	}
+	if got := c.RuleSets; !reflect.DeepEqual(got, []string{"geosite-category-ads-all"}) {
+		t.Errorf("rule sets = %v", got)
+	}
+}
+
+func TestCompileOrderAndDedup(t *testing.T) {
+	rules := []Rule{
+		{ID: "1", Target: Block, RuleSet: []string{"geosite-b", "geosite-a"}},
+		{ID: "2", Target: Direct, RuleSet: []string{"geosite-a"}},
+		{ID: "3", Target: Direct, DomainSuffix: []string{"x.test"}},
+	}
+	c, err := Compile(rules, CompileOptions{DNSTag: func(Rule) (string, error) { return "dns", nil }})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := c.RuleSets; !reflect.DeepEqual(got, []string{"geosite-a", "geosite-b"}) {
+		t.Errorf("rule sets not sorted/unique: %v", got)
+	}
+	if c.RouteRules[0]["domain_suffix"] != nil {
+		t.Error("unexpected domain_suffix")
+	}
+	if c.RouteRules[2]["outbound"] != "direct" {
+		t.Errorf("order lost: %v", c.RouteRules)
+	}
+}
+
+func TestCompileGeo(t *testing.T) {
+	cat := testCatalog(t)
+	dnsCalls := 0
+	c, err := Compile([]Rule{
+		{ID: "ru", Target: Direct, Geo: &Geo{Code: "RU", Kinds: []string{"domains", "ips"}}},
+		{ID: "fr", Target: "proxy", Geo: &Geo{Code: "fr", Kinds: []string{"domains"}}},
+	}, CompileOptions{
+		Catalog: cat,
+		DNSTag: func(Rule) (string, error) {
+			dnsCalls++
+			return "direct-dns", nil
+		},
+	})
+	if err != nil {
+		t.Fatalf("Compile: %v", err)
+	}
+	ru := c.RouteRules[0]
+	if got := ru["rule_set"]; !reflect.DeepEqual(got, []string{"geosite-category-ru", "geoip-ru"}) {
+		t.Errorf("ru rule_set = %v", got)
+	}
+	fr := c.RouteRules[1]
+	if got := fr["domain_suffix"]; !reflect.DeepEqual(got, []string{".fr"}) {
+		t.Errorf("fr tld suffix = %v", got)
+	}
+	if _, ok := fr["rule_set"]; ok {
+		t.Errorf("fr must not use a rule_set: %v", fr)
+	}
+	if got := c.RuleSets; !reflect.DeepEqual(got, []string{"geoip-ru", "geosite-category-ru"}) {
+		t.Errorf("rule sets = %v", got)
+	}
+	if len(c.DNSRules) != 2 {
+		t.Fatalf("dns rules = %v", c.DNSRules)
+	}
+	if got := c.DNSRules[0]["rule_set"]; !reflect.DeepEqual(got, []string{"geosite-category-ru"}) {
+		t.Errorf("dns rule_set must exclude geoip: %v", got)
+	}
+	if got := c.DNSRules[0]["rule_suffix"]; got != nil {
+		t.Errorf("unexpected key: %v", got)
+	}
+	if dnsCalls != 2 {
+		t.Errorf("DNSTag calls = %d, want 2", dnsCalls)
+	}
+}
+
+func TestCompileGeoNeedsCatalog(t *testing.T) {
+	_, err := Compile([]Rule{{ID: "ru", Target: Direct, Geo: &Geo{Code: "ru", Kinds: []string{"ips"}}}}, CompileOptions{})
+	if err == nil {
+		t.Error("geo rule without catalog must fail")
+	}
+	_, err = Compile([]Rule{{ID: "zz", Target: Direct, Geo: &Geo{Code: "zz", Kinds: []string{"ips"}}}}, CompileOptions{Catalog: testCatalog(t)})
+	if err == nil {
+		t.Error("unknown country must fail")
+	}
+}
+
+func TestCompileDNSError(t *testing.T) {
+	boom := errors.New("boom")
+	_, err := Compile([]Rule{{ID: "a", Target: Direct, DomainKeyword: []string{"ads"}}},
+		CompileOptions{DNSTag: func(Rule) (string, error) { return "", boom }})
+	if !errors.Is(err, boom) {
+		t.Errorf("Compile err = %v, want boom", err)
+	}
+}
+
+func TestCompileLocalRuleSets(t *testing.T) {
+	c, err := Compile([]Rule{
+		{ID: "a", Target: Direct, RuleSet: []string{"local-1", "remote"}},
+	}, CompileOptions{
+		RuleSetPath: func(id string) string {
+			if id == "local-1" {
+				return "/rule-sets/local-1.srs"
+			}
+			return ""
+		},
+		DNSTag: func(Rule) (string, error) { return "dns", nil },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(c.RuleSets, []string{"local-1"}) {
+		t.Errorf("rule sets = %v", c.RuleSets)
+	}
+}
