@@ -1,0 +1,95 @@
+{
+  "dns": {
+    "servers": [
+      {
+        "detour": "proxy",
+        "domain_resolver": "direct-dns",
+        "server": "1.1.1.1",
+        "server_port": 443,
+        "tag": "proxy-dns",
+        "type": "https"
+      },
+      {
+        "server": "8.8.8.8",
+        "server_port": 53,
+        "tag": "direct-dns",
+        "type": "udp"
+      }
+    ],
+    "strategy": "prefer_ipv4"
+  },
+  "experimental": {
+    "cache_file": {
+      "enabled": true,
+      "path": "/var/lib/lxbox/cache/cache.db"
+    },
+    "clash_api": {
+      "external_controller": "127.0.0.1:2090",
+      "secret": "test-secret"
+    }
+  },
+  "inbounds": [
+    {
+      "listen": "127.0.0.1",
+      "listen_port": 2081,
+      "tag": "mixed-in",
+      "type": "mixed"
+    }
+  ],
+  "log": {
+    "level": "debug",
+    "timestamp": true
+  },
+  "outbounds": [
+    {
+      "server": "192.0.2.50",
+      "server_port": 443,
+      "tag": "work-a",
+      "tls": {
+        "enabled": true
+      },
+      "type": "vless",
+      "uuid": "66666666-6666-6666-6666-666666666666"
+    },
+    {
+      "tag": "direct",
+      "type": "direct"
+    },
+    {
+      "default": "proxy-auto",
+      "outbounds": [
+        "proxy-auto",
+        "work-a"
+      ],
+      "tag": "proxy",
+      "type": "selector"
+    },
+    {
+      "interval": "3m",
+      "mode": "fastest",
+      "outbounds": [
+        "work-a"
+      ],
+      "tag": "proxy-auto",
+      "tolerance": 50,
+      "type": "urltest",
+      "url": "https://www.gstatic.com/generate_204"
+    }
+  ],
+  "route": {
+    "auto_detect_interface": true,
+    "default_domain_resolver": "direct-dns",
+    "final": "proxy",
+    "rules": [
+      {
+        "action": "sniff"
+      },
+      {
+        "action": "hijack-dns",
+        "protocol": [
+          "dns"
+        ]
+      }
+    ]
+  }
+}

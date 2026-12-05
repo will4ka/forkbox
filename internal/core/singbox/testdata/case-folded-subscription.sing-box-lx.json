@@ -1,0 +1,145 @@
+{
+  "dns": {
+    "servers": [
+      {
+        "detour": "proxy",
+        "domain_resolver": "direct-dns",
+        "server": "1.1.1.1",
+        "server_port": 443,
+        "tag": "proxy-dns",
+        "type": "https"
+      },
+      {
+        "server": "8.8.8.8",
+        "server_port": 53,
+        "tag": "direct-dns",
+        "type": "udp"
+      }
+    ],
+    "strategy": "prefer_ipv4"
+  },
+  "experimental": {
+    "cache_file": {
+      "enabled": true,
+      "path": "/var/lib/lxbox/cache/cache.db"
+    },
+    "clash_api": {
+      "external_controller": "127.0.0.1:2090",
+      "secret": "test-secret"
+    }
+  },
+  "inbounds": [
+    {
+      "address": [
+        "172.19.0.1/30",
+        "fdfe:dcba:9876::1/126"
+      ],
+      "auto_route": true,
+      "mtu": 9000,
+      "stack": "mixed",
+      "strict_route": true,
+      "tag": "tun-in",
+      "type": "tun"
+    },
+    {
+      "listen": "127.0.0.1",
+      "listen_port": 2080,
+      "tag": "mixed-in",
+      "type": "mixed"
+    }
+  ],
+  "log": {
+    "level": "info",
+    "timestamp": true
+  },
+  "outbounds": [
+    {
+      "server": "192.0.2.90",
+      "server_port": 443,
+      "tag": "work-a",
+      "tls": {
+        "enabled": true
+      },
+      "type": "vless",
+      "uuid": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+    },
+    {
+      "password": "b-pass",
+      "server": "192.0.2.91",
+      "server_port": 443,
+      "tag": "work-b",
+      "type": "trojan"
+    },
+    {
+      "server": "198.51.100.9",
+      "server_port": 443,
+      "tag": "home",
+      "type": "vless",
+      "uuid": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
+    },
+    {
+      "tag": "direct",
+      "type": "direct"
+    },
+    {
+      "default": "work-auto",
+      "outbounds": [
+        "work-auto",
+        "work-a",
+        "work-b"
+      ],
+      "tag": "work",
+      "type": "selector"
+    },
+    {
+      "interval": "3m",
+      "mode": "fastest",
+      "outbounds": [
+        "work-a",
+        "work-b"
+      ],
+      "tag": "work-auto",
+      "tolerance": 50,
+      "type": "urltest",
+      "url": "https://www.gstatic.com/generate_204"
+    },
+    {
+      "default": "proxy-auto",
+      "outbounds": [
+        "proxy-auto",
+        "work",
+        "home"
+      ],
+      "tag": "proxy",
+      "type": "selector"
+    },
+    {
+      "interval": "3m",
+      "mode": "fastest",
+      "outbounds": [
+        "work",
+        "home"
+      ],
+      "tag": "proxy-auto",
+      "tolerance": 50,
+      "type": "urltest",
+      "url": "https://www.gstatic.com/generate_204"
+    }
+  ],
+  "route": {
+    "auto_detect_interface": true,
+    "default_domain_resolver": "direct-dns",
+    "final": "proxy",
+    "rules": [
+      {
+        "action": "sniff"
+      },
+      {
+        "action": "hijack-dns",
+        "protocol": [
+          "dns"
+        ]
+      }
+    ]
+  }
+}

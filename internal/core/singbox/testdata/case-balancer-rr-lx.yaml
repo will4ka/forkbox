@@ -1,0 +1,59 @@
+name: balancer-rr-lx
+core: sing-box-lx
+groups:
+  - tag: proxy
+    strategy: round-robin
+    test:
+      url: https://www.gstatic.com/generate_204
+      interval: 5m
+      tolerance: 50
+    balancer:
+      pool: 5
+    members:
+      - sub:work
+routing:
+  final: proxy
+subscriptions:
+  - id: work
+    url: https://example.com/sub
+    refresh: 24h
+    fold: ""
+test_nodes:
+  - tag: work-a
+    name: A
+    source: "sub:work"
+    protocol: vless
+    outbound:
+      type: vless
+      server: 192.0.2.20
+      server_port: 443
+      uuid: 33333333-3333-3333-3333-333333333333
+      tls:
+        enabled: true
+      transport:
+        type: xhttp
+        path: /x
+  - tag: work-b
+    name: B
+    source: "sub:work"
+    protocol: trojan
+    outbound:
+      type: trojan
+      server: 192.0.2.21
+      server_port: 443
+      password: b-pass
+      tls:
+        enabled: true
+      transport:
+        type: grpc
+        service_name: g
+  - tag: work-c
+    name: C
+    source: "sub:work"
+    protocol: shadowsocks
+    outbound:
+      type: shadowsocks
+      server: 192.0.2.22
+      server_port: 8388
+      method: chacha20-ietf-poly1305
+      password: c-pass

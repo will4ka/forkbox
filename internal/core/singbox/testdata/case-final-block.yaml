@@ -1,0 +1,51 @@
+name: final-block
+core: sing-box-lx
+groups:
+  - tag: proxy
+    strategy: fastest
+    test:
+      url: https://www.gstatic.com/generate_204
+      interval: 3m
+      tolerance: 50
+    members:
+      - sub:work
+routing:
+  final: block
+  rules:
+    - id: ads
+      domain_suffix: [ads.example]
+      target: block
+    - id: lan
+      ip_cidr: [10.0.0.0/8, 192.168.0.0/16]
+      target: direct
+    - id: ru
+      geo:
+        code: ru
+        kinds: [domains, ips]
+      target: direct
+subscriptions:
+  - id: work
+    url: https://example.com/sub
+    fold: ""
+test_nodes:
+  - tag: work-a
+    name: A
+    source: "sub:work"
+    protocol: vless
+    outbound:
+      type: vless
+      server: 192.0.2.70
+      server_port: 443
+      uuid: 88888888-8888-8888-8888-888888888888
+      tls:
+        enabled: true
+  - tag: work-b
+    name: B
+    source: "sub:work"
+    protocol: shadowsocks
+    outbound:
+      type: shadowsocks
+      server: 192.0.2.71
+      server_port: 8388
+      method: aes-128-gcm
+      password: b-pass

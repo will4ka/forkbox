@@ -1,0 +1,1 @@
+geo de: domain rules use TLD suffix .de

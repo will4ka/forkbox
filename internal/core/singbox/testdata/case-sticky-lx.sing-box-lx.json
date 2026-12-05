@@ -1,0 +1,123 @@
+{
+  "dns": {
+    "servers": [
+      {
+        "detour": "proxy",
+        "domain_resolver": "direct-dns",
+        "server": "1.1.1.1",
+        "server_port": 443,
+        "tag": "proxy-dns",
+        "type": "https"
+      },
+      {
+        "server": "8.8.8.8",
+        "server_port": 53,
+        "tag": "direct-dns",
+        "type": "udp"
+      }
+    ],
+    "strategy": "prefer_ipv4"
+  },
+  "experimental": {
+    "cache_file": {
+      "enabled": true,
+      "path": "/var/lib/lxbox/cache/cache.db"
+    },
+    "clash_api": {
+      "external_controller": "127.0.0.1:2090",
+      "secret": "test-secret"
+    }
+  },
+  "inbounds": [
+    {
+      "address": [
+        "172.19.0.1/30",
+        "fdfe:dcba:9876::1/126"
+      ],
+      "auto_route": true,
+      "mtu": 9000,
+      "stack": "mixed",
+      "strict_route": true,
+      "tag": "tun-in",
+      "type": "tun"
+    },
+    {
+      "listen": "127.0.0.1",
+      "listen_port": 2080,
+      "tag": "mixed-in",
+      "type": "mixed"
+    }
+  ],
+  "log": {
+    "level": "info",
+    "timestamp": true
+  },
+  "outbounds": [
+    {
+      "server": "198.51.100.8",
+      "server_port": 443,
+      "tag": "home",
+      "type": "vless",
+      "uuid": "44444444-4444-4444-4444-444444444444"
+    },
+    {
+      "password": "a-pass",
+      "server": "192.0.2.30",
+      "server_port": 443,
+      "tag": "work-a",
+      "tls": {
+        "enabled": true
+      },
+      "type": "trojan"
+    },
+    {
+      "tag": "direct",
+      "type": "direct"
+    },
+    {
+      "default": "proxy-auto",
+      "outbounds": [
+        "proxy-auto",
+        "home",
+        "work-a"
+      ],
+      "tag": "proxy",
+      "type": "selector"
+    },
+    {
+      "balancer": {
+        "pool": 2,
+        "pool_tolerance": 25,
+        "sticky_hash": [
+          "process",
+          "domain"
+        ]
+      },
+      "interval": "3m",
+      "mode": "balancer",
+      "outbounds": [
+        "home",
+        "work-a"
+      ],
+      "tag": "proxy-auto",
+      "type": "urltest",
+      "url": "https://www.gstatic.com/generate_204"
+    }
+  ],
+  "route": {
+    "auto_detect_interface": true,
+    "default_domain_resolver": "direct-dns",
+    "final": "proxy",
+    "rules": [
+      {
+        "action": "sniff"
+      },
+      {
+        "action": "hijack-dns",
+        "protocol": [
+          "dns"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,114 @@
+{
+  "dns": {
+    "servers": [
+      {
+        "detour": "proxy",
+        "domain_resolver": "direct-dns",
+        "server": "1.1.1.1",
+        "server_port": 443,
+        "tag": "proxy-dns",
+        "type": "https"
+      },
+      {
+        "server": "8.8.8.8",
+        "server_port": 53,
+        "tag": "direct-dns",
+        "type": "udp"
+      }
+    ],
+    "strategy": "prefer_ipv4"
+  },
+  "experimental": {
+    "cache_file": {
+      "enabled": true,
+      "path": "/var/lib/lxbox/cache/cache.db"
+    },
+    "clash_api": {
+      "external_controller": "127.0.0.1:2090",
+      "secret": "test-secret"
+    }
+  },
+  "inbounds": [
+    {
+      "address": [
+        "172.19.0.1/30",
+        "fdfe:dcba:9876::1/126"
+      ],
+      "auto_route": true,
+      "mtu": 9000,
+      "stack": "mixed",
+      "strict_route": true,
+      "tag": "tun-in",
+      "type": "tun"
+    },
+    {
+      "listen": "127.0.0.1",
+      "listen_port": 2080,
+      "tag": "mixed-in",
+      "type": "mixed"
+    }
+  ],
+  "log": {
+    "level": "info",
+    "timestamp": true
+  },
+  "outbounds": [
+    {
+      "server": "192.0.2.62",
+      "server_port": 443,
+      "tag": "work-a",
+      "tls": {
+        "enabled": true
+      },
+      "type": "vless",
+      "uuid": "78787878-7878-7878-7878-787878787878"
+    },
+    {
+      "password": "b-pass",
+      "server": "192.0.2.63",
+      "server_port": 443,
+      "tag": "work-b",
+      "type": "trojan"
+    },
+    {
+      "tag": "direct",
+      "type": "direct"
+    },
+    {
+      "default": "proxy-auto",
+      "outbounds": [
+        "proxy-auto",
+        "work-a",
+        "work-b"
+      ],
+      "tag": "proxy",
+      "type": "selector"
+    },
+    {
+      "outbounds": [
+        "work-a",
+        "work-b"
+      ],
+      "strategy": "lowest-delay",
+      "tag": "proxy-auto",
+      "tolerance": 50,
+      "type": "balancer"
+    }
+  ],
+  "route": {
+    "auto_detect_interface": true,
+    "default_domain_resolver": "direct-dns",
+    "final": "proxy",
+    "rules": [
+      {
+        "action": "sniff"
+      },
+      {
+        "action": "hijack-dns",
+        "protocol": [
+          "dns"
+        ]
+      }
+    ]
+  }
+}

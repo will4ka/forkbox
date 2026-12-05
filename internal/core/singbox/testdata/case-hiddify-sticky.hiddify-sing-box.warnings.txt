@@ -1,0 +1,1 @@
+group sticky: core hiddify-sing-box ignores sticky_hash

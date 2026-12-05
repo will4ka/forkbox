@@ -1,0 +1,49 @@
+name: folded-subscription
+core: sing-box-lx
+groups:
+  - tag: proxy
+    strategy: fastest
+    test:
+      url: https://www.gstatic.com/generate_204
+      interval: 3m
+      tolerance: 50
+    members:
+      - sub:work
+      - manual:home
+routing:
+  final: proxy
+subscriptions:
+  - id: work
+    url: https://example.com/sub
+    refresh: 24h
+    fold: group
+test_nodes:
+  - tag: work-a
+    name: A
+    source: "sub:work"
+    protocol: vless
+    outbound:
+      type: vless
+      server: 192.0.2.90
+      server_port: 443
+      uuid: aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa
+      tls:
+        enabled: true
+  - tag: work-b
+    name: B
+    source: "sub:work"
+    protocol: trojan
+    outbound:
+      type: trojan
+      server: 192.0.2.91
+      server_port: 443
+      password: b-pass
+  - tag: home
+    name: Home
+    source: "manual:home"
+    protocol: vless
+    outbound:
+      type: vless
+      server: 198.51.100.9
+      server_port: 443
+      uuid: bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb

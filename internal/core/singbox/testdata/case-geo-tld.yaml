@@ -1,0 +1,51 @@
+name: geo-tld
+core: sing-box-lx
+dns:
+  strategy: prefer_ipv4
+  servers:
+    - type: https
+      tag: proxy-dns
+      server: 1.1.1.1
+      server_port: 443
+      detour: proxy
+      domain_resolver: direct-dns
+    - type: udp
+      tag: direct-dns
+      server: 8.8.8.8
+      server_port: 53
+  rules:
+    - domain_suffix: [intranet.example]
+      server: direct-dns
+groups:
+  - tag: proxy
+    strategy: fastest
+    test:
+      url: https://www.gstatic.com/generate_204
+      interval: 3m
+      tolerance: 50
+    members:
+      - sub:work
+routing:
+  final: proxy
+  rules:
+    - id: ru-direct
+      geo:
+        code: de
+        kinds: [domains, ips]
+      target: direct
+subscriptions:
+  - id: work
+    url: https://example.com/sub
+    fold: ""
+test_nodes:
+  - tag: work-a
+    name: A
+    source: "sub:work"
+    protocol: vless
+    outbound:
+      type: vless
+      server: 192.0.2.80
+      server_port: 443
+      uuid: 99999999-9999-9999-9999-999999999999
+      tls:
+        enabled: true

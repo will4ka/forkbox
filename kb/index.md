@@ -10,3 +10,4 @@
 - packaging.md — systemd unit + sysusers, Makefile (VERSION, цели), README, THIRD_PARTY_NOTICES, CI; пути установки и лицензии ядер.
 - routing.md — пакеты internal/routing (правила, пресеты, validate, compile) и internal/geo (каталог 249 стран/15 категорий, SRS downloader): API, теги sing-geosite/geoip, magic SRS, URL.
 - configgen.md — internal/configgen (ResolveNodes, Build→BuildResult, Revision, RedactConfig) + internal/version (Version/UserAgent): reserved-теги, ревизия сборки, redaction.
+- singbox.md — internal/core/singbox: единый рендерер lx/upstream/hiddify (Caps-гейты, urltest/balancer поля, golden + check реальными ядрами).

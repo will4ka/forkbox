@@ -1,0 +1,233 @@
+package singbox
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"forklient/internal/core"
+	"forklient/internal/profile"
+	"forklient/internal/routing"
+	"forklient/internal/subscription"
+)
+
+func vlessNode(tag, source string) subscription.Node {
+	return subscription.Node{
+		Tag: tag, Name: tag, Source: source, Protocol: "vless",
+		Outbound: map[string]any{
+			"type": "vless", "server": "192.0.2.1", "server_port": 443,
+			"uuid": "00000000-0000-0000-0000-000000000001",
+		},
+	}
+}
+
+func baseProfile() *profile.Profile {
+	p := profile.Default("t")
+	p.Subscriptions = []profile.Subscription{{ID: "work", URL: "https://example.com/sub"}}
+	p.Groups[0].Members = []string{"sub:work"}
+	return p
+}
+
+func TestRenderErrors(t *testing.T) {
+	tests := []struct {
+		name    string
+		core    string
+		profile func(*profile.Profile)
+		nodes   []subscription.Node
+		in      func(*core.RenderInput)
+		want    string
+	}{
+		{
+			name:  "empty node tag",
+			core:  CoreLX,
+			nodes: []subscription.Node{vlessNode("", "sub:work")},
+			want:  "empty tag",
+		},
+		{
+			name:  "duplicate node tag",
+			core:  CoreLX,
+			nodes: []subscription.Node{vlessNode("a", "sub:work"), vlessNode("a", "sub:work")},
+			want:  `duplicate outbound tag "a"`,
+		},
+		{
+			name: "folded subscription without nodes",
+			core: CoreLX,
+			profile: func(p *profile.Profile) {
+				p.Subscriptions[0].Fold = "group"
+			},
+			want: "subscription work has no nodes",
+		},
+		{
+			name: "upstream round-robin",
+			core: CoreUpstream,
+			profile: func(p *profile.Profile) {
+				p.Groups[0].Strategy = profile.RoundRobin
+			},
+			nodes: []subscription.Node{vlessNode("a", "sub:work")},
+			want:  "strategy round-robin is not supported by core sing-box",
+		},
+		{
+			name: "hiddify failover",
+			core: CoreHiddify,
+			profile: func(p *profile.Profile) {
+				p.Groups[0].Strategy = profile.Failover
+			},
+			nodes: []subscription.Node{vlessNode("a", "sub:work")},
+			want:  "strategy failover is not supported by core hiddify-sing-box",
+		},
+		{
+			name: "rule sets without directory",
+			core: CoreLX,
+			profile: func(p *profile.Profile) {
+				p.Routing.Rules = []routing.Rule{{
+					RuleSet: []string{"geosite-ads"}, Target: routing.Block,
+				}}
+			},
+			nodes: []subscription.Node{vlessNode("a", "sub:work")},
+			want:  "RuleSetDir is empty",
+		},
+		{
+			name:  "clash listen without secret",
+			core:  CoreLX,
+			nodes: []subscription.Node{vlessNode("a", "sub:work")},
+			in: func(in *core.RenderInput) {
+				in.ClashListen = "127.0.0.1:2090"
+				in.ClashSecret = ""
+			},
+			want: "secret is empty",
+		},
+		{
+			name: "group without members",
+			core: CoreLX,
+			profile: func(p *profile.Profile) {
+				p.Groups[0].Members = nil
+			},
+			nodes: []subscription.Node{vlessNode("a", "sub:work")},
+			want:  "has no members",
+		},
+		{
+			name: "unknown member source",
+			core: CoreLX,
+			profile: func(p *profile.Profile) {
+				p.Groups[0].Members = []string{"sub:nope"}
+			},
+			nodes: []subscription.Node{vlessNode("a", "sub:work")},
+			want:  "unknown subscription",
+		},
+		{
+			name: "unknown final target",
+			core: CoreLX,
+			profile: func(p *profile.Profile) {
+				p.Routing.Final = "nope"
+			},
+			nodes: []subscription.Node{vlessNode("a", "sub:work")},
+			want:  "unknown outbound",
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			p := baseProfile()
+			if tc.profile != nil {
+				tc.profile(p)
+			}
+			in := core.RenderInput{Profile: p, Nodes: tc.nodes}
+			if tc.in != nil {
+				tc.in(&in)
+			}
+			_, _, err := adapterByName(t, tc.core).Render(in)
+			if err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Fatalf("want error containing %q, got %v", tc.want, err)
+			}
+		})
+	}
+}
+
+func TestTransportWarning(t *testing.T) {
+	n := vlessNode("a", "sub:work")
+	n.Outbound["transport"] = map[string]any{"type": "kcp"}
+	_, warns, err := adapterByName(t, CoreLX).Render(core.RenderInput{Profile: baseProfile(), Nodes: []subscription.Node{n}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(warns) != 1 || !strings.Contains(warns[0], "transport kcp") {
+		t.Fatalf("unexpected warnings: %v", warns)
+	}
+
+	// xhttp is an lx-only transport: lx takes it silently, upstream warns.
+	n.Outbound["transport"] = map[string]any{"type": "xhttp"}
+	if _, warns, err = adapterByName(t, CoreLX).Render(core.RenderInput{Profile: baseProfile(), Nodes: []subscription.Node{n}}); err != nil {
+		t.Fatal(err)
+	}
+	if len(warns) != 0 {
+		t.Fatalf("lx must accept xhttp, got %v", warns)
+	}
+	p := baseProfile()
+	p.Core = CoreUpstream
+	if _, warns, err = adapterByName(t, CoreUpstream).Render(core.RenderInput{Profile: p, Nodes: []subscription.Node{n}}); err != nil {
+		t.Fatal(err)
+	}
+	if len(warns) != 1 || !strings.Contains(warns[0], "xhttp") {
+		t.Fatalf("upstream must warn about xhttp, got %v", warns)
+	}
+}
+
+func TestCapsMatrix(t *testing.T) {
+	want := map[string]map[profile.Strategy]core.Support{
+		CoreLX: {
+			profile.Fastest: core.Exact, profile.RoundRobin: core.Exact,
+			profile.Sticky: core.Exact, profile.Failover: core.Exact,
+		},
+		CoreUpstream: {
+			profile.Fastest: core.Exact, profile.RoundRobin: core.Unsupported,
+			profile.Sticky: core.Unsupported, profile.Failover: core.Unsupported,
+		},
+		CoreHiddify: {
+			profile.Fastest: core.Exact, profile.RoundRobin: core.Exact,
+			profile.Sticky: core.Exact, profile.Failover: core.Unsupported,
+		},
+	}
+	ads := Adapters()
+	if len(ads) != 3 || ads[0].Name() != CoreLX {
+		t.Fatalf("unexpected adapters: %v", ads)
+	}
+	for _, ad := range ads {
+		caps := ad.Capabilities()
+		if !caps.TUN || !caps.Mixed || caps.Stats != core.StatsClash || !caps.DelayTest || !caps.GeoSRS {
+			t.Errorf("%s: unexpected caps %+v", ad.Name(), caps)
+		}
+		for s, support := range want[ad.Name()] {
+			if got := caps.Supports(s); got != support {
+				t.Errorf("%s/%s: got %v want %v", ad.Name(), s, got, support)
+			}
+		}
+		if got := ad.Args("/tmp/c.json"); strings.Join(got, " ") != "run -c /tmp/c.json" {
+			t.Errorf("%s args: %v", ad.Name(), got)
+		}
+		if got := ad.CheckArgs("/tmp/c.json"); strings.Join(got, " ") != "check -c /tmp/c.json" {
+			t.Errorf("%s check args: %v", ad.Name(), got)
+		}
+	}
+}
+
+func TestCheckIncludesStderr(t *testing.T) {
+	dir := t.TempDir()
+	bin := filepath.Join(dir, "fake-core")
+	script := "#!/bin/sh\necho 'FATAL decode config: bad field' >&2\nexit 1\n"
+	if err := os.WriteFile(bin, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	ad := adapterByName(t, CoreLX)
+	err := ad.Check(bin, filepath.Join(dir, "config.json"))
+	if err == nil || !strings.Contains(err.Error(), "FATAL decode config: bad field") {
+		t.Fatalf("want core stderr in the error, got %v", err)
+	}
+
+	ok := filepath.Join(dir, "ok-core")
+	if err := os.WriteFile(ok, []byte("#!/bin/sh\nexit 0\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := ad.Check(ok, filepath.Join(dir, "config.json")); err != nil {
+		t.Fatalf("check must pass: %v", err)
+	}
+}
