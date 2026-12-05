@@ -1,0 +1,83 @@
+# Manifest of installable cores. Digests come from the GitHub release API
+# (asset.digest, format "sha256:HEX"). Sizes are the asset sizes in bytes.
+version: 1
+cores:
+  - name: sing-box-lx
+    title: sing-box-lx (recommended)
+    repo: Leadaxe/sing-box-lx
+    version: v1.14.7-lx.48
+    license: GPL-3.0
+    recommended: true
+    experimental: false
+    features: [tun, http, socks, fastest, round-robin, sticky, failover, clash-api]
+    binary: sing-box
+    version_args: [version]
+    platforms:
+      linux-amd64:
+        asset: sing-box-1.14.7-lx.48-linux-amd64.tar.gz
+        sha256: 970058caee536ccf6203b4a9dcaede68908f831db481db1492e05bc0971667bf
+        size: 31193454
+      linux-arm64:
+        asset: sing-box-1.14.7-lx.48-linux-arm64.tar.gz
+        sha256: 9f77f5c578d0f1b6412d1e80a7287e1a3266faa4b075aff2d1d20549156e8876
+        size: 28488851
+
+  - name: sing-box
+    title: sing-box (upstream)
+    repo: SagerNet/sing-box
+    version: v1.14.7
+    license: GPL-3.0
+    recommended: false
+    experimental: false
+    features: [tun, http, socks, fastest, clash-api]
+    binary: sing-box
+    version_args: [version]
+    platforms:
+      linux-amd64:
+        asset: sing-box-1.14.7-linux-amd64.tar.gz
+        sha256: f75e976ec0159c7d4734708d66247303a3f5c923614aa37c5764bfd82e57b97a
+        size: 32006206
+      linux-arm64:
+        asset: sing-box-1.14.7-linux-arm64.tar.gz
+        sha256: 281d1ac13395622b14c79db146403fdae6d16b1eb7ac421dfbc29e55a6e0d54a
+        size: 29416390
+
+  - name: hiddify-sing-box
+    title: hiddify-sing-box (protocols)
+    repo: hiddify/hiddify-sing-box
+    version: v1.13.0.h5
+    license: GPL-3.0
+    recommended: false
+    experimental: true
+    features: [tun, http, socks, fastest, round-robin, sticky, clash-api]
+    binary: sing-box
+    version_args: [version]
+    platforms:
+      linux-amd64:
+        asset: sing-box-1.13.0.h5-linux-amd64.tar.gz
+        sha256: e6d6ce960f964a247edd47adf0f50d466e7eebcb5e8c1fad566035079a035956
+        size: 28165938
+      linux-arm64:
+        asset: sing-box-1.13.0.h5-linux-arm64.tar.gz
+        sha256: e0335de55ccdcc1b5ca19282e63e06353baa90a2ecd5c72f3d398a0b50b919ee
+        size: 25888112
+
+  - name: xray
+    title: Xray-core (experimental)
+    repo: XTLS/Xray-core
+    version: v26.11.9
+    license: MPL-2.0
+    recommended: false
+    experimental: true
+    features: [tun, http, socks, leastPing, grpc]
+    binary: xray
+    version_args: [version]
+    platforms:
+      linux-amd64:
+        asset: Xray-linux-64.zip
+        sha256: b651f7e1d9966ee2c1b1ee1bf8b52c72771824d3065dce96bbc8bcc19ed95f82
+        size: 16754078
+      linux-arm64:
+        asset: Xray-linux-arm64-v8a.zip
+        sha256: 64ed6858982a7f5eb85d88b811089063bd4f17561f4c8f44e0f1dc8e6f6430be
+        size: 15231921
