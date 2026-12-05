@@ -23,7 +23,7 @@ var (
 	styleBold      = lipgloss.NewStyle().Bold(true)
 	styleConfirm   = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("220"))
 	styleCard      = lipgloss.NewStyle().Padding(0, 1)
-	styleCardCur   = lipgloss.NewStyle().Padding(0, 1).Border(lipgloss.RoundedBorder())
+	styleCardCur   = lipgloss.NewStyle().Padding(0, 1).Border(lipgloss.NormalBorder()) // square corners by design rule: no rounding in the TUI
 )
 
 func lipglossPlain() lipgloss.Style { return lipgloss.NewStyle() }
@@ -291,7 +291,7 @@ func (m *Model) profilesView() string {
 		}
 		active, changes := "—", "—"
 		if p.Active {
-			active = "● да"
+			active = "■ да"
 		}
 		if p.Dirty {
 			changes = "есть"

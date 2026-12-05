@@ -1,7 +1,7 @@
 FORKLIENT 0.1.0   1 Статус  ▸ 2 Ноды  3 Группы  4 Профили  5 Ядра  6 Логи  7 Соединения 
 Фильтр: — · сортировка: по задержке
 ТЕГ             ИМЯ               ПРОТОКОЛ  ГРУППА        ЗАДЕРЖКА  ЖИВ ВЫБРАН 
-nl-1            Amsterdam         vless     auto          42 мс     да  ●      
+nl-1            Amsterdam         vless     auto          42 мс     да  ■      
 de-2            Frankfurt         vmess     auto          118 мс    нет        
 jp-4            Tokyo             shadowsoc…auto          240 мс    да         
 us-3            New York          trojan    manual        —         нет        

@@ -772,7 +772,7 @@ func (m *Model) nodeRows() []table.Row {
 		}
 		sel := ""
 		if n.Selected {
-			sel = "●"
+			sel = "■"
 		}
 		rows = append(rows, table.Row{n.Tag, n.Name, n.Protocol, n.Group, delayText(n.Delay), alive, sel})
 	}
