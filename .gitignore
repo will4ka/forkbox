@@ -1,0 +1,8 @@
+/build/
+/dist/
+/lxbox
+/lxbox-cli
+/lxboxd
+*.test
+*.out
+/tmp/
