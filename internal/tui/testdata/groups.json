@@ -1,0 +1,25 @@
+[
+  {
+    "tag": "auto",
+    "strategy": "urltest",
+    "outbounds": [
+      "nl-1",
+      "de-2",
+      "us-3",
+      "jp-4"
+    ],
+    "selected": "nl-1",
+    "pool": 0,
+    "test_url": "https://www.gstatic.com/generate_204"
+  },
+  {
+    "tag": "manual",
+    "strategy": "select",
+    "outbounds": [
+      "nl-1",
+      "us-3"
+    ],
+    "selected": "us-3",
+    "pool": 1
+  }
+]

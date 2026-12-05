@@ -1,0 +1,780 @@
+package tui
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"time"
+
+	"github.com/charmbracelet/bubbles/progress"
+	"github.com/charmbracelet/bubbles/table"
+	"github.com/charmbracelet/bubbles/textinput"
+	"github.com/charmbracelet/bubbles/viewport"
+	tea "github.com/charmbracelet/bubbletea"
+
+	"forklient/internal/api"
+)
+
+// Tabs, in header order.
+const (
+	tabStatus = iota
+	tabNodes
+	tabGroups
+	tabProfiles
+	tabCores
+	tabLogs
+	tabConnections
+	tabCount
+)
+
+var tabTitles = []string{"Статус", "Ноды", "Группы", "Профили", "Ядра", "Логи", "Соединения"}
+
+const (
+	maxLogLines  = 1000
+	logBacklog   = 500
+	errLifetime  = 5 * time.Second
+	sseMinDelay  = time.Second
+	sseMaxDelay  = 8 * time.Second
+	defaultPoll  = 2 * time.Second
+	defaultWidth = 100
+	defaultHeigh = 32
+)
+
+// Options tunes the model.
+type Options struct {
+	PollEvery time.Duration    // status/nodes/groups poll, default 2s
+	Now       func() time.Time // clock, default time.Now
+}
+
+// Model is the TUI state. Update and View are pure state functions so tests
+// can drive them without a tea.Program.
+type Model struct {
+	api  API
+	opts Options
+	ctx  context.Context
+
+	tab int
+
+	status      api.Status
+	nodes       []api.Node
+	groups      []api.Group
+	profiles    api.ProfilesList
+	cores       api.CoresList
+	connections []api.Connection
+
+	jobs     map[string]api.Job
+	progress map[string]api.JobProgress
+
+	logs       []api.LogEntry
+	logSource  string // "" all, daemon, core, api
+	logFollow  bool
+	logVP      viewport.Model
+	logSearchS string
+
+	cursorNodes       int
+	cursorGroups      int
+	cursorProfiles    int
+	cursorCores       int
+	cursorConnections int
+	cursorDetail      int
+	pending           []tea.Cmd
+
+	groupDetail bool
+	nodeTable   table.Model
+	sortByDelay bool
+
+	filtering bool
+	filterIn  textinput.Model
+	searching bool
+	searchIn  textinput.Model
+
+	confirm *confirmState
+
+	errText string
+	errSeq  int
+
+	width  int
+	height int
+
+	evCh      chan api.Event
+	evErr     chan error
+	sseActive bool
+	sseDelay  time.Duration
+	sseCancel context.CancelFunc
+
+	progressBar progress.Model
+}
+
+type confirmState struct {
+	kind string
+	text string
+	arg  string
+	arg2 string
+}
+
+// Messages.
+
+type tickMsg time.Time
+type sseMsg struct{ ev api.Event }
+type sseErrMsg struct{ err error }
+type sseClosedMsg struct{}
+type streamStartedMsg struct{}
+type sseReconnectMsg struct{}
+type errMsg struct{ err error }
+type clearErrMsg struct{ seq int }
+
+// apiMsg carries the result of a request issued by a command.
+type apiMsg struct {
+	key string
+	val any
+	err error
+}
+
+// New builds a model bound to the given API.
+func New(c API, opts Options) *Model {
+	if opts.PollEvery <= 0 {
+		opts.PollEvery = defaultPoll
+	}
+	if opts.Now == nil {
+		opts.Now = time.Now
+	}
+	m := &Model{
+		api:         c,
+		opts:        opts,
+		ctx:         context.Background(),
+		tab:         tabStatus,
+		jobs:        map[string]api.Job{},
+		progress:    map[string]api.JobProgress{},
+		logFollow:   true,
+		sortByDelay: true,
+		width:       defaultWidth,
+		height:      defaultHeigh,
+		sseDelay:    sseMinDelay,
+		logVP:       viewport.New(defaultWidth-4, defaultHeigh-8),
+		filterIn:    textinput.New(),
+		searchIn:    textinput.New(),
+		progressBar: progress.New(progress.WithDefaultGradient()),
+	}
+	m.filterIn.Placeholder = "фильтр тега или имени"
+	m.searchIn.Placeholder = "поиск в логах"
+	m.rebuildNodeTable()
+	m.refreshLogs()
+	return m
+}
+
+// Init returns the first batch of commands: initial loads, SSE and the tick.
+func (m *Model) Init() tea.Cmd {
+	return tea.Batch(
+		m.cmdStatus(), m.cmdProfiles(), m.cmdCores(),
+		m.cmdNodes(), m.cmdGroups(),
+		m.cmdStartSSE(), m.cmdTick(),
+	)
+}
+
+func (m *Model) cmdTick() tea.Cmd {
+	return tea.Tick(m.opts.PollEvery, func(t time.Time) tea.Msg { return tickMsg(t) })
+}
+
+// Commands.
+
+func (m *Model) cmdStatus() tea.Cmd {
+	return func() tea.Msg {
+		v, err := m.api.Status(m.ctx)
+		return apiMsg{"status", v, err}
+	}
+}
+
+func (m *Model) cmdNodes() tea.Cmd {
+	return func() tea.Msg {
+		v, err := m.api.Nodes(m.ctx)
+		return apiMsg{"nodes", v, err}
+	}
+}
+
+func (m *Model) cmdGroups() tea.Cmd {
+	return func() tea.Msg {
+		v, err := m.api.Groups(m.ctx)
+		return apiMsg{"groups", v, err}
+	}
+}
+
+func (m *Model) cmdProfiles() tea.Cmd {
+	return func() tea.Msg {
+		v, err := m.api.Profiles(m.ctx)
+		return apiMsg{"profiles", v, err}
+	}
+}
+
+func (m *Model) cmdCores() tea.Cmd {
+	return func() tea.Msg {
+		v, err := m.api.Cores(m.ctx)
+		return apiMsg{"cores", v, err}
+	}
+}
+
+func (m *Model) cmdConnections() tea.Cmd {
+	return func() tea.Msg {
+		v, err := m.api.Connections(m.ctx)
+		return apiMsg{"connections", v, err}
+	}
+}
+
+func (m *Model) cmdLogs() tea.Cmd {
+	return func() tea.Msg {
+		v, err := m.api.Logs(m.ctx, logBacklog, nil)
+		return apiMsg{"logs", v, err}
+	}
+}
+
+func (m *Model) cmdApply() tea.Cmd {
+	return func() tea.Msg {
+		v, err := m.api.Apply(m.ctx)
+		return apiMsg{"apply", v, err}
+	}
+}
+
+func (m *Model) cmdDown() tea.Cmd {
+	return func() tea.Msg {
+		v, err := m.api.Down(m.ctx)
+		return apiMsg{"down", v, err}
+	}
+}
+
+func (m *Model) cmdRestart() tea.Cmd {
+	return func() tea.Msg {
+		v, err := m.api.Restart(m.ctx)
+		return apiMsg{"restart", v, err}
+	}
+}
+
+func (m *Model) cmdActivate(name string) tea.Cmd {
+	return func() tea.Msg {
+		v, err := m.api.ActivateProfile(m.ctx, name)
+		return apiMsg{"activate", v, err}
+	}
+}
+
+func (m *Model) cmdSelect(group, tag string) tea.Cmd {
+	return func() tea.Msg {
+		err := m.api.SelectNode(m.ctx, group, tag)
+		return apiMsg{"select", nil, err}
+	}
+}
+
+func (m *Model) cmdTest(tags []string) tea.Cmd {
+	return func() tea.Msg {
+		v, err := m.api.TestNodes(m.ctx, tags)
+		return apiMsg{"test", v, err}
+	}
+}
+
+func (m *Model) cmdInstall(name string) tea.Cmd {
+	return func() tea.Msg {
+		v, err := m.api.InstallCore(m.ctx, name)
+		return apiMsg{"install", v, err}
+	}
+}
+
+func (m *Model) cmdUpdate(name string) tea.Cmd {
+	return func() tea.Msg {
+		v, err := m.api.UpdateCore(m.ctx, name)
+		return apiMsg{"update", v, err}
+	}
+}
+
+func (m *Model) cmdRemoveCore(name, version string) tea.Cmd {
+	return func() tea.Msg {
+		err := m.api.RemoveCoreVersion(m.ctx, name, version)
+		return apiMsg{"removecore", nil, err}
+	}
+}
+
+func (m *Model) cmdSetDefaultCore(name string) tea.Cmd {
+	return func() tea.Msg {
+		err := m.api.SetDefaultCore(m.ctx, name)
+		return apiMsg{"defaultcore", nil, err}
+	}
+}
+
+func (m *Model) cmdCloseConn(id string) tea.Cmd {
+	return func() tea.Msg {
+		err := m.api.CloseConnection(m.ctx, id)
+		return apiMsg{"closeconn", nil, err}
+	}
+}
+
+func (m *Model) cmdStartSSE() tea.Cmd {
+	if m.sseActive {
+		return nil
+	}
+	ctx, cancel := context.WithCancel(m.ctx)
+	m.sseCancel = cancel
+	m.evCh = make(chan api.Event, 64)
+	m.evErr = make(chan error, 1)
+	m.sseActive = true
+	ch, errCh, c := m.evCh, m.evErr, m.api
+	return func() tea.Msg {
+		go func() {
+			err := c.Events(ctx, func(ev api.Event) error {
+				select {
+				case ch <- ev:
+					return nil
+				case <-ctx.Done():
+					return ctx.Err()
+				}
+			})
+			if err != nil && !errors.Is(err, context.Canceled) {
+				select {
+				case errCh <- err:
+				default:
+				}
+			}
+			close(ch)
+		}()
+		return streamStartedMsg{}
+	}
+}
+
+func waitSSE(ch <-chan api.Event, errCh <-chan error) tea.Cmd {
+	return func() tea.Msg {
+		ev, ok := <-ch
+		if ok {
+			return sseMsg{ev}
+		}
+		select {
+		case err := <-errCh:
+			return sseErrMsg{err}
+		default:
+			return sseClosedMsg{}
+		}
+	}
+}
+
+// Update implements tea.Model.
+func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	switch msg := msg.(type) {
+	case tea.WindowSizeMsg:
+		m.width, m.height = msg.Width, msg.Height
+		m.resize()
+		return m, nil
+
+	case tea.KeyMsg:
+		k := msg.String()
+		if m.filtering {
+			switch k {
+			case "enter":
+				m.filtering = false
+				m.filterIn.Blur()
+				m.rebuildNodeTable()
+				return m, nil
+			case "esc":
+				m.filtering = false
+				m.filterIn.SetValue("")
+				m.filterIn.Blur()
+				m.rebuildNodeTable()
+				return m, nil
+			}
+			var cmd tea.Cmd
+			m.filterIn, cmd = m.filterIn.Update(msg)
+			m.rebuildNodeTable()
+			return m, cmd
+		}
+		if m.searching {
+			switch k {
+			case "enter", "esc":
+				m.searching = false
+				m.searchIn.Blur()
+				return m, nil
+			}
+			var cmd tea.Cmd
+			m.searchIn, cmd = m.searchIn.Update(msg)
+			m.logSearchS = m.searchIn.Value()
+			m.refreshLogs()
+			return m, cmd
+		}
+		return m, m.handleKey(k)
+
+	case tickMsg:
+		cmds := []tea.Cmd{m.cmdStatus(), m.cmdNodes(), m.cmdGroups(), m.cmdTick()}
+		if m.tab == tabConnections {
+			cmds = append(cmds, m.cmdConnections())
+		}
+		return m, tea.Batch(cmds...)
+
+	case streamStartedMsg:
+		return m, waitSSE(m.evCh, m.evErr)
+
+	case sseMsg:
+		m.applyEvent(msg.ev)
+		cmds := []tea.Cmd{waitSSE(m.evCh, m.evErr)}
+		if len(m.pending) > 0 {
+			cmds = append(cmds, m.pending...)
+			m.pending = nil
+		}
+		return m, tea.Batch(cmds...)
+
+	case sseErrMsg:
+		m.sseActive = false
+		m.scheduleReconnect()
+		return m, m.reconnectCmd(msg.err)
+
+	case sseClosedMsg:
+		m.sseActive = false
+		m.scheduleReconnect()
+		return m, m.reconnectCmd(nil)
+
+	case sseReconnectMsg:
+		return m, m.cmdStartSSE()
+
+	case apiMsg:
+		return m, m.applyAPI(msg)
+
+	case errMsg:
+		return m, m.setErr(msg.err)
+
+	case clearErrMsg:
+		if msg.seq == m.errSeq {
+			m.errText = ""
+		}
+		return m, nil
+	}
+
+	// Non-key messages go to the focused widget.
+	if m.filtering {
+		var cmd tea.Cmd
+		m.filterIn, cmd = m.filterIn.Update(msg)
+		return m, cmd
+	}
+	if m.searching {
+		var cmd tea.Cmd
+		m.searchIn, cmd = m.searchIn.Update(msg)
+		return m, cmd
+	}
+	if m.tab == tabLogs {
+		var cmd tea.Cmd
+		m.logVP, cmd = m.logVP.Update(msg)
+		return m, cmd
+	}
+	return m, nil
+}
+
+func (m *Model) scheduleReconnect() {
+	if m.sseCancel != nil {
+		m.sseCancel()
+		m.sseCancel = nil
+	}
+	m.sseDelay *= 2
+	if m.sseDelay > sseMaxDelay {
+		m.sseDelay = sseMaxDelay
+	}
+}
+
+func (m *Model) reconnectCmd(cause error) tea.Cmd {
+	if cause != nil {
+		m.setErrText(cause.Error())
+	}
+	delay := m.sseDelay
+	if delay <= 0 {
+		delay = sseMinDelay
+	}
+	return tea.Tick(delay, func(time.Time) tea.Msg { return sseReconnectMsg{} })
+}
+
+func (m *Model) resize() {
+	h := m.height - 9
+	if h < 4 {
+		h = 4
+	}
+	m.logVP.Width = m.width - 6
+	m.logVP.Height = h
+	m.rebuildNodeTable()
+	m.refreshLogs()
+}
+
+// applyAPI folds a request response into the model.
+func (m *Model) applyAPI(msg apiMsg) tea.Cmd {
+	if msg.err != nil {
+		return m.setErr(msg.err)
+	}
+	switch msg.key {
+	case "status":
+		if v, ok := msg.val.(api.Status); ok {
+			m.status = v
+		}
+	case "nodes":
+		if v, ok := msg.val.([]api.Node); ok {
+			m.nodes = v
+			m.sortNodes()
+			m.rebuildNodeTable()
+		}
+	case "groups":
+		if v, ok := msg.val.([]api.Group); ok {
+			m.groups = v
+			m.clampCursors()
+		}
+	case "profiles":
+		if v, ok := msg.val.(api.ProfilesList); ok {
+			m.profiles = v
+			m.clampCursors()
+		}
+	case "cores":
+		if v, ok := msg.val.(api.CoresList); ok {
+			m.cores = v
+			m.clampCursors()
+		}
+	case "connections":
+		if v, ok := msg.val.([]api.Connection); ok {
+			m.connections = v
+			m.clampCursors()
+		}
+	case "logs":
+		if v, ok := msg.val.([]api.LogEntry); ok {
+			m.logs = v
+			if len(m.logs) > maxLogLines {
+				m.logs = m.logs[len(m.logs)-maxLogLines:]
+			}
+			m.refreshLogs()
+		}
+	case "apply", "restart", "up":
+		m.setInfo(msg.key)
+		return tea.Batch(m.cmdStatus(), m.cmdNodes(), m.cmdGroups(), m.cmdProfiles())
+	case "down":
+		if v, ok := msg.val.(api.Status); ok {
+			m.status = v
+		}
+		return tea.Batch(m.cmdStatus(), m.cmdNodes())
+	case "activate":
+		m.setInfo("activate")
+		return tea.Batch(m.cmdStatus(), m.cmdProfiles(), m.cmdGroups())
+	case "select":
+		return tea.Batch(m.cmdGroups(), m.cmdNodes())
+	case "test":
+		if v, ok := msg.val.(api.JobRef); ok {
+			m.jobs[v.JobID] = api.Job{ID: v.JobID, Kind: api.JobNodesTest, State: api.JobRunning}
+		}
+	case "install":
+		if v, ok := msg.val.(api.JobRef); ok {
+			m.jobs[v.JobID] = api.Job{ID: v.JobID, Kind: api.JobCoreInstall, State: api.JobRunning}
+		}
+	case "update":
+		if v, ok := msg.val.(api.JobRef); ok {
+			m.jobs[v.JobID] = api.Job{ID: v.JobID, Kind: api.JobCoreUpdate, State: api.JobRunning}
+		}
+	case "removecore", "defaultcore":
+		return m.cmdCores()
+	case "closeconn":
+		return m.cmdConnections()
+	}
+	return nil
+}
+
+// applyEvent folds one SSE event into the model.
+func (m *Model) applyEvent(ev api.Event) {
+	switch ev.Type {
+	case api.EventState:
+		var v api.Status
+		if json.Unmarshal(ev.Data, &v) == nil {
+			m.status = v
+		}
+	case api.EventTraffic:
+		var v api.Traffic
+		if json.Unmarshal(ev.Data, &v) == nil {
+			t := v
+			m.status.Traffic = &t
+		}
+	case api.EventNodes:
+		var v []api.Node
+		if json.Unmarshal(ev.Data, &v) == nil {
+			m.nodes = v
+			m.sortNodes()
+			m.rebuildNodeTable()
+		}
+	case api.EventGroups:
+		var v []api.Group
+		if json.Unmarshal(ev.Data, &v) == nil {
+			m.groups = v
+		}
+	case api.EventProgress:
+		var v api.JobProgress
+		if json.Unmarshal(ev.Data, &v) == nil {
+			m.progress[v.JobID] = v
+			if _, ok := m.jobs[v.JobID]; !ok {
+				m.jobs[v.JobID] = api.Job{ID: v.JobID, State: api.JobRunning}
+			}
+		}
+	case api.EventJob:
+		var v api.Job
+		if json.Unmarshal(ev.Data, &v) == nil {
+			m.jobs[v.ID] = v
+			delete(m.progress, v.ID)
+			switch v.Kind {
+			case api.JobCoreInstall, api.JobCoreUpdate:
+				m.pending = append(m.pending, m.cmdCores())
+			case api.JobNodesTest:
+				m.pending = append(m.pending, m.cmdNodes())
+			}
+		}
+	case api.EventLog:
+		var v api.LogEntry
+		if json.Unmarshal(ev.Data, &v) == nil {
+			m.appendLog(v)
+		}
+	}
+}
+
+func (m *Model) appendLog(e api.LogEntry) {
+	if len(m.logs) >= maxLogLines {
+		copy(m.logs, m.logs[1:])
+		m.logs = m.logs[:maxLogLines-1]
+	}
+	m.logs = append(m.logs, e)
+	if m.tab == tabLogs {
+		m.refreshLogs()
+	}
+}
+
+func (m *Model) setErr(err error) tea.Cmd {
+	if err == nil {
+		return nil
+	}
+	m.setErrText(err.Error())
+	m.errSeq++
+	return tea.Tick(errLifetime, func(time.Time) tea.Msg { return clearErrMsg{m.errSeq} })
+}
+
+func (m *Model) setErrText(s string) { m.errText = s }
+
+func (m *Model) setInfo(key string) {
+	switch key {
+	case "apply":
+		m.errText = ""
+	case "restart":
+		m.errText = ""
+	case "up":
+		m.errText = ""
+	}
+}
+
+func (m *Model) sortNodes() {
+	if !m.sortByDelay {
+		return
+	}
+	// Stable insertion-free sort; unknown delays last.
+	for i := 1; i < len(m.nodes); i++ {
+		for j := i; j > 0; j-- {
+			a, b := m.nodes[j-1], m.nodes[j]
+			if delayLess(b, a) && delayKey(a) != delayKey(b) {
+				m.nodes[j-1], m.nodes[j] = m.nodes[j], m.nodes[j-1]
+			} else {
+				break
+			}
+		}
+	}
+}
+
+func delayKey(n api.Node) int {
+	if n.Delay <= 0 {
+		return 1 << 30
+	}
+	return n.Delay
+}
+
+func delayLess(a, b api.Node) bool { return delayKey(a) < delayKey(b) }
+
+func (m *Model) clampCursors() {
+	m.cursorNodes = clamp(m.cursorNodes, 0, len(m.nodes)-1)
+	m.cursorGroups = clamp(m.cursorGroups, 0, len(m.groups)-1)
+	m.cursorProfiles = clamp(m.cursorProfiles, 0, len(m.profiles.Items)-1)
+	m.cursorCores = clamp(m.cursorCores, 0, len(m.cores.Items)-1)
+	m.cursorConnections = clamp(m.cursorConnections, 0, len(m.connections)-1)
+	m.cursorDetail = clamp(m.cursorDetail, 0, len(m.groupOutbounds())-1)
+}
+
+func clamp(v, lo, hi int) int {
+	if hi < lo {
+		return lo
+	}
+	if v < lo {
+		return lo
+	}
+	if v > hi {
+		return hi
+	}
+	return v
+}
+
+// groupOutbounds returns the outbound tags of the selected group.
+func (m *Model) groupOutbounds() []string {
+	if len(m.groups) == 0 {
+		return nil
+	}
+	g := m.groups[clamp(m.cursorGroups, 0, len(m.groups)-1)]
+	return g.Outbounds
+}
+
+// nodeByTag finds a node by tag.
+func (m *Model) nodeByTag(tag string) (api.Node, bool) {
+	for _, n := range m.nodes {
+		if n.Tag == tag {
+			return n, true
+		}
+	}
+	return api.Node{}, false
+}
+
+// rebuildNodeTable refreshes the bubbles table from the current rows.
+func (m *Model) rebuildNodeTable() {
+	rows := m.nodeRows()
+	h := m.height - 12
+	if h < 3 {
+		h = 3
+	}
+	if h > len(rows) && len(rows) > 0 {
+		h = len(rows) + 1
+	}
+	cols := []table.Column{
+		{Title: "ТЕГ", Width: 16},
+		{Title: "ИМЯ", Width: 18},
+		{Title: "ПРОТОКОЛ", Width: 10},
+		{Title: "ГРУППА", Width: 14},
+		{Title: "ЗАДЕРЖКА", Width: 10},
+		{Title: "ЖИВ", Width: 4},
+		{Title: "ВЫБРАН", Width: 7},
+	}
+	t := table.New(
+		table.WithColumns(cols),
+		table.WithRows(rows),
+		table.WithHeight(h),
+		table.WithStyles(table.Styles{
+			Header:   lipglossBold(),
+			Selected: lipglossSelected(),
+			Cell:     lipglossPlain(),
+		}),
+	)
+	m.nodeTable = t
+	m.clampCursors()
+	m.nodeTable.SetCursor(m.cursorNodes)
+}
+
+func (m *Model) nodeRows() []table.Row {
+	rows := make([]table.Row, 0, len(m.nodes))
+	filter := ""
+	if m.filtering || (m.filterIn.Value() != "" && !m.filtering) {
+		filter = lower(m.filterIn.Value())
+	}
+	for _, n := range m.nodes {
+		if filter != "" && !contains(lower(n.Tag), filter) && !contains(lower(n.Name), filter) {
+			continue
+		}
+		alive := "нет"
+		if n.Alive {
+			alive = "да"
+		}
+		sel := ""
+		if n.Selected {
+			sel = "●"
+		}
+		rows = append(rows, table.Row{n.Tag, n.Name, n.Protocol, n.Group, delayText(n.Delay), alive, sel})
+	}
+	return rows
+}

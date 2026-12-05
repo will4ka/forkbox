@@ -1,0 +1,21 @@
+{
+  "active": "default",
+  "items": [
+    {
+      "name": "default",
+      "description": "Основной",
+      "core": "sing-box-lx",
+      "revision": "abcdef0123456789abcdef",
+      "active": true,
+      "dirty": true
+    },
+    {
+      "name": "work",
+      "description": "Работа",
+      "core": "sing-box-lx",
+      "revision": "0f0f0f0f0f0f0f0f",
+      "active": false,
+      "dirty": false
+    }
+  ]
+}

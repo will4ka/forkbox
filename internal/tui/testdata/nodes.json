@@ -1,0 +1,40 @@
+[
+  {
+    "tag": "nl-1",
+    "name": "Amsterdam",
+    "source": "sub",
+    "protocol": "vless",
+    "group": "auto",
+    "delay": 42,
+    "alive": true,
+    "selected": true
+  },
+  {
+    "tag": "de-2",
+    "name": "Frankfurt",
+    "source": "sub",
+    "protocol": "vmess",
+    "group": "auto",
+    "delay": 118,
+    "alive": false,
+    "error": "timeout"
+  },
+  {
+    "tag": "us-3",
+    "name": "New York",
+    "source": "sub",
+    "protocol": "trojan",
+    "group": "manual",
+    "delay": 0,
+    "alive": false
+  },
+  {
+    "tag": "jp-4",
+    "name": "Tokyo",
+    "source": "local",
+    "protocol": "shadowsocks",
+    "group": "auto",
+    "delay": 240,
+    "alive": true
+  }
+]

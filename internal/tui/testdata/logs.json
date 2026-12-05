@@ -1,0 +1,17 @@
+[
+  {
+    "time": "2026-12-06T09:58:00Z",
+    "source": "daemon",
+    "line": "config applied, revision abcdef012345"
+  },
+  {
+    "time": "2026-12-06T09:58:01Z",
+    "source": "core",
+    "line": "sing-box started, pid 4242"
+  },
+  {
+    "time": "2026-12-06T09:58:02Z",
+    "source": "api",
+    "line": "GET /v1/status 200"
+  }
+]

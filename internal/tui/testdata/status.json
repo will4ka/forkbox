@@ -1,0 +1,38 @@
+{
+  "core": "sing-box-lx",
+  "core_version": "1.14.7-lx.48",
+  "state": "running",
+  "active_profile": "default",
+  "revision": "abcdef0123456789abcdef",
+  "applied_revision": "abcdef0123456789abcdef",
+  "dirty": true,
+  "mode": "tun",
+  "warnings": [
+    "группа auto: 1 мёртвая нода"
+  ],
+  "pid": 4242,
+  "started_at": "2026-12-06T10:00:00Z",
+  "restart_count": 1,
+  "inbounds": [
+    {
+      "type": "mixed",
+      "listen": "127.0.0.1",
+      "port": 2080
+    },
+    {
+      "type": "tun",
+      "listen": "",
+      "port": 0,
+      "address": [
+        "172.19.0.1/30"
+      ]
+    }
+  ],
+  "traffic": {
+    "up": 1536,
+    "down": 1048576,
+    "upload_total": 104857600,
+    "download_total": 1073741824
+  },
+  "uptime_seconds": 3725
+}

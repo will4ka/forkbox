@@ -1,0 +1,24 @@
+[
+  {
+    "id": "c1",
+    "node": "nl-1",
+    "host": "example.com",
+    "network": "tcp",
+    "src": "127.0.0.1:5000",
+    "dst": "93.184.216.34:443",
+    "upload": 4096,
+    "download": 204800,
+    "start": "2026-12-06T09:55:00Z"
+  },
+  {
+    "id": "c2",
+    "node": "jp-4",
+    "host": "api.example.org",
+    "network": "udp",
+    "src": "127.0.0.1:5353",
+    "dst": "203.0.113.7:443",
+    "upload": 512,
+    "download": 2048,
+    "start": "2026-12-06T09:59:30Z"
+  }
+]

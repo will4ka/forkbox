@@ -1,0 +1,147 @@
+package tui
+
+import (
+	"context"
+	"fmt"
+	"net/url"
+
+	"forklient/internal/api"
+)
+
+// API is the slice of the Control API the TUI needs. The TUI never reads
+// state files: everything comes through this seam, which also makes the
+// screens testable with a fake.
+type API interface {
+	Status(ctx context.Context) (api.Status, error)
+	Nodes(ctx context.Context) ([]api.Node, error)
+	Groups(ctx context.Context) ([]api.Group, error)
+	Profiles(ctx context.Context) (api.ProfilesList, error)
+	Cores(ctx context.Context) (api.CoresList, error)
+	Connections(ctx context.Context) ([]api.Connection, error)
+
+	Apply(ctx context.Context) (api.ApplyResult, error)
+	Up(ctx context.Context) (api.ApplyResult, error)
+	Down(ctx context.Context) (api.Status, error)
+	Restart(ctx context.Context) (api.ApplyResult, error)
+
+	ActivateProfile(ctx context.Context, name string) (api.Status, error)
+	SelectNode(ctx context.Context, group, tag string) error
+	TestNodes(ctx context.Context, tags []string) (api.JobRef, error)
+	InstallCore(ctx context.Context, name string) (api.JobRef, error)
+	UpdateCore(ctx context.Context, name string) (api.JobRef, error)
+	RemoveCoreVersion(ctx context.Context, name, version string) error
+	SetDefaultCore(ctx context.Context, name string) error
+	CloseConnection(ctx context.Context, id string) error
+
+	Logs(ctx context.Context, n int, sources []string) ([]api.LogEntry, error)
+	Events(ctx context.Context, handle func(api.Event) error) error
+}
+
+// clientAPI is the production implementation on top of *api.Client.
+type clientAPI struct{ c *api.Client }
+
+// NewClientAPI adapts a Control API client to the TUI seam.
+func NewClientAPI(c *api.Client) API { return &clientAPI{c: c} }
+
+func (r *clientAPI) Status(ctx context.Context) (api.Status, error) {
+	return api.Get[api.Status](ctx, r.c, api.PathStatus)
+}
+
+func (r *clientAPI) Nodes(ctx context.Context) ([]api.Node, error) {
+	return api.Get[[]api.Node](ctx, r.c, api.PathNodes)
+}
+
+func (r *clientAPI) Groups(ctx context.Context) ([]api.Group, error) {
+	return api.Get[[]api.Group](ctx, r.c, api.PathGroups)
+}
+
+func (r *clientAPI) Profiles(ctx context.Context) (api.ProfilesList, error) {
+	return api.Get[api.ProfilesList](ctx, r.c, api.PathProfiles)
+}
+
+func (r *clientAPI) Cores(ctx context.Context) (api.CoresList, error) {
+	return api.Get[api.CoresList](ctx, r.c, api.PathCores)
+}
+
+func (r *clientAPI) Connections(ctx context.Context) ([]api.Connection, error) {
+	return api.Get[[]api.Connection](ctx, r.c, api.PathConnections)
+}
+
+func (r *clientAPI) Apply(ctx context.Context) (api.ApplyResult, error) {
+	return api.Post[api.ApplyResult](ctx, r.c, api.PathApply, nil)
+}
+
+func (r *clientAPI) Up(ctx context.Context) (api.ApplyResult, error) {
+	return api.Post[api.ApplyResult](ctx, r.c, api.PathUp, nil)
+}
+
+func (r *clientAPI) Down(ctx context.Context) (api.Status, error) {
+	return api.Post[api.Status](ctx, r.c, api.PathDown, nil)
+}
+
+func (r *clientAPI) Restart(ctx context.Context) (api.ApplyResult, error) {
+	return api.Post[api.ApplyResult](ctx, r.c, api.PathRestart, nil)
+}
+
+func (r *clientAPI) ActivateProfile(ctx context.Context, name string) (api.Status, error) {
+	path := fmt.Sprintf(api.PathProfileActivate, url.PathEscape(name))
+	return api.Post[api.Status](ctx, r.c, path, nil)
+}
+
+func (r *clientAPI) SelectNode(ctx context.Context, group, tag string) error {
+	path := fmt.Sprintf(api.PathGroupSelect, url.PathEscape(group))
+	_, err := api.Post[struct{}](ctx, r.c, path, map[string]string{"name": tag})
+	return err
+}
+
+func (r *clientAPI) TestNodes(ctx context.Context, tags []string) (api.JobRef, error) {
+	return api.Post[api.JobRef](ctx, r.c, api.PathNodesTest, api.NodeTestRequest{Tags: tags})
+}
+
+func (r *clientAPI) InstallCore(ctx context.Context, name string) (api.JobRef, error) {
+	path := fmt.Sprintf(api.PathCoreInstall, url.PathEscape(name))
+	return api.Post[api.JobRef](ctx, r.c, path, api.InstallCoreRequest{})
+}
+
+func (r *clientAPI) UpdateCore(ctx context.Context, name string) (api.JobRef, error) {
+	path := fmt.Sprintf(api.PathCoreUpdate, url.PathEscape(name))
+	return api.Post[api.JobRef](ctx, r.c, path, nil)
+}
+
+func (r *clientAPI) RemoveCoreVersion(ctx context.Context, name, version string) error {
+	path := fmt.Sprintf(api.PathCoreVersion, url.PathEscape(name), url.PathEscape(version))
+	_, err := api.Delete[struct{}](ctx, r.c, path)
+	return err
+}
+
+func (r *clientAPI) SetDefaultCore(ctx context.Context, name string) error {
+	path := fmt.Sprintf(api.PathCoreDefault, url.PathEscape(name))
+	_, err := api.Post[struct{}](ctx, r.c, path, nil)
+	return err
+}
+
+func (r *clientAPI) CloseConnection(ctx context.Context, id string) error {
+	path := fmt.Sprintf(api.PathConnection, url.PathEscape(id))
+	_, err := api.Delete[struct{}](ctx, r.c, path)
+	return err
+}
+
+func (r *clientAPI) Logs(ctx context.Context, n int, sources []string) ([]api.LogEntry, error) {
+	q := url.Values{}
+	q.Set("n", fmt.Sprint(n))
+	if len(sources) > 0 {
+		for i, s := range sources {
+			if i > 0 {
+				q.Set("source", q.Get("source")+","+s)
+			} else {
+				q.Set("source", s)
+			}
+		}
+	}
+	path := api.PathLogs + "?" + q.Encode()
+	return api.Get[[]api.LogEntry](ctx, r.c, path)
+}
+
+func (r *clientAPI) Events(ctx context.Context, handle func(api.Event) error) error {
+	return r.c.Events(ctx, handle)
+}
