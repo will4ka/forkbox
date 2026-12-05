@@ -134,12 +134,15 @@ func (h *Hub) Handler() http.Handler {
 	})
 }
 
-// writeEvent writes one SSE frame: id, event, data, blank line.
+// writeEvent writes one SSE frame: id, event, time, data, blank line.
 func writeEvent(w http.ResponseWriter, ev Event) error {
 	if _, err := fmt.Fprintf(w, "id: %d\n", ev.ID); err != nil {
 		return err
 	}
 	if _, err := fmt.Fprintf(w, "event: %s\n", ev.Type); err != nil {
+		return err
+	}
+	if _, err := fmt.Fprintf(w, "time: %s\n", ev.Time.UTC().Format(time.RFC3339Nano)); err != nil {
 		return err
 	}
 	data := ev.Data

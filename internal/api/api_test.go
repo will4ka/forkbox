@@ -475,7 +475,7 @@ func TestConcurrentClients(t *testing.T) {
 }
 
 func TestParseEventStream(t *testing.T) {
-	stream := ": comment\n\nevent: state\nid: 7\ndata: {\"a\":1}\n\nevent: multi\ndata: line1\ndata: line2\n\n"
+	stream := ": comment\n\nevent: state\nid: 7\ntime: 2026-12-06T01:02:03.5Z\ndata: {\"a\":1}\n\nevent: multi\ndata: line1\ndata: line2\n\n"
 	var events []Event
 	if err := parseEventStream(strings.NewReader(stream), func(ev Event) error {
 		events = append(events, ev)
@@ -491,6 +491,9 @@ func TestParseEventStream(t *testing.T) {
 	}
 	if string(events[1].Data) != "line1\nline2" {
 		t.Fatalf("multi-line data: %q", events[1].Data)
+	}
+	if events[0].Time.IsZero() || events[0].Time.Month() != 12 || events[1].Time.IsZero() {
+		t.Fatalf("event times: %v / %v (first parsed, second defaulted)", events[0].Time, events[1].Time)
 	}
 }
 

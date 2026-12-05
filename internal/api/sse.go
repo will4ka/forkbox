@@ -93,6 +93,9 @@ func parseEventStream(r io.Reader, handle func(Event) error) error {
 			ev.Data = json.RawMessage(data)
 		}
 		out := ev
+		if out.Time.IsZero() {
+			out.Time = time.Now() // server without the time field: arrival time
+		}
 		ev = Event{}
 		data = nil
 		if err := handle(out); err != nil {
@@ -121,6 +124,10 @@ func parseEventStream(r io.Reader, handle func(Event) error) error {
 			}
 		case "event":
 			ev.Type = value
+		case "time":
+			if ts, err := time.Parse(time.RFC3339Nano, value); err == nil {
+				ev.Time = ts
+			}
 		case "data":
 			if data == nil {
 				data = []byte(value)
