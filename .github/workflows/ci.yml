@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27'
+          cache: true
+
+      # The module does not build as a whole until cmd/ and all internal
+      # packages exist. These steps are safe meanwhile: they fail only on real
+      # problems in packages that are already present. Once cmd/ lands, add
+      # `go build ./...` and `make build` here.
+      - name: go vet
+        run: go vet ./...
+
+      - name: go test (race)
+        run: go test -race ./...

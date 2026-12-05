@@ -4,3 +4,5 @@
 - board.md — цель, статус волн, кто что делает.
 - clash.md — internal/core/clash: клиент clash API (version, proxies+history, delay/urltest, select, connections), ErrUnavailable/*APIError, экранирование тегов, тесты.
 - profile.md — пакеты internal/profile + internal/state: API, дефолты, overlay-загрузка, валидация, канонический вид, атомарная запись.
+- api.md — internal/api: DTO всех эндпоинтов §6, unix-сервер с SO_PEERCRED, клиент с generics, SSE-хаб и SSE-клиент.
+- packaging.md — systemd unit + sysusers, Makefile (VERSION, цели), README, THIRD_PARTY_NOTICES, CI; пути установки и лицензии ядер.
