@@ -1,0 +1,3 @@
+ID    HOST             НОД  ОБНОВЛЕНО         УСТАРЕЛО  ТРАФИК               ОШИБКА
+work  sub.example.com  12   2026-12-06 11:00  нет       5.0 GiB / 100.0 GiB  
+old   x.example.net    0    —                 да        —                    HTTP 403

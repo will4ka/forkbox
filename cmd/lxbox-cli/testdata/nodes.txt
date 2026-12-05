@@ -1,0 +1,4 @@
+ТЕГ     ИМЯ        ПРОТОКОЛ   ГРУППА  ЗАДЕРЖКА  ЖИВ  ВЫБРАН  ОШИБКА
+direct  Direct     direct     direct  —         да   нет     
+de-1    Berlin     hysteria2  proxy   —         нет  нет     timeout
+nl-1    Amsterdam  vless      proxy   84        да   да      

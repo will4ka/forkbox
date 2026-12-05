@@ -1,0 +1,3 @@
+ИМЯ   ОПИСАНИЕ  ЯДРО         РЕВИЗИЯ       АКТИВНЫЙ  DIRTY
+work  Рабочий   sing-box-lx  0123456789ab  да        нет
+home  Дом       sing-box     fedcba987654  нет       да

@@ -48,23 +48,26 @@ API; демон работает от root, потому что TUN требуе
 
 ## Быстрый старт
 
-> Примеры ориентировочные: точный синтаксис — `lxbox-cli --help`, контракт
-> HTTP API — §6 в `docs/architecture.md`. Сохранение настроек и их применение
+> Полный синтаксис — `lxbox-cli --help`, контракт HTTP API — §6 в
+> `docs/architecture.md`. Сохранение настроек и их применение
 > разделены: `profile`/`subscription`/`routing` только пишут профиль, `apply`
 > перезапускает ядро.
 
 ```sh
 # ядро
-lxbox-cli core list
+lxbox-cli cores
 lxbox-cli core install sing-box-lx
+lxbox-cli core update sing-box-lx
 
 # профиль и подписка
-lxbox-cli profile add --name work
-lxbox-cli subscription add --id work --url 'https://example/sub'
-lxbox-cli subscription update work
-lxbox-cli profile list
-lxbox-cli profile show work
-lxbox-cli profile activate work
+lxbox-cli profiles create work
+lxbox-cli subs add --url 'https://example/sub' --id work --refresh 24h --hwid auto
+lxbox-cli subs update work
+lxbox-cli profiles
+lxbox-cli profile get work
+lxbox-cli profile validate --file work.yaml
+lxbox-cli profile set --file work.yaml          # --if-match ETag для защиты от гонок
+lxbox-cli profiles activate work
 
 # проверка и запуск
 lxbox-cli apply
@@ -73,26 +76,31 @@ lxbox-cli status
 
 # ноды и группы (runtime, профиль не меняется)
 lxbox-cli nodes
-lxbox-cli groups test proxy
-lxbox-cli groups select proxy manual:home
+lxbox-cli nodes test --tags nl-1,de-1
+lxbox-cli groups
+lxbox-cli groups select proxy home
 
 # маршрутизация и geo
 lxbox-cli routing list
 lxbox-cli routing add preset ads --target block
-lxbox-cli routing move 3 1
-lxbox-cli routing toggle 2
+lxbox-cli routing add geo --code ru --kinds domains,ips --target direct
+lxbox-cli routing move r-1a2b3c4d --up
+lxbox-cli routing toggle r-1a2b3c4d
 lxbox-cli geo list
-lxbox-cli geo download ru
-lxbox-cli geo update --all
+lxbox-cli geo download ru --kinds domains,ips
+lxbox-cli rule-sets update
 
 # диагностика
-lxbox-cli logs --follow
+lxbox-cli logs -f --source daemon,core
 lxbox-cli debug snapshot > snapshot.json
 lxbox-cli config gen --profile work --out config.json   # офлайн, без демона
 
 # остановка
 lxbox-cli down
 ```
+
+`--json` печатает ответ API вместо таблицы, `--socket` задаёт путь к сокету
+(по умолчанию `$LXBOX_SOCKET` или `/run/lxbox/control.sock`).
 
 TUI: `lxbox` без аргументов. Управление сервисом — обычное:
 `sudo systemctl restart lxbox`, `journalctl -u lxbox -f`.
