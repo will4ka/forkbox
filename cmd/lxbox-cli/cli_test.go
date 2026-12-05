@@ -162,8 +162,8 @@ func TestWaitJob(t *testing.T) {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/v1/jobs/j1", func(w http.ResponseWriter, r *http.Request) {
 		n := atomic.AddInt32(&calls, 1)
-		job := api.Job{ID: "j1", Kind: api.JobNodesTest, State: api.JobRunning,
-			Progress: &api.Progress{ID: "all", Stage: "check", Downloaded: int64(n), Total: 2}}
+		job := api.Job{ID: "j1", Kind: api.JobCoreInstall, State: api.JobRunning,
+			Progress: &api.Progress{ID: "sing-box-lx", Stage: "download", Downloaded: int64(n), Total: 2}}
 		if n >= 2 {
 			job.State = api.JobDone
 			job.Result = json.RawMessage(`[]`)
@@ -185,6 +185,18 @@ func TestWaitJob(t *testing.T) {
 	}
 	if !strings.Contains(errBuf.String(), "скачано") {
 		t.Errorf("progress not printed: %q", errBuf.String())
+	}
+}
+
+func TestProgressLine(t *testing.T) {
+	if got := progressLine(api.JobNodesTest, &api.Progress{ID: "nl-1", Downloaded: 42}); got != "тест нод: nl-1 — 42 мс" {
+		t.Errorf("node test line = %q", got)
+	}
+	if got := progressLine(api.JobCoreInstall, &api.Progress{Stage: "switch"}); got != "переключение" {
+		t.Errorf("switch line = %q", got)
+	}
+	if got := progressLine(api.JobCoreInstall, &api.Progress{Stage: "download", Downloaded: 5, Total: 10}); got != "скачивание: скачано 5 из 10" {
+		t.Errorf("download line = %q", got)
 	}
 }
 

@@ -125,9 +125,7 @@ func waitJob(cmd *cobra.Command, c *api.Client, ref api.JobRef) (api.Job, error)
 			return job, err
 		}
 		if job.Progress != nil {
-			p := job.Progress
-			line := fmt.Sprintf("%s: скачано %d из %d", stageLabel(p.Stage), p.Downloaded, p.Total)
-			if line != last {
+			if line := progressLine(job.Kind, job.Progress); line != last {
 				fmt.Fprintln(cmd.ErrOrStderr(), line)
 				last = line
 			}
@@ -147,6 +145,18 @@ func waitJob(cmd *cobra.Command, c *api.Client, ref api.JobRef) (api.Job, error)
 		case <-time.After(jobPollInterval):
 		}
 	}
+}
+
+// progressLine renders job progress for humans. A node test reports the
+// measured delay in Progress.Downloaded with no byte counts.
+func progressLine(kind string, p *api.Progress) string {
+	if kind == api.JobNodesTest {
+		return fmt.Sprintf("тест нод: %s — %d мс", p.ID, p.Downloaded)
+	}
+	if p.Total <= 0 && p.Downloaded <= 0 {
+		return stageLabel(p.Stage)
+	}
+	return fmt.Sprintf("%s: скачано %d из %d", stageLabel(p.Stage), p.Downloaded, p.Total)
 }
 
 // stageLabel translates a job stage for humans.
