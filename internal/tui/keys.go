@@ -53,7 +53,7 @@ func (m *Model) handleKey(k string) tea.Cmd {
 		return nil
 	}
 
-	if len(k) == 1 && k[0] >= '1' && k[0] < '1'+byte(tabCount) {
+	if m.tab != tabRouting && len(k) == 1 && k[0] >= '1' && k[0] < '1'+byte(tabCount) {
 		return m.setTab(int(k[0] - '1'))
 	}
 
@@ -72,6 +72,8 @@ func (m *Model) handleKey(k string) tea.Cmd {
 		return m.handleLogKeys(k)
 	case tabConnections:
 		return m.handleConnectionKeys(k)
+	case tabRouting:
+		return m.handleRoutingKeys(k)
 	}
 	return nil
 }
@@ -96,6 +98,8 @@ func (m *Model) setTab(n int) tea.Cmd {
 		return m.cmdSubs()
 	case tabCores:
 		return m.cmdCores()
+	case tabRouting:
+		return m.cmdRoutingLoad()
 	case tabProfiles:
 		return m.cmdProfiles()
 	}
@@ -461,6 +465,10 @@ func (m *Model) handleConfirm(k string) tea.Cmd {
 			return m.cmdRestart()
 		case "disconnect":
 			return m.cmdDown()
+		case "delrule":
+			return m.confirmDeleteRule(c.arg)
+		case "delruleset":
+			return m.cmdDeleteRuleSet(c.arg)
 		}
 	case "n", "N", "esc":
 		m.confirm = nil

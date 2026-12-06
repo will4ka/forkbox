@@ -1,11 +1,11 @@
 FORKLIENT 0.1.0                                        profile default                                         ■ RUNNING
  [1 Status]    [2 Groups]    [3 Profiles]    [4 Subscriptions]    [5 Cores]    [6 Logs]    [7 Connections]              
+ [8 Routing]                                                                                                            
 ┌─ Logs ───────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
 │ Source: all · Follow: on                                                                                             │
 │ 09:58:00 daemon config applied, revision abcdef012345                                                                │
 │ 09:58:01 core   sing-box started, pid 4242                                                                           │
 │ 09:58:02 api    GET /v1/status 200                                                                                   │
-│                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │

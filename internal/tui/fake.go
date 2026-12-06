@@ -25,6 +25,8 @@ type Fake struct {
 		Doc         api.ProfileDoc
 		Validate    api.ValidateResult
 		Subs        []api.SubscriptionInfo
+		Catalog     api.GeoCatalog
+		RuleSets    []api.RuleSetInfo
 	}
 	Err error
 	// EventsFunc, when set, is used by Events instead of blocking forever.
@@ -219,5 +221,30 @@ func (f *Fake) UpdateSubscription(_ context.Context, id string) (api.Subscriptio
 
 func (f *Fake) DeleteSubscription(_ context.Context, id string) error {
 	f.record("DeleteSubscription:" + id)
+	return f.Err
+}
+
+func (f *Fake) GeoCatalog(context.Context) (api.GeoCatalog, error) {
+	f.record("GeoCatalog")
+	return f.Set.Catalog, f.Err
+}
+
+func (f *Fake) GeoDownload(_ context.Context, ids []string) (api.JobRef, error) {
+	f.record("GeoDownload:" + strings.Join(ids, ","))
+	return f.Set.Job, f.Err
+}
+
+func (f *Fake) RuleSets(context.Context) ([]api.RuleSetInfo, error) {
+	f.record("RuleSets")
+	return f.Set.RuleSets, f.Err
+}
+
+func (f *Fake) UpdateRuleSets(_ context.Context, ids []string) (api.JobRef, error) {
+	f.record("UpdateRuleSets:" + strings.Join(ids, ","))
+	return f.Set.Job, f.Err
+}
+
+func (f *Fake) DeleteRuleSet(_ context.Context, id string) error {
+	f.record("DeleteRuleSet:" + id)
 	return f.Err
 }

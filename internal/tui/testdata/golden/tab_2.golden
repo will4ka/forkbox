@@ -1,5 +1,6 @@
 FORKLIENT 0.1.0                                        profile default                                         ■ RUNNING
  [1 Status]    [2 Groups]    [3 Profiles]    [4 Subscriptions]    [5 Cores]    [6 Logs]    [7 Connections]              
+ [8 Routing]                                                                                                            
 ┌─ Profiles ───────────────────────────────────────────────────────────────────────────────────────────────────────────┐
 │     Name                Core          Rev       Changed   Description                                                │
 │ ■   default             sing-box-lx   abcdef01  dirty     Основной                                                   │
@@ -14,7 +15,6 @@ FORKLIENT 0.1.0                                        profile default          
 │ │ Enter activates the highlighted profile and applies it when the core runs.                                       │ │
 │ │ N creates, E edits settings, C clones, X deletes.                                                                │ │
 │ └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘ │
-│                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │

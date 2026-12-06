@@ -1,10 +1,10 @@
 FORKLIENT 0.1.0                                        profile default                                         ■ RUNNING
  [1 Status]    [2 Groups]    [3 Profiles]    [4 Subscriptions]    [5 Cores]    [6 Logs]    [7 Connections]              
+ [8 Routing]                                                                                                            
 ┌─ Groups ─────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
 │ Tag                 Strategy        Selected node           Alive                                                    │
 │ auto                urltest         nl-1                    2/4                                                      │
 │ manual              select          us-3                    1/2                                                      │
-│                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │

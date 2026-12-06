@@ -47,6 +47,13 @@ type API interface {
 	UpdateSubscription(ctx context.Context, id string) (api.SubscriptionInfo, error)
 	DeleteSubscription(ctx context.Context, id string) error
 
+	// Geo rule-sets and installed rule-set files for the Routing tab.
+	GeoCatalog(ctx context.Context) (api.GeoCatalog, error)
+	GeoDownload(ctx context.Context, ids []string) (api.JobRef, error)
+	RuleSets(ctx context.Context) ([]api.RuleSetInfo, error)
+	UpdateRuleSets(ctx context.Context, ids []string) (api.JobRef, error)
+	DeleteRuleSet(ctx context.Context, id string) error
+
 	Logs(ctx context.Context, n int, sources []string) ([]api.LogEntry, error)
 	Events(ctx context.Context, handle func(api.Event) error) error
 }
@@ -212,6 +219,37 @@ func (r *clientAPI) UpdateSubscription(ctx context.Context, id string) (api.Subs
 
 func (r *clientAPI) DeleteSubscription(ctx context.Context, id string) error {
 	path := fmt.Sprintf(api.PathSubscription, url.PathEscape(id))
+	_, err := api.Delete[struct{}](ctx, r.c, path)
+	return err
+}
+
+// GeoCatalog lists the known geo rule-sets with their install state.
+func (r *clientAPI) GeoCatalog(ctx context.Context) (api.GeoCatalog, error) {
+	return api.Get[api.GeoCatalog](ctx, r.c, api.PathGeoCatalog)
+}
+
+// GeoDownload starts a job downloading the rule-sets with the given ids.
+func (r *clientAPI) GeoDownload(ctx context.Context, ids []string) (api.JobRef, error) {
+	items := make([]api.GeoRef, 0, len(ids))
+	for _, id := range ids {
+		items = append(items, api.GeoRef{Code: id})
+	}
+	return api.Post[api.JobRef](ctx, r.c, api.PathGeoDownload, api.GeoDownloadRequest{Items: items})
+}
+
+// RuleSets lists the installed .srs rule-set files.
+func (r *clientAPI) RuleSets(ctx context.Context) ([]api.RuleSetInfo, error) {
+	return api.Get[[]api.RuleSetInfo](ctx, r.c, api.PathRuleSets)
+}
+
+// UpdateRuleSets starts a job refreshing the given or all installed rule-sets.
+func (r *clientAPI) UpdateRuleSets(ctx context.Context, ids []string) (api.JobRef, error) {
+	return api.Post[api.JobRef](ctx, r.c, api.PathRuleSetsUpdate, api.UpdateRuleSetsRequest{IDs: ids})
+}
+
+// DeleteRuleSet removes an installed rule-set that no profile uses.
+func (r *clientAPI) DeleteRuleSet(ctx context.Context, id string) error {
+	path := fmt.Sprintf(api.PathRuleSet, url.PathEscape(id))
 	_, err := api.Delete[struct{}](ctx, r.c, path)
 	return err
 }

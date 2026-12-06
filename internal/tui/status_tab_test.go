@@ -121,13 +121,16 @@ func TestStatusTabNodeWithoutGroupTellsTheUser(t *testing.T) {
 }
 
 func TestStatusTabTitles(t *testing.T) {
-	if tabCount != 7 {
-		t.Fatalf("tabCount = %d, want 7", tabCount)
+	if tabCount != 8 {
+		t.Fatalf("tabCount = %d, want 8", tabCount)
 	}
 	if len(tabTitles) != tabCount {
 		t.Fatalf("tabTitles has %d entries, want %d", len(tabTitles), tabCount)
 	}
 	if tabTitles[0] != "Status" {
 		t.Fatalf("tabTitles[0] = %q, want Status", tabTitles[0])
+	}
+	if tabTitles[tabCount-1] != "Routing" {
+		t.Fatalf("tabTitles[last] = %q, want Routing", tabTitles[tabCount-1])
 	}
 }

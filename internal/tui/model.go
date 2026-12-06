@@ -25,11 +25,12 @@ const (
 	tabCores
 	tabLogs
 	tabConnections
+	tabRouting
 	tabCount
 )
 
 // tabTitles are the tab names in tab order.
-var tabTitles = []string{"Status", "Groups", "Profiles", "Subscriptions", "Cores", "Logs", "Connections"}
+var tabTitles = []string{"Status", "Groups", "Profiles", "Subscriptions", "Cores", "Logs", "Connections", "Routing"}
 
 const (
 	maxLogLines  = 1000
@@ -96,6 +97,8 @@ type Model struct {
 	confirm *confirmState
 	form    *form // the open modal editor, nil when none
 	help    bool  // the help screen is open
+
+	routing routingModel // the Routing tab: rules, rule editor, geo sets
 
 	errText  string
 	errSeq   int
@@ -538,6 +541,8 @@ func (m *Model) applyAPI(msg apiMsg) tea.Cmd {
 	// The editing flows decide themselves what an error means (a validation
 	// failure or a save conflict stays inside the open form).
 	switch msg.key {
+	case "routingload", "routingsave", "geodownload", "ruleupdate", "rulesetdelete":
+		return m.applyRoutingMsg(msg)
 	case "settingsopen", "settingsreload":
 		if msg.err != nil {
 			return m.setErr(msg.err)

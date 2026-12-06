@@ -1,10 +1,10 @@
 FORKLIENT 0.1.0                                        profile default                                         ■ RUNNING
  [1 Status]    [2 Groups]    [3 Profiles]    [4 Subscriptions]    [5 Cores]    [6 Logs]    [7 Connections]              
+ [8 Routing]                                                                                                            
 ┌─ Connections ────────────────────────────────────────────────────────────────────────────────────────────────────────┐
 │ Host                    Node            Network   Up          Down        Duration                                   │
 │ example.com             nl-1            tcp       4.0 KiB     200.0 KiB   5m00s                                      │
 │ api.example.org         jp-4            udp       512 B       2.0 KiB     30s                                        │
-│                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │

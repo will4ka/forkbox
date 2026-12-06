@@ -1,5 +1,6 @@
 FORKLIENT 0.1.0                                        profile default                                         ■ RUNNING
  [1 Status]    [2 Groups]    [3 Profiles]    [4 Subscriptions]    [5 Cores]    [6 Logs]    [7 Connections]              
+ [8 Routing]                                                                                                            
 ┌─ Cores ──────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
 │ Name              Title                   Installed version           State                                          │
 │ sing-box-lx       sing-box-lx             1.14.7-lx.48                current                                        │
@@ -17,7 +18,6 @@ FORKLIENT 0.1.0                                        profile default          
 │ │                                                                                                                  │ │
 │ │                                                                                                                  │ │
 │ └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘ │
-│                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │

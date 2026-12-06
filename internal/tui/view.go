@@ -96,6 +96,8 @@ func (m *Model) screenContent(w, h int) []string {
 		lines = m.logsContent(w, h)
 	case m.tab == tabConnections:
 		lines = m.connectionsContent(w, h)
+	case m.tab == tabRouting:
+		lines = m.routingContent(w, h)
 	}
 	return fitLines(lines, w, h)
 }

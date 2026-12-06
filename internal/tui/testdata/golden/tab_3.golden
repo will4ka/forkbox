@@ -1,10 +1,10 @@
 FORKLIENT 0.1.0                                        profile default                                         ■ RUNNING
  [1 Status]    [2 Groups]    [3 Profiles]    [4 Subscriptions]    [5 Cores]    [6 Logs]    [7 Connections]              
+ [8 Routing]                                                                                                            
 ┌─ Subscriptions ──────────────────────────────────────────────────────────────────────────────────────────────────────┐
 │ No subscriptions.                                                                                                    │
 │                                                                                                                      │
 │ Press a to add a source: a node link, a subscription URL or a pasted subscription.                                   │
-│                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
