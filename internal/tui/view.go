@@ -6,367 +6,1079 @@ import (
 	"strings"
 	"time"
 
-	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/x/ansi"
 
 	"forklient/internal/api"
 	"forklient/internal/version"
 )
 
-var (
-	styleHeader    = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("39"))
-	styleTabActive = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("16")).Background(lipgloss.Color("39")).Padding(0, 1)
-	styleConfirm   = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("220"))
-	styleCard      = lipgloss.NewStyle().Padding(0, 1)
-	styleCardCur   = lipgloss.NewStyle().Padding(0, 1).Border(lipgloss.NormalBorder()) // square corners by design rule: no rounding in the TUI
-)
-
-func lipglossPlain() lipgloss.Style { return lipgloss.NewStyle() }
-func lipglossBold() lipgloss.Style  { return lipgloss.NewStyle().Bold(true) }
-func lipglossSelected() lipgloss.Style {
-	return lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("39"))
-}
-
-// View renders the whole screen.
+// View renders the whole screen: a title line, the tab bar, one framed body,
+// a status line and the action bar, followed by any open overlay. The result
+// is exactly m.width cells wide and exactly m.height lines tall.
 func (m *Model) View() string {
-	var b strings.Builder
-	b.WriteString(m.headerView())
-	b.WriteString("\n")
-	b.WriteString(m.bodyView())
-	b.WriteString("\n")
-	if m.errText != "" {
-		b.WriteString(styleErr.Render("⚠ " + m.errText))
-		b.WriteString("\n")
+	w, h := m.width, m.height
+	if w < 20 {
+		w = 20
 	}
+	if h < 6 {
+		h = 6
+	}
+
+	lines := []string{m.titleLine(w)}
+	tabs := tabBarLines(w, m.tab)
+
+	hints := m.screenHints()
+	hintLines := splitLines(wrapHints(w, hints))
+	if len(tabs) > 1 && h-1-len(tabs)-1-len(hintLines) < 3 {
+		tabs = tabs[:1]
+	}
+	maxHints := h - 1 - len(tabs) - 1 - 3
+	if maxHints < 1 {
+		maxHints = 1
+	}
+	if len(hintLines) > maxHints {
+		hintLines = hintLines[:maxHints]
+	}
+	lines = append(lines, tabs...)
+
+	bodyH := h - 1 - len(tabs) - 1 - len(hintLines)
+	if bodyH < 3 {
+		bodyH = 3
+	}
+	innerW := w - 4
+	innerH := bodyH - 2
+	if innerW < 4 {
+		innerW = 4
+	}
+	if innerH < 1 {
+		innerH = 1
+	}
+	content := m.screenContent(innerW, innerH)
+	frame := box(tabTitles[m.tab], w, strings.Join(content, "\n"))
+	lines = append(lines, splitLines(frame)...)
+
+	lines = append(lines, m.infoLine(w))
+	lines = append(lines, hintLines...)
+
+	out := padWidth(strings.Join(lines, "\n"), w)
+
+	// Overlays, lowest priority first.
 	if m.confirm != nil {
-		b.WriteString(styleConfirm.Render(m.confirm.text + "   [y] да  [n] нет"))
-		b.WriteString("\n")
+		out = overlay(out, m.confirmView(w), w, h)
 	}
-	b.WriteString(m.footerView())
-	return b.String()
+	if m.help {
+		out = overlay(out, m.helpView(), w, h)
+	}
+	if m.form != nil {
+		out = overlay(out, m.formView(w), w, h)
+	}
+	return normalize(out, w, h)
 }
 
-func (m *Model) headerView() string {
-	var b strings.Builder
-	b.WriteString(styleHeader.Render("FORKLIENT " + version.Version))
-	b.WriteString("  ")
-	for i, t := range tabTitles {
-		label := fmt.Sprintf("%d %s", i+1, t)
-		if i == m.tab {
-			b.WriteString(styleTabActive.Render("▸ " + label))
-		} else {
-			b.WriteString(styleTab.Render(label))
+// screenContent renders the inside of the body frame: exactly h lines of w
+// cells each, without the outer border.
+func (m *Model) screenContent(w, h int) []string {
+	var lines []string
+	switch {
+	case m.tab == tabGroups && m.groupDetail:
+		lines = m.groupDetailContent(w, h)
+	case m.tab == tabStatus:
+		lines = m.statusContent(w, h)
+	case m.tab == tabNodes:
+		lines = m.nodesContent(w, h)
+	case m.tab == tabGroups:
+		lines = m.groupsContent(w, h)
+	case m.tab == tabProfiles:
+		lines = m.profilesContent(w, h)
+	case m.tab == tabSubscriptions:
+		lines = m.subsContent(w, h)
+	case m.tab == tabCores:
+		lines = m.coresContent(w, h)
+	case m.tab == tabLogs:
+		lines = m.logsContent(w, h)
+	case m.tab == tabConnections:
+		lines = m.connectionsContent(w, h)
+	}
+	return fitLines(lines, w, h)
+}
+
+func (m *Model) screenHints() []keyHint {
+	if m.tab == tabGroups && m.groupDetail {
+		out := append([]keyHint{}, groupDetailHints...)
+		return append(out, globalHints...)
+	}
+	out := append([]keyHint{}, tabHints[m.tab]...)
+	return append(out, globalHints...)
+}
+
+// titleLine is FORKLIENT and its version on the left, the active profile in
+// the middle and the core state badge on the right.
+func (m *Model) titleLine(w int) string {
+	left := styleTitle.Render("FORKLIENT " + version.Version)
+	right := stateBadge(m.status.State)
+	profile := m.profiles.Active
+	if profile == "" {
+		profile = m.status.ActiveProfile
+	}
+	mid := styleDim.Render("profile") + " " + orDash(profile)
+	return spread(left, mid, right, w)
+}
+
+// spread lays three segments over one line of width w, centring the middle.
+func spread(left, mid, right string, w int) string {
+	lw, mw, rw := ansi.StringWidth(left), ansi.StringWidth(mid), ansi.StringWidth(right)
+	if lw+mw+rw+2 > w {
+		return padWidth(fitWidth(left+"  "+mid+"  "+right, w), w)
+	}
+	gap := w - lw - mw - rw
+	a := gap / 2
+	return left + strings.Repeat(" ", a) + mid + strings.Repeat(" ", gap-a) + right
+}
+
+// tabBarLines renders every tab as its number and title in square brackets,
+// two spaces apart, wrapping onto more lines when the terminal is narrow.
+func tabBarLines(w, cur int) []string {
+	var lines []string
+	line := ""
+	flush := func() {
+		if line != "" {
+			lines = append(lines, line)
+			line = ""
 		}
 	}
-	return b.String()
+	for i, t := range tabTitles {
+		seg := styleTab.Render(fmt.Sprintf("[%d %s]", i+1, t))
+		if i == cur {
+			seg = styleTabOn.Render(fmt.Sprintf("[%d %s]", i+1, t))
+		}
+		sw := ansi.StringWidth(seg)
+		if line == "" {
+			line = seg
+			continue
+		}
+		if ansi.StringWidth(line)+2+sw > w {
+			flush()
+			line = seg
+			continue
+		}
+		line += "  " + seg
+	}
+	flush()
+	return lines
 }
 
-func (m *Model) footerView() string {
-	hints := map[int]string{
-		tabStatus:      "A применить · U поднять · S остановить · R перезапустить",
-		tabNodes:       "↑/↓ выбор · / фильтр · T тест всех · t тест ноды · s сортировка",
-		tabGroups:      "↑/↓ группа · Enter ноды группы",
-		tabProfiles:    "↑/↓ профиль · Enter активировать",
-		tabCores:       "↑/↓ ядро · I установить · U обновить · D по умолчанию · X удалить версию",
-		tabLogs:        "1 все · 2 daemon · 3 core · 4 api · / поиск · f follow · G конец",
-		tabConnections: "↑/↓ соединение · X закрыть",
+func (m *Model) infoLine(w int) string {
+	switch {
+	case m.infoText != "":
+		return padWidth(fitWidth(styleOK.Render(m.infoText), w), w)
+	case m.errText != "":
+		return padWidth(fitWidth(styleErr.Render(m.errText), w), w)
 	}
-	base := "1–7 / [ ] вкладки · Esc назад · q выход"
-	if h, ok := hints[m.tab]; ok {
-		base = h + " · " + base
-	}
-	return styleDim.Render(base)
+	return ""
 }
 
-func (m *Model) bodyView() string {
-	if m.tab == tabLogs {
-		return m.logsView()
+// Status screen.
+
+func (m *Model) statusContent(w, h int) []string {
+	if h < 8 || w < 30 {
+		return fitLines(m.coreLines(), w, h)
 	}
-	if m.tab == tabGroups && m.groupDetail {
-		return m.groupDetailView()
+	jobs := m.jobLines(w)
+	if w >= 76 && h >= 14 {
+		need := len(m.coreLines()) + 2
+		topH := h * 2 / 5
+		if topH < need {
+			topH = need
+		}
+		if topH < 10 {
+			topH = 10
+		}
+		if h-topH < 10 {
+			// No room for the explanatory box: give the whole body to the
+			// two status boxes.
+			topH = h
+		}
+		rem := h - topH
+		jobH := len(jobs)
+		if jobH > 4 {
+			jobH = 4
+		}
+		if jobH > rem-3 {
+			jobH = rem - 3
+		}
+		if jobH < 0 {
+			jobH = 0
+		}
+		whatText := m.whatLines(w - 4)
+		whatH := min(rem-jobH, len(whatText)+2)
+		lw := w / 2
+		top := hjoin(
+			renderBox("Core", lw, topH, m.coreLines()),
+			renderBox("Traffic", w-lw, topH, m.trafficLines()),
+		)
+		out := splitLines(top)
+		if whatH >= 3 {
+			out = append(out, splitLines(renderBox("What is what", w, whatH, whatText))...)
+		}
+		return fitLines(pinBottom(out, h, jobs[:jobH]), w, h)
 	}
-	var b strings.Builder
-	switch m.tab {
-	case tabStatus:
-		b.WriteString(m.statusView())
-	case tabNodes:
-		b.WriteString(m.nodesView())
-	case tabGroups:
-		b.WriteString(m.groupsView())
-	case tabProfiles:
-		b.WriteString(m.profilesView())
-	case tabCores:
-		b.WriteString(m.coresView())
-	case tabConnections:
-		b.WriteString(m.connectionsView())
+
+	coreH := len(m.coreLines()) + 2
+	if coreH < 9 {
+		coreH = 9
 	}
-	return b.String()
+	if coreH > h {
+		coreH = h
+	}
+	rem := h - coreH
+	trafficH := len(m.trafficLines()) + 2
+	if trafficH < 7 {
+		trafficH = 7
+	}
+	if trafficH > rem {
+		trafficH = rem
+	}
+	rem -= trafficH
+	jobH := len(jobs)
+	if jobH > 4 {
+		jobH = 4
+	}
+	if jobH > rem {
+		jobH = rem
+	}
+	whatText := m.whatLines(w - 4)
+	whatH := 0
+	if rem-jobH >= 3 {
+		whatH = min(rem-jobH, len(whatText)+2)
+	}
+	out := splitLines(renderBox("Core", w, coreH, m.coreLines()))
+	out = append(out, splitLines(renderBox("Traffic", w, trafficH, m.trafficLines()))...)
+	if whatH >= 3 {
+		out = append(out, splitLines(renderBox("What is what", w, whatH, whatText))...)
+	}
+	return fitLines(pinBottom(out, h, jobs[:jobH]), w, h)
 }
 
-func (m *Model) statusView() string {
+func (m *Model) coreLines() []string {
 	s := m.status
-	var b strings.Builder
-	label, style := stateStyle(s.State)
-	b.WriteString("Состояние: ")
-	b.WriteString(style.Render(label))
-	if s.PID > 0 {
-		b.WriteString(styleDim.Render(fmt.Sprintf("  pid %d", s.PID)))
+	var lines []string
+	if s.State == "" || s.State == "stopped" {
+		lines = append(lines, styleDim.Render("Press u to connect and start the core."))
+	} else {
+		lines = append(lines, stateBadge(s.State))
 	}
-	b.WriteString("\n")
-	b.WriteString(fmt.Sprintf("Ядро: %s %s\n", orDash(s.Core), s.CoreVersion))
-	b.WriteString(fmt.Sprintf("Профиль: %s\n", orDash(s.ActiveProfile)))
+	lines = append(lines, fieldLine("Core", orDash(s.Core)+" "+s.CoreVersion))
+	lines = append(lines, fieldLine("Profile", orDash(s.ActiveProfile)+" · rev "+shortRev(s.Revision)))
+
 	mode := s.Mode
 	switch mode {
 	case "tun":
 		mode = "TUN"
 	case "proxy":
-		mode = "Прокси"
+		mode = "Proxy"
 	}
-	b.WriteString(fmt.Sprintf("Режим: %s · uptime %s\n", orDash(mode), shortUptime(s.UptimeSeconds)))
-	if s.Dirty {
-		b.WriteString(styleWarn.Render("Есть неприменённые изменения — [A] перезапустить VPN"))
-		b.WriteString("\n")
+	up := shortUptime(s.UptimeSeconds)
+	if up != "—" {
+		mode += " · uptime " + up
 	}
-	if len(s.Inbounds) > 0 {
-		parts := make([]string, 0, len(s.Inbounds))
-		for _, in := range s.Inbounds {
-			addr := in.Listen
-			if addr == "" {
-				addr = "?"
+	lines = append(lines, fieldLine("Mode", orDash(mode)))
+
+	mixed, httpAddr, socksAddr, tunAddr := "", "", "", ""
+	for _, in := range s.Inbounds {
+		switch in.Type {
+		case "mixed":
+			mixed = listenAddr(in)
+		case "http":
+			httpAddr = listenAddr(in)
+		case "socks":
+			socksAddr = listenAddr(in)
+		case "tun":
+			tunAddr = "on"
+			if len(in.Address) > 0 {
+				tunAddr = "on · " + strings.Join(in.Address, ", ")
 			}
-			parts = append(parts, fmt.Sprintf("%s %s:%d", in.Type, addr, in.Port))
 		}
-		b.WriteString("Инбаунды: " + strings.Join(parts, ", ") + "\n")
 	}
-	if t := s.Traffic; t != nil {
-		b.WriteString(fmt.Sprintf("Скорость: ↑ %s  ↓ %s\n", formatRate(t.Up), formatRate(t.Down)))
-		b.WriteString(fmt.Sprintf("Трафик: ↑ %s  ↓ %s\n", formatBytes(t.UploadTotal), formatBytes(t.DownloadTotal)))
-	} else {
-		b.WriteString("Скорость: —\n")
-	}
-	b.WriteString(fmt.Sprintf("Ревизии: применена %s · профиль %s\n", shortRev(s.AppliedRevision), shortRev(s.Revision)))
-	if s.RestartCount > 0 {
-		b.WriteString(fmt.Sprintf("Перезапусков ядра: %d\n", s.RestartCount))
-	}
-	for _, w := range s.Warnings {
-		b.WriteString(styleWarn.Render("⚠ " + w))
-		b.WriteString("\n")
+	lines = append(lines, fieldLine("Mixed", orDash(mixed)))
+	lines = append(lines, fieldLine("HTTP", orDash(httpAddr)))
+	lines = append(lines, fieldLine("SOCKS", orDash(socksAddr)))
+	lines = append(lines, fieldLine("TUN", orDash(tunAddr)))
+	if s.Dirty {
+		lines = append(lines, styleWarn.Render("Unapplied changes: press [a]."))
 	}
 	if s.LastError != "" {
-		b.WriteString(styleErr.Render("Ошибка: " + s.LastError))
-		b.WriteString("\n")
+		lines = append(lines, styleErr.Render("Error: "+s.LastError))
 	}
-	return b.String()
+	return lines
 }
 
-func stateStyle(state string) (string, lipgloss.Style) {
-	switch state {
-	case "running":
-		return "работает", styleOK
-	case "degraded":
-		return "деградация", styleWarn
-	case "error":
-		return "ошибка", styleErr
-	case "starting":
-		return "запускается", styleWarn
-	case "stopping":
-		return "останавливается", styleWarn
+func listenAddr(in api.InboundStatus) string {
+	if in.Listen == "" {
+		return fmt.Sprintf("port %d", in.Port)
+	}
+	if in.Port == 0 {
+		return in.Listen
+	}
+	return fmt.Sprintf("%s:%d", in.Listen, in.Port)
+}
+
+func (m *Model) trafficLines() []string {
+	t := m.status.Traffic
+	up, down, upTotal, downTotal := "—", "—", "—", "—"
+	if t != nil {
+		up, down = formatRate(t.Up), formatRate(t.Down)
+		upTotal, downTotal = formatBytes(t.UploadTotal), formatBytes(t.DownloadTotal)
+	}
+	alive := 0
+	for _, n := range m.nodes {
+		if n.Alive {
+			alive++
+		}
+	}
+	return []string{
+		fieldLine("Upload", up),
+		fieldLine("Download", down),
+		fieldLine("Total up", upTotal),
+		fieldLine("Total down", downTotal),
+		fieldLine("Conns", fmt.Sprintf("%d active", len(m.connections))),
+		fieldLine("Nodes", fmt.Sprintf("%d alive of %d", alive, len(m.nodes))),
+	}
+}
+
+// whatLines are the plain-words explanation of the tabs, wrapped to w.
+func (m *Model) whatLines(w int) []string {
+	var out []string
+	for _, l := range whatIsWhatLines() {
+		out = append(out, wrapText(l, w)...)
+	}
+	return out
+}
+
+func whatIsWhatLines() []string {
+	return []string{
+		"A profile is one configuration: mode, ports, DNS, routing and nodes.",
+		"Settings (comma or e) edits the active profile.",
+		"Apply (a) restarts the core with the active profile.",
+		"Nodes lists every proxy; Groups decides how a node is picked.",
+		"Profiles, Subscriptions and Cores manage configs, sources and engines.",
+		"u starts the core, s stops it, r restarts it.",
+		"Enter opens a detail; Esc goes back. ? lists every key.",
+	}
+}
+
+func (m *Model) jobLines(w int) []string {
+	ids := m.sortedJobIDs()
+	if len(ids) == 0 {
+		return nil
+	}
+	out := make([]string, 0, len(ids))
+	for _, id := range ids {
+		out = append(out, fitWidth(styleDim.Render(jobLine(m, m.jobs[id])), w))
+	}
+	return out
+}
+
+// Nodes screen.
+
+func (m *Model) nodesContent(w, h int) []string {
+	count := fmt.Sprintf("Showing %d of %d nodes · sorted by %s",
+		len(m.nodeRows()), len(m.nodes), sortLabel(m.sortByDelay))
+	hintLine := "Enter uses the highlighted node in its group; T tests every node."
+	tail := []string{"", count, hintLine}
+	if m.filtering {
+		tail = []string{"", "Filter: " + m.filterIn.View(), count, hintLine}
+	}
+	// Keep at least the header and two rows of the table.
+	for len(tail) > 0 && h-len(tail) < 3 {
+		tail = tail[1:]
+	}
+	if h-len(tail) < 3 {
+		tail = nil
+	}
+	tableH := h - len(tail)
+	if tableH < 1 {
+		tableH = 1
+	}
+	m.nodeTable.SetHeight(tableH)
+	out := splitLines(m.nodeTable.View())
+	out = append(out, tail...)
+	return fitLines(out, w, h)
+}
+
+// Groups screen.
+
+func (m *Model) groupsContent(w, h int) []string {
+	if len(m.groups) == 0 {
+		return fitLines([]string{
+			styleDim.Render("No groups yet: the core is not running or has no outbounds."),
+			"",
+			"Press u on Status to start the core.",
+		}, w, h)
+	}
+	widths := []int{18, 14, 22, 7}
+	rows := make([][]string, 0, len(m.groups))
+	for _, g := range m.groups {
+		alive, total := m.groupAlive(g)
+		rows = append(rows, []string{g.Tag, g.Strategy, orDash(g.Selected), fmt.Sprintf("%d/%d", alive, total)})
+	}
+	return fitLines(textTable([]string{"Tag", "Strategy", "Selected node", "Alive"},
+		widths, rows, m.cursorGroups, w), w, h)
+}
+
+func (m *Model) groupDetailContent(w, h int) []string {
+	g := m.groups[m.cursorGroups]
+	var lines []string
+	widths := []int{22, 20, 8, 6, 9}
+	rows := make([][]string, 0, len(g.Outbounds))
+	for _, tag := range g.Outbounds {
+		name, delay, alive, sel := "", "—", "no", ""
+		if n, ok := m.nodeByTag(tag); ok {
+			name, delay, alive = n.Name, delayText(n.Delay), "no"
+			if n.Alive {
+				alive = "yes"
+			}
+			if n.Selected {
+				sel = "■"
+			}
+		}
+		if sel == "" && tag == g.Selected {
+			sel = "■"
+		}
+		rows = append(rows, []string{tag, name, delay, alive, sel})
+	}
+	lines = append(lines, styleDim.Render("Strategy: "+orDash(g.Strategy)+" · members: "+fmt.Sprint(len(g.Outbounds))))
+	lines = append(lines, "")
+	lines = append(lines, textTable([]string{"Tag", "Name", "Delay", "Alive", "Selected"}, widths, rows, m.cursorDetail, w-4)...)
+	return splitLines(renderBox("Group "+g.Tag, w, h, lines))
+}
+
+// Profiles screen.
+
+func (m *Model) profilesContent(w, h int) []string {
+	if len(m.profiles.Items) == 0 {
+		return fitLines([]string{
+			styleDim.Render("No profiles yet."),
+			"",
+			"Press n to create the first profile.",
+		}, w, h)
+	}
+	tableH := h
+	detailH := 0
+	if h >= 14 {
+		tableH = h - 10
+		if tableH < 5 {
+			tableH = 5
+		}
+		detailH = h - tableH
+	}
+	widths := []int{2, 18, 12, 8, 8, 28}
+	rows := make([][]string, 0, len(m.profiles.Items))
+	for _, p := range m.profiles.Items {
+		marker, changed, desc := "", "-", p.Description
+		if p.Active {
+			marker = "■"
+		}
+		if p.Dirty {
+			changed = "dirty"
+		}
+		rows = append(rows, []string{marker, p.Name, orDash(p.Core), shortRev(p.Revision), changed, desc})
+	}
+	out := textTable([]string{"", "Name", "Core", "Rev", "Changed", "Description"},
+		widths, rows, m.cursorProfiles, w)
+	if detailH >= 3 {
+		i := clamp(m.cursorProfiles, 0, len(m.profiles.Items)-1)
+		out = append(out, splitLines(renderBox("Profile "+m.profiles.Items[i].Name, w, detailH, m.profileDetailLines(i, w-4)))...)
+	}
+	return fitLines(out, w, h)
+}
+
+func (m *Model) profileDetailLines(i, w int) []string {
+	p := m.profiles.Items[i]
+	desc := p.Description
+	if desc == "" {
+		desc = "No description."
+	}
+	state := "inactive"
+	if p.Active {
+		state = "active ■"
+	}
+	lines := []string{
+		styleBold.Render(p.Name),
+		fieldLine("Description", desc),
+		fieldLine("Core", orDash(p.Core)),
+		fieldLine("State", state),
+		fieldLine("Revision", shortRev(p.Revision)),
+		"",
+	}
+	lines = append(lines, wrapText("Enter activates the highlighted profile and applies it when the core runs.", w)...)
+	lines = append(lines, wrapText("N creates, E edits settings, C clones, X deletes.", w)...)
+	return lines
+}
+
+// Subscriptions screen.
+
+func (m *Model) subsContent(w, h int) []string {
+	if len(m.subs) == 0 {
+		return fitLines([]string{
+			styleDim.Render("No subscriptions."),
+			"",
+			"Press a to add a node source by URL.",
+		}, w, h)
+	}
+	widths := []int{10, 36, 18, 6, 10, 16, 8}
+	rows := make([][]string, 0, len(m.subs))
+	now := m.opts.Now()
+	for _, s := range m.subs {
+		state := "ok"
+		switch {
+		case s.Error != "":
+			state = "error"
+		case s.Stale:
+			state = "stale"
+		}
+		updated := "never"
+		if s.UpdatedAt != nil {
+			updated = s.UpdatedAt.Local().Format("02 Jan 15:04")
+		}
+		rows = append(rows, []string{
+			s.ID, s.URL, orDash(s.Host), fmt.Sprint(s.NodeCount), orDash(s.Refresh), updated, state,
+		})
+	}
+	_ = now
+	return fitLines(textTable([]string{"ID", "URL", "Host", "Nodes", "Refresh", "Updated", "State"},
+		widths, rows, m.cursorSubs, w), w, h)
+}
+
+// Cores screen.
+
+func (m *Model) activeCoreName() string {
+	for _, p := range m.profiles.Items {
+		if p.Name == m.profiles.Active || (m.profiles.Active == "" && p.Active) {
+			return p.Core
+		}
+	}
+	return ""
+}
+
+func coreState(c api.CoreInfo, active string) string {
+	switch {
+	case c.Name == active && active != "":
+		return "current"
+	case c.UpdateAvailable:
+		return "update available"
+	case len(c.Installed) > 0:
+		return "installed"
 	default:
-		return "остановлен", styleDim
+		return "not installed"
 	}
 }
 
-func (m *Model) nodesView() string {
-	var b strings.Builder
-	filter := "—"
-	if m.filterIn.Value() != "" {
-		filter = m.filterIn.Value()
+func (m *Model) coresContent(w, h int) []string {
+	if len(m.cores.Items) == 0 {
+		return fitLines([]string{
+			styleDim.Render("The core catalog is empty."),
+			"",
+			"Press i to install a core.",
+		}, w, h)
 	}
-	b.WriteString(styleDim.Render(fmt.Sprintf("Фильтр: %s · сортировка: %s", filter, sortLabel(m.sortByDelay))))
-	b.WriteString("\n")
-	b.WriteString(m.nodeTable.View())
-	b.WriteString("\n")
+	tableH := h
+	detailH := 0
+	if h >= 14 {
+		tableH = h - 12
+		if tableH < 5 {
+			tableH = 5
+		}
+		detailH = h - tableH
+	}
+	active := m.activeCoreName()
+	widths := []int{16, 22, 26, 16}
+	rows := make([][]string, 0, len(m.cores.Items))
+	for _, c := range m.cores.Items {
+		installed := strings.Join(c.Installed, ", ")
+		if installed == "" {
+			installed = "none"
+		}
+		rows = append(rows, []string{c.Name, c.Title, installed, coreState(c, active)})
+	}
+	out := textTable([]string{"Name", "Title", "Installed version", "State"},
+		widths, rows, m.cursorCores, w)
+	if detailH >= 3 {
+		i := clamp(m.cursorCores, 0, len(m.cores.Items)-1)
+		out = append(out, splitLines(renderBox("Core "+m.cores.Items[i].Name, w, detailH, m.coreDetailLines(i, w-4)))...)
+	}
+	return fitLines(out, w, h)
+}
+
+func (m *Model) coreDetailLines(i, w int) []string {
+	c := m.cores.Items[i]
+	features := strings.Join(c.Features, ", ")
+	if features == "" {
+		features = "none listed"
+	}
+	badges := []string{}
+	if c.Recommended {
+		badges = append(badges, "recommended")
+	}
+	if c.Experimental {
+		badges = append(badges, "experimental")
+	}
+	if c.UpdateAvailable {
+		badges = append(badges, "update available")
+	}
+	flag := "none"
+	if len(badges) > 0 {
+		flag = strings.Join(badges, ", ")
+	}
+	lines := []string{
+		fieldLine("Title", orDash(c.Title)),
+		fieldLine("License", orDash(c.License)),
+		fieldLine("Repo", orDash(c.Repo)),
+		fieldLine("Features", features),
+		fieldLine("Flags", flag),
+	}
+	if pct, ok := m.coreProgress(c.Name); ok {
+		lines = append(lines, m.progressBar.ViewAs(pct))
+	}
 	for _, id := range m.sortedJobIDs() {
 		j := m.jobs[id]
-		if j.Kind != api.JobNodesTest {
+		if j.Kind != api.JobCoreInstall && j.Kind != api.JobCoreUpdate {
 			continue
 		}
-		b.WriteString(styleDim.Render(jobLine(m, j)))
-		b.WriteString("\n")
+		if p, ok := m.progress[id]; ok && p.Progress.ID != "" && p.Progress.ID != c.Name {
+			continue
+		}
+		lines = append(lines, styleDim.Render(jobLine(m, j)))
 	}
-	return b.String()
+	lines = append(lines, "")
+	lines = append(lines, wrapText("Enter makes the active profile use this core and applies it.", w)...)
+	lines = append(lines, wrapText("I installs, U updates, D sets the default for new profiles, X removes a version.", w)...)
+	return lines
+}
+
+// Logs screen.
+
+func (m *Model) logsContent(w, h int) []string {
+	src := "all"
+	switch m.logSource {
+	case api.SourceDaemon:
+		src = "daemon"
+	case api.SourceCore:
+		src = "core"
+	case api.SourceAPI:
+		src = "api"
+	}
+	follow := "off"
+	if m.logFollow {
+		follow = "on"
+	}
+	subtitle := fmt.Sprintf("Source: %s · Follow: %s", src, follow)
+	if m.logSearchS != "" {
+		subtitle += " · Search: " + m.logSearchS
+	}
+	searchH := 0
+	if m.searching {
+		searchH = 1
+	}
+	vpH := h - 4 - searchH
+	if vpH < 1 {
+		vpH = 1
+	}
+	m.logVP.Width = w - 4
+	m.logVP.Height = vpH
+	lines := []string{styleDim.Render(subtitle)}
+	lines = append(lines, splitLines(m.logVP.View())...)
+	if m.searching {
+		lines = append(lines, "Search: "+m.searchIn.View())
+	}
+	return fitLines(lines, w, h)
+}
+
+// Connections screen.
+
+func (m *Model) connectionsContent(w, h int) []string {
+	if len(m.connections) == 0 {
+		return fitLines([]string{
+			styleDim.Render("No active connections."),
+			"",
+			"Connections appear here while the core is running.",
+		}, w, h)
+	}
+	now := m.opts.Now()
+	widths := []int{22, 14, 8, 10, 10, 10}
+	rows := make([][]string, 0, len(m.connections))
+	for _, c := range m.connections {
+		rows = append(rows, []string{
+			c.Host, orDash(c.Node), orDash(c.Network),
+			formatBytes(c.Upload), formatBytes(c.Download), connDuration(now, c.Start),
+		})
+	}
+	return fitLines(textTable([]string{"Host", "Node", "Network", "Up", "Down", "Duration"},
+		widths, rows, m.cursorConnections, w), w, h)
+}
+
+// Help and confirm overlays.
+
+func (m *Model) helpView() string {
+	w := m.width - 4
+	if w > 90 {
+		w = 90
+	}
+	if w < 20 {
+		w = 20
+	}
+	inner := w - 6
+	budget := m.height - 4
+	if budget < 6 {
+		budget = 6
+	}
+	tail := []string{styleFocused.Render("Everywhere")}
+	tail = append(tail, splitLines(wrapHints(inner, globalHints))...)
+	tail = append(tail, "")
+	tail = append(tail, wrapText("Confirmations: y yes, n no.", inner)...)
+	tail = append(tail, wrapText("Text fields: type, enter moves to the next field, ctrl+s saves, esc cancels.", inner)...)
+	var lines []string
+	for i, t := range tabTitles {
+		sec := []string{styleFocused.Render(t)}
+		sec = append(sec, splitLines(wrapHints(inner, tabHints[i]))...)
+		sec = append(sec, "")
+		if len(lines)+len(sec)+len(tail) > budget {
+			break
+		}
+		lines = append(lines, sec...)
+	}
+	lines = append(lines, tail...)
+	if len(lines) > budget {
+		lines = lines[:budget]
+	}
+	return dialog("Help", w, strings.Join(lines, "\n"))
+}
+
+func (m *Model) confirmView(w int) string {
+	c := m.confirm
+	dw := w - 4
+	if dw > 70 {
+		dw = 70
+	}
+	if dw < 12 {
+		dw = 12
+	}
+	body := wrapText(c.text, dw-6)
+	body = append(body, "")
+	body = append(body, hint(keyHint{"y", "Yes"})+"    "+hint(keyHint{"n", "No"}))
+	return dialog("Confirm", dw, strings.Join(body, "\n"))
+}
+
+func wrapText(s string, w int) []string {
+	if w < 4 {
+		w = 4
+	}
+	var out []string
+	line := ""
+	for _, word := range strings.Fields(s) {
+		if line == "" {
+			line = word
+			continue
+		}
+		if ansi.StringWidth(line)+1+ansi.StringWidth(word) > w {
+			out = append(out, line)
+			line = word
+			continue
+		}
+		line += " " + word
+	}
+	if line != "" {
+		out = append(out, line)
+	}
+	if len(out) == 0 {
+		out = append(out, "")
+	}
+	return out
+}
+
+// Formatting and layout helpers.
+
+// fieldLine renders "Label     value" with the label dim and aligned.
+func fieldLine(label, value string) string {
+	return styleDim.Render(label) + strings.Repeat(" ", max(1, 10-ansi.StringWidth(label))) + value
+}
+
+// textTable renders a header and rows; the selected row is accented.
+func textTable(headers []string, widths []int, rows [][]string, selected, w int) []string {
+	widths = fitWidths(widths, w)
+	out := make([]string, 0, len(rows)+1)
+	out = append(out, styleBold.Render(fitWidth(cells(headers, widths), w)))
+	for i, r := range rows {
+		line := cells(r, widths)
+		if i == selected {
+			line = styleOK.Render(line)
+		}
+		out = append(out, line)
+	}
+	return out
+}
+
+// cells joins padded cells with two spaces between them.
+func cells(vals []string, widths []int) string {
+	parts := make([]string, len(widths))
+	for i := range widths {
+		v := ""
+		if i < len(vals) {
+			v = vals[i]
+		}
+		v = trunc(v, widths[i])
+		if n := widths[i] - ansi.StringWidth(v); n > 0 {
+			v += strings.Repeat(" ", n)
+		}
+		parts[i] = v
+	}
+	return strings.Join(parts, "  ")
+}
+
+// fitWidths shrinks the widest columns until the table fits w cells.
+func fitWidths(widths []int, w int) []int {
+	out := append([]int{}, widths...)
+	total := func() int {
+		s := 2 * (len(out) - 1)
+		for _, x := range out {
+			s += x
+		}
+		return s
+	}
+	for total() > w {
+		idx := 0
+		for i := range out {
+			if out[i] > out[idx] {
+				idx = i
+			}
+		}
+		if out[idx] <= 3 {
+			break
+		}
+		out[idx]--
+	}
+	return out
+}
+
+// renderBox draws a box of exactly w by h cells. When h is too small for a
+// frame the text is shown without borders.
+func renderBox(title string, w, h int, lines []string) string {
+	if w < 4 {
+		w = 4
+	}
+	if h < 3 {
+		return strings.Join(fitLines(lines, w, max(h, 1)), "\n")
+	}
+	innerW, innerH := w-4, h-2
+	body := make([]string, innerH)
+	for i := 0; i < innerH; i++ {
+		l := ""
+		if i < len(lines) {
+			l = lines[i]
+		}
+		body[i] = padWidth(fitWidth(l, innerW), innerW)
+	}
+	return box(title, w, strings.Join(body, "\n"))
+}
+
+// hjoin puts two boxes of the same height side by side.
+func hjoin(left, right string) string {
+	l, r := splitLines(left), splitLines(right)
+	n := max(len(l), len(r))
+	out := make([]string, n)
+	for i := 0; i < n; i++ {
+		a, b := "", ""
+		if i < len(l) {
+			a = l[i]
+		}
+		if i < len(r) {
+			b = r[i]
+		}
+		out[i] = a + b
+	}
+	return strings.Join(out, "\n")
+}
+
+func splitLines(s string) []string {
+	s = strings.TrimRight(s, "\n")
+	if s == "" {
+		return []string{""}
+	}
+	return strings.Split(s, "\n")
+}
+
+// pinBottom pads lines with blanks so that tail ends at row h, keeping the
+// lines already present at the top.
+func pinBottom(lines []string, h int, tail []string) []string {
+	if len(tail) == 0 {
+		return lines
+	}
+	out := append([]string{}, lines...)
+	for len(out)+len(tail) < h {
+		out = append(out, "")
+	}
+	return append(out, tail...)
+}
+
+// fitLines returns exactly h lines of exactly w cells.
+func fitLines(lines []string, w, h int) []string {
+	if w < 1 {
+		w = 1
+	}
+	out := make([]string, h)
+	for i := 0; i < h; i++ {
+		l := ""
+		if i < len(lines) {
+			l = lines[i]
+		}
+		out[i] = padWidth(fitWidth(l, w), w)
+	}
+	return out
+}
+
+// normalize clips the screen to w by h and pads every line.
+func normalize(s string, w, h int) string {
+	return strings.Join(fitLines(splitLines(s), w, h), "\n")
+}
+
+// Existing formatting helpers, English output.
+
+func lower(s string) string { return strings.ToLower(s) }
+
+func contains(s, sub string) bool { return strings.Contains(s, sub) }
+
+func orDash(s string) string {
+	if s == "" {
+		return "—"
+	}
+	return s
+}
+
+func trunc(s string, n int) string {
+	if n < 1 {
+		return ""
+	}
+	r := []rune(s)
+	if len(r) <= n {
+		return s
+	}
+	if n == 1 {
+		return string(r[:1])
+	}
+	return string(r[:n-1]) + "…"
+}
+
+func shortRev(s string) string {
+	if s == "" {
+		return "—"
+	}
+	if len(s) > 8 {
+		return s[:8]
+	}
+	return s
+}
+
+func delayText(ms int) string {
+	if ms <= 0 {
+		return "—"
+	}
+	return fmt.Sprintf("%d ms", ms)
+}
+
+func formatBytes(n int64) string {
+	if n < 0 {
+		return "—"
+	}
+	f := float64(n)
+	units := []string{"B", "KiB", "MiB", "GiB", "TiB"}
+	i := 0
+	for f >= 1024 && i < len(units)-1 {
+		f /= 1024
+		i++
+	}
+	if i == 0 {
+		return fmt.Sprintf("%d %s", n, units[i])
+	}
+	return fmt.Sprintf("%.1f %s", f, units[i])
+}
+
+func formatRate(n int64) string { return formatBytes(n) + "/s" }
+
+func shortUptime(sec int64) string {
+	if sec <= 0 {
+		return "—"
+	}
+	h := sec / 3600
+	mi := (sec % 3600) / 60
+	if h > 0 {
+		return fmt.Sprintf("%dh %02dm", h, mi)
+	}
+	return fmt.Sprintf("%dm %02ds", mi, sec%60)
+}
+
+func connDuration(now, start time.Time) string {
+	if start.IsZero() {
+		return "—"
+	}
+	d := now.Sub(start)
+	if d < 0 {
+		return "—"
+	}
+	d = d.Round(time.Second)
+	if d >= time.Hour {
+		return fmt.Sprintf("%dh%02dm", int(d.Hours()), int(d.Minutes())%60)
+	}
+	if d >= time.Minute {
+		return fmt.Sprintf("%dm%02ds", int(d.Minutes()), int(d.Seconds())%60)
+	}
+	return fmt.Sprintf("%ds", int(d.Seconds()))
 }
 
 func sortLabel(byDelay bool) string {
 	if byDelay {
-		return "по задержке"
+		return "delay"
 	}
-	return "по тегу"
+	return "tag"
 }
 
-func (m *Model) groupsView() string {
-	var b strings.Builder
-	if len(m.groups) == 0 {
-		return styleDim.Render("Группы недоступны: ядро не запущено.") + "\n"
+func jobLine(m *Model, j api.Job) string {
+	line := fmt.Sprintf("%s · %s", jobKind(j.Kind), jobState(j.State))
+	if p, ok := m.progress[j.ID]; ok {
+		if p.Progress.Stage != "" {
+			line += " · " + p.Progress.Stage
+		}
+		line += fmt.Sprintf(" · %d%%", int(jobFraction(p.Progress)*100))
 	}
-	b.WriteString(styleBold.Render(fmt.Sprintf("%-3s %-18s %-10s %-16s %5s %s", "", "ТЕГ", "СТРАТЕГИЯ", "ВЫБРАНО", "ПУЛ", "ЖИВЫХ")))
-	b.WriteString("\n")
-	for i, g := range m.groups {
-		cur := " "
-		if i == m.cursorGroups {
-			cur = "▸"
-		}
-		alive, total := m.groupAlive(g)
-		line := fmt.Sprintf("%-3s %-18s %-10s %-16s %5d %d/%d",
-			cur, trunc(g.Tag, 18), g.Strategy, trunc(orDash(g.Selected), 16), g.Pool, alive, total)
-		if i == m.cursorGroups {
-			line = styleOK.Render(line)
-		}
-		b.WriteString(line)
-		b.WriteString("\n")
-		for _, w := range g.Warnings {
-			b.WriteString(styleWarn.Render("   ⚠ " + w))
-			b.WriteString("\n")
-		}
+	if j.Error != "" {
+		line += " · " + j.Error
 	}
-	return b.String()
+	return line
 }
 
-func (m *Model) groupDetailView() string {
-	g := m.groups[m.cursorGroups]
-	var b strings.Builder
-	b.WriteString(styleBold.Render("Группа " + g.Tag + " · " + g.Strategy))
-	b.WriteString("\n")
-	tags := g.Outbounds
-	if len(tags) == 0 {
-		b.WriteString(styleDim.Render("Нет outbounds."))
-		b.WriteString("\n")
+func jobKind(kind string) string {
+	switch kind {
+	case api.JobCoreInstall:
+		return "Core install"
+	case api.JobCoreUpdate:
+		return "Core update"
+	case api.JobNodesTest:
+		return "Node test"
 	}
-	for i, tag := range tags {
-		cur := "  "
-		if i == m.cursorDetail {
-			cur = "▸ "
-		}
-		delay := "—"
-		mark := ""
-		if n, ok := m.nodeByTag(tag); ok {
-			delay = delayText(n.Delay)
-			if n.Selected {
-				mark = "  выбрано"
-			}
-			if !n.Alive {
-				mark += "  мёртв"
-			}
-		} else if tag == g.Selected {
-			mark = "  выбрано"
-		}
-		line := fmt.Sprintf("%s%-24s %10s%s", cur, trunc(tag, 24), delay, mark)
-		if i == m.cursorDetail {
-			line = styleOK.Render(line)
-		}
-		b.WriteString(line)
-		b.WriteString("\n")
+	if kind == "" {
+		return "Job"
 	}
-	return b.String()
+	return kind
 }
 
-func (m *Model) profilesView() string {
-	var b strings.Builder
-	b.WriteString(styleBold.Render(fmt.Sprintf("%-3s %-20s %-12s %-14s %-9s %s", "", "ИМЯ", "ЯДРО", "РЕВИЗИЯ", "АКТИВНЫЙ", "ИЗМЕНЕНИЯ")))
-	b.WriteString("\n")
-	if len(m.profiles.Items) == 0 {
-		b.WriteString(styleDim.Render("Профилей нет."))
-		b.WriteString("\n")
-		return b.String()
+func jobState(s string) string {
+	switch s {
+	case api.JobRunning:
+		return "running"
+	case api.JobDone:
+		return "done"
+	case api.JobError:
+		return "failed"
 	}
-	for i, p := range m.profiles.Items {
-		cur := " "
-		if i == m.cursorProfiles {
-			cur = "▸"
-		}
-		active, changes := "—", "—"
-		if p.Active {
-			active = "■ да"
-		}
-		if p.Dirty {
-			changes = "есть"
-		}
-		line := fmt.Sprintf("%-3s %-20s %-12s %-14s %-9s %s",
-			cur, trunc(p.Name, 20), orDash(p.Core), shortRev(p.Revision), active, changes)
-		if i == m.cursorProfiles {
-			line = styleOK.Render(line)
-		}
-		b.WriteString(line)
-		b.WriteString("\n")
-	}
-	return b.String()
-}
-
-func (m *Model) coresView() string {
-	var b strings.Builder
-	if len(m.cores.Items) == 0 {
-		return styleDim.Render("Каталог ядер пуст.") + "\n"
-	}
-	for i, c := range m.cores.Items {
-		style := styleCard
-		title := c.Title
-		if title == "" {
-			title = c.Name
-		}
-		header := "  " + title + " (" + c.Name + ")"
-		if i == m.cursorCores {
-			style = styleCardCur
-			header = "▸ " + title + " (" + c.Name + ")"
-		}
-		var lines []string
-		lines = append(lines, styleBold.Render(header))
-		lines = append(lines, "версия манифеста: "+orDash(c.Version))
-		inst := "нет"
-		if len(c.Installed) > 0 {
-			inst = strings.Join(c.Installed, ", ")
-		}
-		lines = append(lines, "установлено: "+inst)
-		cur := c.Current
-		if cur == "" {
-			cur = "—"
-		}
-		lines = append(lines, "current: "+cur)
-		var badges []string
-		if c.Recommended {
-			badges = append(badges, styleOK.Render("[рекомендуемое]"))
-		}
-		if c.Experimental {
-			badges = append(badges, styleWarn.Render("[экспериментальное]"))
-		}
-		if c.UpdateAvailable {
-			badges = append(badges, styleWarn.Render("[есть обновление]"))
-		}
-		if len(badges) > 0 {
-			lines = append(lines, strings.Join(badges, " "))
-		}
-		if len(c.Features) > 0 {
-			chips := make([]string, 0, len(c.Features))
-			for _, f := range c.Features {
-				chips = append(chips, "["+f+"]")
-			}
-			lines = append(lines, "features: "+strings.Join(chips, " "))
-		}
-		if pct, ok := m.coreProgress(c.Name); ok {
-			lines = append(lines, m.progressBar.ViewAs(pct))
-		}
-		for _, id := range m.sortedJobIDs() {
-			j := m.jobs[id]
-			if j.Kind != api.JobCoreInstall && j.Kind != api.JobCoreUpdate {
-				continue
-			}
-			if p := m.progress[id]; p.Progress.ID != "" && p.Progress.ID != c.Name {
-				continue
-			}
-			lines = append(lines, styleDim.Render(jobLine(m, j)))
-		}
-		b.WriteString(style.Render(strings.Join(lines, "\n")))
-		b.WriteString("\n")
-	}
-	return b.String()
+	return orDash(s)
 }
 
 // coreProgress returns the best-known fraction for a core's install/update.
@@ -401,35 +1113,6 @@ func jobFraction(p api.Progress) float64 {
 	return float64(p.Downloaded) / float64(p.Total)
 }
 
-func jobLine(m *Model, j api.Job) string {
-	line := fmt.Sprintf("задача %s: %s", j.Kind, jobState(j.State))
-	if p, ok := m.progress[j.ID]; ok {
-		if p.Progress.Stage != "" {
-			line += " · " + p.Progress.Stage
-		}
-		line += fmt.Sprintf(" · %d%%", int(jobFraction(p.Progress)*100))
-	}
-	if j.Error != "" {
-		line += " · " + j.Error
-	}
-	if j.State == api.JobDone && len(j.Result) > 0 {
-		line += " · готово"
-	}
-	return line
-}
-
-func jobState(s string) string {
-	switch s {
-	case api.JobRunning:
-		return "выполняется"
-	case api.JobDone:
-		return "завершена"
-	case api.JobError:
-		return "ошибка"
-	}
-	return s
-}
-
 func (m *Model) sortedJobIDs() []string {
 	ids := make([]string, 0, len(m.jobs))
 	for id := range m.jobs {
@@ -439,61 +1122,17 @@ func (m *Model) sortedJobIDs() []string {
 	return ids
 }
 
-func (m *Model) logsView() string {
-	var b strings.Builder
-	src := "все"
-	switch m.logSource {
-	case api.SourceDaemon:
-		src = "daemon"
-	case api.SourceCore:
-		src = "core"
-	case api.SourceAPI:
-		src = "api"
+func (m *Model) groupAlive(g api.Group) (alive, total int) {
+	total = len(g.Outbounds)
+	for _, tag := range g.Outbounds {
+		if n, ok := m.nodeByTag(tag); ok && n.Alive {
+			alive++
+		}
 	}
-	follow := "выкл"
-	if m.logFollow {
-		follow = "вкл"
-	}
-	line := fmt.Sprintf("Источник: %s · follow: %s", src, follow)
-	if m.logSearchS != "" {
-		line += " · поиск: " + m.logSearchS
-	}
-	b.WriteString(styleDim.Render(line))
-	b.WriteString("\n")
-	b.WriteString(m.logVP.View())
-	b.WriteString("\n")
-	if m.searching {
-		b.WriteString(m.searchIn.View())
-		b.WriteString("\n")
-	}
-	return b.String()
+	return alive, total
 }
 
-func (m *Model) connectionsView() string {
-	var b strings.Builder
-	if len(m.connections) == 0 {
-		return styleDim.Render("Активных соединений нет.") + "\n"
-	}
-	b.WriteString(styleBold.Render(fmt.Sprintf("%-24s %-16s %-6s %10s %10s %10s", "ХОСТ", "НОДА", "СЕТЬ", "ВВЕРХ", "ВНИЗ", "ДЛИТЕЛЬНОСТЬ")))
-	b.WriteString("\n")
-	now := m.opts.Now()
-	for i, c := range m.connections {
-		cur := "  "
-		if i == m.cursorConnections {
-			cur = "▸ "
-		}
-		line := fmt.Sprintf("%s%-22s %-16s %-6s %10s %10s %10s",
-			cur, trunc(c.Host, 22), trunc(orDash(c.Node), 16), orDash(c.Network),
-			formatBytes(c.Upload), formatBytes(c.Download), connDuration(now, c.Start))
-		if i == m.cursorConnections {
-			line = styleOK.Render(line)
-		}
-		b.WriteString(line)
-		b.WriteString("\n")
-	}
-	return b.String()
-}
-
+// refreshLogs filters and renders the log ring into the viewport.
 func (m *Model) refreshLogs() {
 	f := lower(m.logSearchS)
 	lines := make([]string, 0, len(m.logs))
@@ -510,104 +1149,4 @@ func (m *Model) refreshLogs() {
 	if m.logFollow {
 		m.logVP.GotoBottom()
 	}
-}
-
-// Helpers.
-
-func lower(s string) string { return strings.ToLower(s) }
-
-func contains(s, sub string) bool { return strings.Contains(s, sub) }
-
-func orDash(s string) string {
-	if s == "" {
-		return "—"
-	}
-	return s
-}
-
-func trunc(s string, n int) string {
-	r := []rune(s)
-	if len(r) <= n {
-		return s
-	}
-	if n <= 1 {
-		return string(r[:n])
-	}
-	return string(r[:n-1]) + "…"
-}
-
-func shortRev(s string) string {
-	if s == "" {
-		return "—"
-	}
-	if len(s) > 12 {
-		return s[:12]
-	}
-	return s
-}
-
-func delayText(ms int) string {
-	if ms <= 0 {
-		return "—"
-	}
-	return fmt.Sprintf("%d мс", ms)
-}
-
-func formatBytes(n int64) string {
-	if n < 0 {
-		return "—"
-	}
-	f := float64(n)
-	units := []string{"Б", "КиБ", "МиБ", "ГиБ", "ТиБ"}
-	i := 0
-	for f >= 1024 && i < len(units)-1 {
-		f /= 1024
-		i++
-	}
-	if i == 0 {
-		return fmt.Sprintf("%d %s", n, units[i])
-	}
-	return fmt.Sprintf("%.1f %s", f, units[i])
-}
-
-func formatRate(n int64) string { return formatBytes(n) + "/с" }
-
-func shortUptime(sec int64) string {
-	if sec <= 0 {
-		return "—"
-	}
-	h := sec / 3600
-	mi := (sec % 3600) / 60
-	if h > 0 {
-		return fmt.Sprintf("%dч %02dм", h, mi)
-	}
-	return fmt.Sprintf("%dм %02dс", mi, sec%60)
-}
-
-func connDuration(now, start time.Time) string {
-	if start.IsZero() {
-		return "—"
-	}
-	d := now.Sub(start)
-	if d < 0 {
-		return "—"
-	}
-	d = d.Round(time.Second)
-	if d >= time.Hour {
-		return fmt.Sprintf("%dч%02dм", int(d.Hours()), int(d.Minutes())%60)
-	}
-	if d >= time.Minute {
-		return fmt.Sprintf("%dм%02dс", int(d.Minutes()), int(d.Seconds())%60)
-	}
-	return fmt.Sprintf("%dс", int(d.Seconds()))
-}
-
-func (m *Model) groupAlive(g api.Group) (alive, total int) {
-	total = len(g.Outbounds)
-	for _, tag := range g.Outbounds {
-		if n, ok := m.nodeByTag(tag); ok && n.Alive {
-			alive++
-		}
-	}
-	return alive, total
 }

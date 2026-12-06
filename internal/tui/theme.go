@@ -145,7 +145,7 @@ func tableStyles() table.Styles {
 	return table.Styles{
 		Header:   lipgloss.NewStyle().Bold(true).Foreground(colAccent).Padding(0, 1),
 		Cell:     lipgloss.NewStyle().Padding(0, 1),
-		Selected: lipgloss.NewStyle().Bold(true).Foreground(colAccent).Padding(0, 1),
+		Selected: lipgloss.NewStyle().Bold(true).Foreground(colAccent),
 	}
 }
 

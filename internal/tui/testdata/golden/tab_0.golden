@@ -1,14 +1,34 @@
-FORKLIENT 0.1.0   ▸ 1 Статус  2 Ноды  3 Группы  4 Профили  5 Ядра  6 Логи  7 Соединения 
-Состояние: работает  pid 4242
-Ядро: sing-box-lx 1.14.7-lx.48
-Профиль: default
-Режим: TUN · uptime 1ч 02м
-Есть неприменённые изменения — [A] перезапустить VPN
-Инбаунды: mixed 127.0.0.1:2080, tun ?:0
-Скорость: ↑ 1.5 КиБ/с  ↓ 1.0 МиБ/с
-Трафик: ↑ 100.0 МиБ  ↓ 1.0 ГиБ
-Ревизии: применена abcdef012345 · профиль abcdef012345
-Перезапусков ядра: 1
-⚠ группа auto: 1 мёртвая нода
-
-A применить · U поднять · S остановить · R перезапустить · 1–7 / [ ] вкладки · Esc назад · q выход
+FORKLIENT 0.1.0                                        profile default                                         ■ RUNNING
+ [1 Status]    [2 Nodes]    [3 Groups]    [4 Profiles]    [5 Subscriptions]    [6 Cores]    [7 Logs]    [8 Connections] 
+┌─ Status ─────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│ ┌─ Core ─────────────────────────────────────────────────┐┌─ Traffic ──────────────────────────────────────────────┐ │
+│ │ ■ RUNNING                                              ││ Upload    1.5 KiB/s                                    │ │
+│ │ Core      sing-box-lx 1.14.7-lx.48                     ││ Download  1.0 MiB/s                                    │ │
+│ │ Profile   default · rev abcdef01                       ││ Total up  100.0 MiB                                    │ │
+│ │ Mode      TUN · uptime 1h 02m                          ││ Total down 1.0 GiB                                     │ │
+│ │ Mixed     127.0.0.1:2080                               ││ Conns     2 active                                     │ │
+│ │ HTTP      —                                            ││ Nodes     2 alive of 4                                 │ │
+│ │ SOCKS     —                                            ││                                                        │ │
+│ │ TUN       on · 172.19.0.1/30                           ││                                                        │ │
+│ │ Unapplied changes: press [a].                          ││                                                        │ │
+│ └────────────────────────────────────────────────────────┘└────────────────────────────────────────────────────────┘ │
+│ ┌─ What is what ───────────────────────────────────────────────────────────────────────────────────────────────────┐ │
+│ │ A profile is one configuration: mode, ports, DNS, routing and nodes.                                             │ │
+│ │ Settings (comma or e) edits the active profile.                                                                  │ │
+│ │ Apply (a) restarts the core with the active profile.                                                             │ │
+│ │ Nodes lists every proxy; Groups decides how a node is picked.                                                    │ │
+│ │ Profiles, Subscriptions and Cores manage configs, sources and engines.                                           │ │
+│ │ u starts the core, s stops it, r restarts it.                                                                    │ │
+│ │ Enter opens a detail; Esc goes back. ? lists every key.                                                          │ │
+│ └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘ │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+                                                                                                                        
+[a] Apply & restart    [u] Connect    [s] Disconnect    [r] Restart core    [e] Settings    [1-8] Tab                   
+[[ ]] Prev/next tab    [?] Help    [,] Settings    [q] Quit                                                             

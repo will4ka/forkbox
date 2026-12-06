@@ -4,24 +4,88 @@ import (
 	"github.com/charmbracelet/bubbles/table"
 )
 
+// nodeColumnSpec is one column of the nodes table: title, ideal width and the
+// width below which the column becomes unreadable.
+type nodeColumnSpec struct {
+	Title string
+	Width int
+	Min   int
+}
+
+var nodeColumnSpecs = []nodeColumnSpec{
+	{"Tag", 16, 8},
+	{"Name", 18, 8},
+	{"Protocol", 12, 6},
+	{"Group", 14, 6},
+	{"Delay", 9, 5},
+	{"Alive", 5, 4},
+	{"Selected", 8, 7},
+}
+
+// nodeColumns picks and sizes the columns that fit the current terminal.
+// The second result is the indices of the kept columns in a full row.
+func (m *Model) nodeColumns() ([]table.Column, []int) {
+	avail := m.width - 6
+	if avail < 20 {
+		avail = 20
+	}
+	keep := []int{0, 1, 2, 3, 4, 5, 6}
+	if avail < 58 {
+		// Too narrow for protocol and group: keep the picking columns.
+		keep = []int{0, 1, 4, 5, 6}
+	}
+	widths := make([]int, len(keep))
+	for i, k := range keep {
+		widths[i] = nodeColumnSpecs[k].Width
+	}
+	total := func() int {
+		s := 2 * (len(widths) - 1)
+		for _, x := range widths {
+			s += x
+		}
+		return s
+	}
+	for total() > avail {
+		idx := -1
+		for i := range widths {
+			if widths[i] > nodeColumnSpecs[keep[i]].Min && (idx < 0 || widths[i] > widths[idx]) {
+				idx = i
+			}
+		}
+		if idx < 0 {
+			break
+		}
+		widths[idx]--
+	}
+	cols := make([]table.Column, len(keep))
+	for i, k := range keep {
+		cols[i] = table.Column{Title: nodeColumnSpecs[k].Title, Width: widths[i]}
+	}
+	return cols, keep
+}
+
 // rebuildNodeTable refreshes the bubbles table from the current rows.
 func (m *Model) rebuildNodeTable() {
-	rows := m.nodeRows()
-	h := m.height - 12
+	cols, keep := m.nodeColumns()
+	all := m.nodeRows()
+	rows := make([]table.Row, 0, len(all))
+	for _, r := range all {
+		nr := make(table.Row, 0, len(keep))
+		for _, i := range keep {
+			if i < len(r) {
+				nr = append(nr, r[i])
+			} else {
+				nr = append(nr, "")
+			}
+		}
+		rows = append(rows, nr)
+	}
+	h := m.height - 14
 	if h < 3 {
 		h = 3
 	}
 	if h > len(rows) && len(rows) > 0 {
-		h = len(rows) + 1
-	}
-	cols := []table.Column{
-		{Title: "TAG", Width: 16},
-		{Title: "NAME", Width: 18},
-		{Title: "PROTOCOL", Width: 10},
-		{Title: "GROUP", Width: 14},
-		{Title: "DELAY", Width: 10},
-		{Title: "ALIVE", Width: 4},
-		{Title: "SELECTED", Width: 7},
+		h = len(rows)
 	}
 	t := table.New(
 		table.WithColumns(cols),

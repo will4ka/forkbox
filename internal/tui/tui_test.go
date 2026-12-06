@@ -10,6 +10,7 @@ import (
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/x/ansi"
 
 	"forklient/internal/api"
 )
@@ -92,14 +93,14 @@ func TestStatusMsgReplacesStatus(t *testing.T) {
 	if m.status.State != "running" || m.status.Core != "sing-box-lx" {
 		t.Fatalf("status not applied: %+v", m.status)
 	}
-	if !strings.Contains(m.View(), "работает") {
+	if !strings.Contains(m.View(), "RUNNING") {
 		t.Fatalf("view does not show running state:\n%s", m.View())
 	}
 }
 
 func TestDirtyShowsNotice(t *testing.T) {
 	m := fixtureModel(t)
-	if !strings.Contains(m.View(), "Есть неприменённые изменения") {
+	if !strings.Contains(m.View(), "Unapplied changes") {
 		t.Fatalf("dirty notice missing:\n%s", m.View())
 	}
 }
@@ -159,7 +160,7 @@ func TestGroupSelectNode(t *testing.T) {
 
 func TestProgressAndJobEvents(t *testing.T) {
 	m := fixtureModel(t)
-	update(m, key("5"))
+	m.tab = tabCores
 	prog, _ := json.Marshal(api.JobProgress{
 		JobID:    "job-1",
 		Progress: api.Progress{ID: "sing-box-lx", Stage: "download", Downloaded: 5, Total: 10},
@@ -177,7 +178,7 @@ func TestProgressAndJobEvents(t *testing.T) {
 	if m.jobs["job-1"].State != api.JobDone {
 		t.Fatalf("job not updated: %+v", m.jobs["job-1"])
 	}
-	if !strings.Contains(m.View(), "завершена") {
+	if !strings.Contains(m.View(), "done") {
 		t.Fatalf("view does not render job result:\n%s", m.View())
 	}
 }
@@ -242,6 +243,62 @@ func TestGoldenScreens(t *testing.T) {
 		}
 		if got != string(want) {
 			t.Errorf("screen %s mismatch\n--- got ---\n%s\n--- want ---\n%s", tabTitles[i], got, want)
+		}
+	}
+}
+
+// renderAll renders every screen at the given size: each tab, the help screen
+// and the confirm dialog.
+func renderAll(m *Model) map[string]string {
+	out := make(map[string]string, tabCount+2)
+	for i := 0; i < tabCount; i++ {
+		m.tab = i
+		m.help = false
+		m.confirm = nil
+		m.form = nil
+		m.refreshLogs()
+		out["tab "+tabTitles[i]] = m.View()
+	}
+	m.help = true
+	out["help"] = m.View()
+	m.help = false
+	m.confirm = &confirmState{kind: "apply", text: "Apply the configuration and restart the core?"}
+	out["confirm"] = m.View()
+	m.confirm = nil
+	return out
+}
+
+func TestScreenFitsTerminal(t *testing.T) {
+	for _, w := range []int{60, 80, 120} {
+		for _, h := range []int{16, 24, 40} {
+			m := fixtureModel(t)
+			m.width, m.height = w, h
+			m.resize()
+			for name, view := range renderAll(m) {
+				lines := strings.Split(view, "\n")
+				if len(lines) != h {
+					t.Fatalf("%s at %dx%d: %d lines, want %d", name, w, h, len(lines), h)
+				}
+				for i, l := range lines {
+					if got := ansi.StringWidth(l); got != w {
+						t.Fatalf("%s at %dx%d: line %d is %d cells, want %d: %q",
+							name, w, h, i, got, w, l)
+					}
+				}
+			}
+		}
+	}
+}
+
+func TestNoRoundedCorners(t *testing.T) {
+	m := fixtureModel(t)
+	m.width, m.height = 120, 34
+	m.resize()
+	for name, view := range renderAll(m) {
+		for _, r := range view {
+			if r >= 0x256D && r <= 0x2570 {
+				t.Fatalf("%s: rounded corner glyph %q (U+%04X)", name, r, r)
+			}
 		}
 	}
 }
