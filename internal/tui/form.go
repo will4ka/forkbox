@@ -39,6 +39,10 @@ type form struct {
 	errText string
 	Save    func(m *Model) tea.Cmd
 	Cancel  func(m *Model) tea.Cmd
+	// Reload refetches the document after a save conflict; the r key runs it
+	// while canReload is set.
+	Reload    func(m *Model) tea.Cmd
+	canReload bool
 }
 
 func newForm(title string, fields []field) *form {
@@ -161,6 +165,12 @@ func (m *Model) formUpdate(msg tea.KeyMsg) tea.Cmd {
 			return f.Save(m)
 		}
 		return nil
+	case "r":
+		// r reloads the document after a conflict; it stays a normal typed
+		// character everywhere else.
+		if f.canReload && f.Reload != nil {
+			return f.Reload(m)
+		}
 	case "up", "shift+tab":
 		f.move(-1)
 		return nil
@@ -278,6 +288,9 @@ var formHints = []keyHint{{"↑/↓", "Field"}, {"enter", "Change"}, {"ctrl+s", 
 func (f *form) row(i, width, labelW int) string {
 	fl := &f.fields[i]
 	if fl.Kind == fInfo {
+		if fl.Value != "" {
+			return styleFocused.Render(fl.Label + ": " + fl.Value)
+		}
 		return styleFocused.Render(fl.Label)
 	}
 	if fl.Kind == fAction {
@@ -296,7 +309,7 @@ func (f *form) row(i, width, labelW int) string {
 	case fText:
 		v := fl.Value
 		if i == f.cursor {
-			f.textIn.Width = 0 // the row is cut to its room below, not by the input
+			f.textIn.Width = 0  // the row is cut to its room below, not by the input
 			v = f.textIn.View() // ends with the cursor: a reversed space, keep it
 		}
 		val = "[" + fitWidth(v, max(4, width-labelW-4)) + "]"
