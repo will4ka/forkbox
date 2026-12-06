@@ -218,7 +218,7 @@ func (m *Model) applyRoutingMsg(msg apiMsg) tea.Cmd {
 		if msg.err != nil {
 			var ae *api.APIError
 			if errors.As(msg.err, &ae) && ae.Status == 409 {
-				m.routing.saveErr = "The profile changed on disk; press r to reload and lose these edits."
+				m.routing.saveErr = "The profile changed on disk; press R to reload and lose these edits."
 				return nil
 			}
 			return m.setErr(msg.err)
@@ -240,7 +240,7 @@ func (m *Model) applyRoutingMsg(msg apiMsg) tea.Cmd {
 				}
 			}
 		}
-		m.routing.status = fmt.Sprintf("Profile %s saved; press a on Status to apply it.", r.doc.Name)
+		m.routing.status = fmt.Sprintf("Profile %s saved; press A on Status to apply it.", r.doc.Name)
 		m.flash(m.routing.status)
 		return nil
 	case "geodownload":

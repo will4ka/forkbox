@@ -58,7 +58,7 @@ func (m *Model) routingPaneBody(w, h int) []string {
 		return fitLines([]string{
 			styleDim.Render("The active profile is not loaded yet."),
 			"",
-			"Press r to load it.",
+			"Press R to load it.",
 		}, w, h)
 	}
 	switch m.routing.pane {
@@ -117,7 +117,7 @@ func (m *Model) routingRulePane(w, h int) []string {
 		return fitLines([]string{
 			styleDim.Render("No rule selected."),
 			"",
-			"Press a to add one, or pick a rule in the Rules pane and press enter.",
+			"Press n to add one, or pick a rule in the Rules pane and press enter.",
 		}, w, h)
 	}
 	rule := rules[i]

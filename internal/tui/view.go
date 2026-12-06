@@ -222,7 +222,7 @@ func (m *Model) statusSummaryLines(w int) []string {
 	s := m.status
 	var lines []string
 	if s.State == "" || s.State == "stopped" {
-		lines = append(lines, styleDim.Render("Press u to connect and start the core."))
+		lines = append(lines, styleDim.Render("Press space to connect and start the core."))
 	} else {
 		lines = append(lines, stateBadge(s.State))
 	}
@@ -355,7 +355,7 @@ func (m *Model) groupsContent(w, h int) []string {
 		return fitLines([]string{
 			styleDim.Render("No groups yet: the core is not running or has no outbounds."),
 			"",
-			"Press u on Status to start the core.",
+			"Press space on Status to start the core.",
 		}, w, h)
 	}
 	widths := []int{18, 14, 22, 7}
@@ -471,7 +471,7 @@ func (m *Model) subsContent(w, h int) []string {
 		return fitLines([]string{
 			styleDim.Render("No subscriptions."),
 			"",
-			"Press a to add a source: a node link, a subscription URL or a pasted subscription.",
+			"Press n to add a source: a node link, a subscription URL or a pasted subscription.",
 		}, w, h)
 	}
 	widths := []int{10, 36, 18, 6, 10, 16, 8}
