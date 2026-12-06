@@ -52,6 +52,7 @@
         "fdfe:dcba:9876::1/126"
       ],
       "auto_route": true,
+      "dns_mode": "disabled",
       "mtu": 9000,
       "stack": "mixed",
       "strict_route": true,

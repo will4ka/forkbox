@@ -14,6 +14,14 @@ func (r *renderer) inbounds() []any {
 			"auto_route":   r.p.Inbounds.TUN.AutoRoute,
 			"strict_route": r.p.Inbounds.TUN.StrictRoute,
 		}
+		// sing-tun defaults to dns_mode=hijack under auto_route and then
+		// points systemd-resolved at the TUN link itself (resolvectl dns/
+		// domain ~.). The system resolver stays untouched: DNS packets that
+		// enter the TUN are still caught by the hijack-dns rule. hiddify 1.13
+		// rejects the field and has no such behaviour.
+		if r.ad.name != CoreHiddify {
+			tun["dns_mode"] = "disabled"
+		}
 		put(tun, "interface_name", r.p.Inbounds.TUN.InterfaceName)
 		put(tun, "address", r.p.Inbounds.TUN.Address)
 		put(tun, "mtu", r.p.Inbounds.TUN.MTU)

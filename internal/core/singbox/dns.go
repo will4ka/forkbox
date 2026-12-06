@@ -36,8 +36,13 @@ func (r *renderer) dnsServers() []any {
 }
 
 // sharedNodeDNS returns the single resolver every wireguard endpoint names,
-// or "" when there is no endpoint or they disagree.
+// or "" when there is no endpoint, they disagree, or the profile has any
+// other node: that resolver is only reachable through the endpoints, so
+// with a VLESS node selected for the proxy group it would never answer.
 func (r *renderer) sharedNodeDNS() string {
+	if len(r.nodeDNS) == 0 || len(r.nodeDNS) != len(r.in.Nodes) {
+		return ""
+	}
 	var first []string
 	seen := false
 	for _, d := range r.nodeDNS {

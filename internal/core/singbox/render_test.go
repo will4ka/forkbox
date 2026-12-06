@@ -1,6 +1,7 @@
 package singbox
 
 import (
+	"bytes"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -292,5 +293,44 @@ func TestRenderNodeDNSOverride(t *testing.T) {
 	s = byTag(cfg)
 	if s["proxy-dns"]["type"] == "udp" {
 		t.Fatalf("mixed node DNS must not override: %v", s["proxy-dns"])
+	}
+
+	// A non-wireguard node may carry the proxy group, where the endpoint's
+	// private resolver is unreachable: the profile DNS must survive.
+	vless := subscription.Node{Tag: "nl", Name: "nl", Source: "manual:nl", Protocol: "vless",
+		Outbound: map[string]any{"type": "vless", "server": "192.0.2.1", "server_port": 443, "uuid": "u", "tls": map[string]any{"enabled": true}}}
+	cfg = render([]subscription.Node{wg("wg-a", []string{"172.29.172.254", "1.0.0.1"}), vless})
+	s = byTag(cfg)
+	if s["proxy-dns"]["type"] == "udp" {
+		t.Fatalf("endpoint resolver must not override a mixed profile: %v", s["proxy-dns"])
+	}
+}
+
+// The core must leave the system resolver alone in TUN mode.
+func TestRenderTUNLeavesSystemDNS(t *testing.T) {
+	p := baseProfile()
+	p.Engine.Mode = "tun"
+	nodes := []subscription.Node{vlessNode("a", "sub:work")}
+	for _, name := range []string{CoreLX, CoreUpstream} {
+		buf, _, err := adapterByName(t, name).Render(core.RenderInput{Profile: p, Nodes: nodes})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var cfg struct {
+			Inbounds []map[string]any `json:"inbounds"`
+		}
+		if err := json.Unmarshal(buf, &cfg); err != nil {
+			t.Fatal(err)
+		}
+		if cfg.Inbounds[0]["dns_mode"] != "disabled" {
+			t.Fatalf("%s: tun inbound dns_mode = %v, want disabled", name, cfg.Inbounds[0]["dns_mode"])
+		}
+	}
+	buf, _, err := adapterByName(t, CoreHiddify).Render(core.RenderInput{Profile: p, Nodes: nodes})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if bytes.Contains(buf, []byte("dns_mode")) {
+		t.Fatal("hiddify rejects dns_mode")
 	}
 }
