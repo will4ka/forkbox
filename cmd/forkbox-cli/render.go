@@ -8,9 +8,9 @@ import (
 	"text/tabwriter"
 	"time"
 
-	"forklient/internal/api"
-	"forklient/internal/profile"
-	"forklient/internal/routing"
+	"forkbox/internal/api"
+	"forkbox/internal/profile"
+	"forkbox/internal/routing"
 )
 
 // table renders rows through tabwriter with the given header.

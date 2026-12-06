@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"sort"
 
-	"forklient/internal/profile"
+	"forkbox/internal/profile"
 )
 
 // Revision returns the build revision of a profile: sha256 over the canonical

@@ -7,4 +7,4 @@ DEAD: `type Build` + `func Build` в одном пакете невозможн�
 FACT: Build не считает ревизию (тел подписок у него нет) — Revision(p, bodies, coreName, coreVersion) вызывает демон; поле Revision из результата убрано.
 FACT: RedactConfig маскирует ключи uuid/password/private_key/secret/pre_shared_key/psk/token/password_hash (case-insensitive, любая вложенность, включая массивы) и userinfo в URL-значениях; вывод — json.MarshalIndent 2.
 FACT: Revision = sha256(profile.Canonical + "\n" + для id в сортировке: id+"\n"+len(body)+"\n"+body+"\n" + core+"@"+version), hex 64.
-FACT: internal/version — const Version="0.1.0", UserAgent()="forklient/0.1.0 sing-box".
+FACT: internal/version — const Version="0.1.0", UserAgent()="forkbox/0.1.0 sing-box".

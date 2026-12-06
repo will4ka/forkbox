@@ -12,7 +12,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
 
-	"forklient/internal/api"
+	"forkbox/internal/api"
 )
 
 var updateGolden = flag.Bool("update", false, "update golden files")

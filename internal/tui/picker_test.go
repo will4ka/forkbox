@@ -6,8 +6,8 @@ import (
 
 	"github.com/charmbracelet/x/ansi"
 
-	"forklient/internal/api"
-	"forklient/internal/routing"
+	"forkbox/internal/api"
+	"forkbox/internal/routing"
 )
 
 // focusLabel puts the form cursor on the field with the given label.

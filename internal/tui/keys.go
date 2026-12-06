@@ -9,11 +9,11 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"forklient/internal/subscription"
+	"forkbox/internal/subscription"
 
-	"forklient/internal/api"
-	"forklient/internal/profile"
-	"forklient/internal/routing"
+	"forkbox/internal/api"
+	"forkbox/internal/profile"
+	"forkbox/internal/routing"
 )
 
 // handleKey dispatches a key that is not consumed by a text input.

@@ -1,4 +1,4 @@
-// Command forklient is the FORKLIENT terminal UI. It talks to forklientd over the
+// Command forkbox is the FORKBOX terminal UI. It talks to forkboxd over the
 // Control API unix socket and never reads state files itself.
 package main
 
@@ -14,10 +14,10 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"forklient/internal/api"
-	"forklient/internal/paths"
-	"forklient/internal/tui"
-	"forklient/internal/version"
+	"forkbox/internal/api"
+	"forkbox/internal/paths"
+	"forkbox/internal/tui"
+	"forkbox/internal/version"
 )
 
 func main() {
@@ -26,7 +26,7 @@ func main() {
 	flag.Parse()
 
 	if *showVersion {
-		fmt.Println("forklient " + version.Version)
+		fmt.Println("forkbox " + version.Version)
 		return
 	}
 
@@ -39,18 +39,18 @@ func main() {
 		switch {
 		case errors.As(err, &apiErr) && apiErr.Status == http.StatusForbidden:
 			// The socket is reachable but this user is not in its group.
-			fmt.Fprintf(os.Stderr, "forklient: permission denied on socket %s; add yourself to the group that owns it (usermod -aG forklient %s) and log in again\n", *socket, os.Getenv("USER"))
+			fmt.Fprintf(os.Stderr, "forkbox: permission denied on socket %s; add yourself to the group that owns it (usermod -aG forkbox %s) and log in again\n", *socket, os.Getenv("USER"))
 		case errors.Is(err, syscall.ECONNREFUSED), errors.Is(err, syscall.ENOENT):
-			fmt.Fprintf(os.Stderr, "forklient: forklientd does not answer on socket %s; start it with: systemctl start forklient\n", *socket)
+			fmt.Fprintf(os.Stderr, "forkbox: forkboxd does not answer on socket %s; start it with: systemctl start forkbox\n", *socket)
 		default:
-			fmt.Fprintf(os.Stderr, "forklient: cannot reach forklientd on socket %s: %v\n", *socket, err)
+			fmt.Fprintf(os.Stderr, "forkbox: cannot reach forkboxd on socket %s: %v\n", *socket, err)
 		}
 		os.Exit(1)
 	}
 
 	p := tea.NewProgram(tui.New(tui.NewClientAPI(client), tui.Options{}), tea.WithAltScreen())
 	if _, err := p.Run(); err != nil {
-		fmt.Fprintf(os.Stderr, "forklient: %v\n", err)
+		fmt.Fprintf(os.Stderr, "forkbox: %v\n", err)
 		os.Exit(1)
 	}
 }

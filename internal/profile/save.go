@@ -6,7 +6,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"forklient/internal/state"
+	"forkbox/internal/state"
 )
 
 // Save normalizes and validates the profile, then writes it atomically.

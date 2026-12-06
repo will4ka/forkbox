@@ -4,8 +4,8 @@ import (
 	"context"
 	"strings"
 
-	"forklient/internal/api"
-	"forklient/internal/profile"
+	"forkbox/internal/api"
+	"forkbox/internal/profile"
 )
 
 // DeleteNode removes a manual node from the active profile: the node entry and

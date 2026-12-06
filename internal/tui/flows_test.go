@@ -7,9 +7,9 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"forklient/internal/api"
-	"forklient/internal/profile"
-	"forklient/internal/subscription"
+	"forkbox/internal/api"
+	"forkbox/internal/profile"
+	"forkbox/internal/subscription"
 )
 
 // wgTestPriv/wgTestPub are throwaway keys: generated for the tests, never

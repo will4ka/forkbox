@@ -36,7 +36,7 @@
   "experimental": {
     "cache_file": {
       "enabled": true,
-      "path": "/var/lib/forklient/cache/cache.db"
+      "path": "/var/lib/forkbox/cache/cache.db"
     },
     "clash_api": {
       "external_controller": "127.0.0.1:2090",
@@ -117,7 +117,7 @@
     "rule_set": [
       {
         "format": "binary",
-        "path": "/var/lib/forklient/rule-sets/geoip-de.srs",
+        "path": "/var/lib/forkbox/rule-sets/geoip-de.srs",
         "tag": "geoip-de",
         "type": "local"
       }

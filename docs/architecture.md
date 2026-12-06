@@ -1,16 +1,16 @@
-# FORKLIENT — архитектура
+# FORKBOX — архитектура
 
 Клиент для Linux: подписки/ноды → конфиг → системный прокси (TUN / HTTP / SOCKS5),
-балансировка трафика, два клиента — `forklient-cli` (Cobra) и `forklient` (Bubble Tea),
-демон `forklientd` под systemd. Ядро — сменный внешний процесс, по умолчанию sing-box-lx.
+балансировка трафика, два клиента — `forkbox-cli` (Cobra) и `forkbox` (Bubble Tea),
+демон `forkboxd` под systemd. Ядро — сменный внешний процесс, по умолчанию sing-box-lx.
 
 ```
-   forklient-cli (cobra)        forklient (TUI)
+   forkbox-cli (cobra)        forkbox (TUI)
           └──────────┬───────────┘
                      │ HTTP/JSON + SSE
-                     │ /run/forklient/control.sock
+                     │ /run/forkbox/control.sock
               ┌──────┴───────────────┐
-              │       forklientd         │   systemd: forklient.service
+              │       forkboxd         │   systemd: forkbox.service
               │ api · profile        │
               │ configgen · subs     │
               │ core manager         │
@@ -21,7 +21,7 @@
    │sing-box  │  │sing-box  │   │ hiddify  │   │  xray    │  ← активно ровно
    │  -lx     │  │ upstream │   │ sing-box │   │          │    одно ядро
    └──────────┘  └──────────┘   └──────────┘   └──────────┘
-                 /var/lib/forklient/cores/<name>/<version>/
+                 /var/lib/forkbox/cores/<name>/<version>/
 ```
 
 ## 1. Границы
@@ -38,23 +38,23 @@ CLI для скриптов и TUI для людей, установка и пе
 
 | Компонент | Что это | Ответственность |
 |---|---|---|
-| `forklientd` | демон, root, `forklient.service` | профили, подписки, сеть, менеджер ядер, API |
+| `forkboxd` | демон, root, `forkbox.service` | профили, подписки, сеть, менеджер ядер, API |
 | ядро (`core`) | внешний бинарь: sing-box-lx / sing-box / hiddify-sing-box / xray | датаплейн: TUN, инбаунды, аутбаунды, балансер, health-check |
-| `forklient-cli` | CLI (cobra), отдельный бинарь | команды и скрипты, `--json`, офлайн-генерация конфига |
-| `forklient` | Bubble Tea, отдельный бинарь | TUI: статус, ноды, группы, настройки, экран «Ядра» |
+| `forkbox-cli` | CLI (cobra), отдельный бинарь | команды и скрипты, `--json`, офлайн-генерация конфига |
+| `forkbox` | Bubble Tea, отдельный бинарь | TUI: статус, ноды, группы, настройки, экран «Ядра» |
 | Control API | HTTP/JSON на unix-сокете + SSE | единственный канал CLI/TUI → демон |
-| systemd | `forklient.service` | запуск, рестарт, readiness (Type=notify) |
+| systemd | `forkbox.service` | запуск, рестарт, readiness (Type=notify) |
 
 Правило: CLI и TUI **не читают и не пишут** файлы конфига напрямую (кроме
-офлайн-режима `forklient-cli config gen`). Один писатель состояния — демон.
-`forklient` без аргументов запускает TUI; `forklient-cli` без аргументов — help. Два
-бинаря не тянут зависимости друг друга: в `forklient` нет cobra, в `forklient-cli` нет
+офлайн-режима `forkbox-cli config gen`). Один писатель состояния — демон.
+`forkbox` без аргументов запускает TUI; `forkbox-cli` без аргументов — help. Два
+бинаря не тянут зависимости друг друга: в `forkbox` нет cobra, в `forkbox-cli` нет
 bubbletea; общий только `internal/api`.
 
 ## 3. Модель процесса: ядро — дочерний процесс
 
 Демон не линкует ядро, а запускает его бинарём: пишет `config.json` в
-`/run/forklient/cores/<name>/`, делает fork/exec, следит за процессом и читает
+`/run/forkbox/cores/<name>/`, делает fork/exec, следит за процессом и читает
 статистику через control API ядра (clash API у семейства sing-box, gRPC у Xray).
 
 Почему не библиотека (пересмотрено из-за сменных ядер):
@@ -147,11 +147,11 @@ type Adapter interface {
 Манифест рекомендуемых ядер вшит в клиент (`internal/core/manifest.yaml`):
 репозиторий, версия, шаблон asset'а под `linux/amd64`, sha256, лицензия, фичи.
 Кнопка «скачать» берёт данные только оттуда — произвольные URL не принимаются
-(для офлайна есть `forklient-cli core install --file ./bin`).
+(для офлайна есть `forkbox-cli core install --file ./bin`).
 
 Установка (всё под root, атомарно):
 
-1. resolve asset по манифесту → скачать в `/var/lib/forklient/cores/.tmp` (лимит размера);
+1. resolve asset по манифесту → скачать в `/var/lib/forkbox/cores/.tmp` (лимит размера);
 2. сверить sha256 (для MVP — пин в манифесте, позже подпись minisign);
 3. распаковать только ожидаемый бинарь (защита от path traversal), chmod 0755;
 4. `--version` для проверки запуска и версии;
@@ -161,9 +161,9 @@ type Adapter interface {
 Раскладка:
 
 ```
-/var/lib/forklient/cores/<name>/<version>/<bin>   # скачанные ядра
-/var/lib/forklient/cores/<name>/current -> ...    # активная версия
-/run/forklient/cores/<name>/config.json           # конфиг запущенного ядра (0600)
+/var/lib/forkbox/cores/<name>/<version>/<bin>   # скачанные ядра
+/var/lib/forkbox/cores/<name>/current -> ...    # активная версия
+/run/forkbox/cores/<name>/config.json           # конфиг запущенного ядра (0600)
 ```
 
 Одно активное ядро за раз; переключение = stop текущего → start нового (с
@@ -188,8 +188,8 @@ API для UI (добавляется к §6):
 ## 5. Конфигурация: профиль и рендерер
 
 1. **Профиль** (`profiles/<name>.yaml`) — стабильный контракт: подписки, ручные
-   ноды, группы, инбаунды, DNS, правила, режим, ядро. `/etc/forklient/profiles/`,
-   `0640 root:forklient`; активный профиль — в `/var/lib/forklient/state.yaml`.
+   ноды, группы, инбаунды, DNS, правила, режим, ядро. `/etc/forkbox/profiles/`,
+   `0640 root:forkbox`; активный профиль — в `/var/lib/forkbox/state.yaml`.
 2. **Рендерер ядра** — `Adapter.Render(profile) → config.json` для конкретного
    ядра. Семейство sing-box — один рендерер с гейтами по `Caps` (поля
    `mode`/`balancer` только для lx, `balancer`-outbound для hiddify, чистый
@@ -252,8 +252,8 @@ nodes: []                        # ручные ноды: vless/vmess/ss/trojan/
 ### Профили и применение
 
 Профиль — самостоятельный конфиг: свои подписки, ноды, группы, правила и ядро.
-Живут в `/etc/forklient/profiles/<name>.yaml`; активный записан в
-`/var/lib/forklient/state.yaml` вместе с применённой ревизией и ядром.
+Живут в `/etc/forkbox/profiles/<name>.yaml`; активный записан в
+`/var/lib/forkbox/state.yaml` вместе с применённой ревизией и ядром.
 
 | Действие | Что происходит |
 |---|---|
@@ -307,7 +307,7 @@ Geo-каталог вшит в клиент и обновляется с рел�
 Кнопка «Скачать списки» / «Обновить все»:
 
 1. демон качает SRS напрямую (не через TUN, см. §8) в
-   `/var/lib/forklient/rule-sets/<id>.srs`, запись `temp` → `rename`;
+   `/var/lib/forkbox/rule-sets/<id>.srs`, запись `temp` → `rename`;
 2. проверяет размер и непустоту; битый или слишком большой файл — отказ,
    прошлый остаётся;
 3. конфиг ссылается на `type: local, path`, поэтому ядро не ходит в сеть за
@@ -322,7 +322,7 @@ DNS: для geo-правила с `target: direct` добавляется DNS-п
 всё равно получит отравленный DNS). Явный `dns:` в правиле переопределяет.
 
 Размеры SRS — от единиц КБ до единиц МБ; UI показывает `Content-Length` и
-занятое место, качается только выбранное. CLI: `forklient-cli geo list`,
+занятое место, качается только выбранное. CLI: `forkbox-cli geo list`,
 `geo download ru cn`, `geo update --all`, `routing add preset ads --target
 block`, `routing list|move|toggle`. TUI: экран «Маршрутизация» — список с
 перемещением, библиотека пресетов, выбор страны (домены/IP/куда), бейджи
@@ -360,7 +360,7 @@ regex vless/trojan требуют `?` и `#` и не понимают IPv6; `san
 
 ## 6. Control API
 
-Unix-сокет `/run/forklient/control.sock`, `root:forklient 0660`, HTTP/1.1 + JSON,
+Unix-сокет `/run/forkbox/control.sock`, `root:forkbox 0660`, HTTP/1.1 + JSON,
 префикс `/v1`, стриминг — SSE. Авторизация: `SO_PEERCRED` (uid/группа). Ошибки:
 `{"error":{"code":"...","message":"..."}}`, коды стабильные.
 
@@ -442,21 +442,21 @@ mixed/http/socks порты, можно без TUN). TUN — основной; D
 MVP — Linux x86_64 (Arch/deb/rpm), статический демон (`CGO_ENABLED=0`); ядра —
 готовые релизы под linux/amd64 (arm64 позже, манифест уже per-arch).
 
-`forklientd` — root под systemd с ужесточением: `NoNewPrivileges=yes`,
+`forkboxd` — root под systemd с ужесточением: `NoNewPrivileges=yes`,
 `ProtectSystem=strict`, `ProtectHome=yes`, `PrivateTmp=yes`,
-`ReadWritePaths=/run/forklient /var/lib/forklient`, `LimitNOFILE=65535`,
+`ReadWritePaths=/run/forkbox /var/lib/forkbox`, `LimitNOFILE=65535`,
 `Restart=on-failure`, `RestartSec=2`, `Type=notify`. Ядро — дочерний процесс
 демона, наследует привилегии; альтернатива без root (ambient caps) — после MVP.
 
 | Путь | Что |
 |---|---|
-| `/etc/forklient/profiles/<name>.yaml` | профили (0640 root:forklient) |
-| `/var/lib/forklient/state.yaml` | активный профиль, применённая ревизия, ядро |
-| `/var/lib/forklient/cores/` | скачанные ядра по версиям + `current` |
-| `/var/lib/forklient/cache/` | тела подписок (последний удачный ответ), `last-good.json` |
-| `/var/lib/forklient/rule-sets/` | скачанные SRS: `<id>.srs`, общие для профилей |
-| `/run/forklient/control.sock` | Control API |
-| `/run/forklient/cores/<name>/config.json` | конфиг запущенного ядра (0600) |
+| `/etc/forkbox/profiles/<name>.yaml` | профили (0640 root:forkbox) |
+| `/var/lib/forkbox/state.yaml` | активный профиль, применённая ревизия, ядро |
+| `/var/lib/forkbox/cores/` | скачанные ядра по версиям + `current` |
+| `/var/lib/forkbox/cache/` | тела подписок (последний удачный ответ), `last-good.json` |
+| `/var/lib/forkbox/rule-sets/` | скачанные SRS: `<id>.srs`, общие для профилей |
+| `/run/forkbox/control.sock` | Control API |
+| `/run/forkbox/cores/<name>/config.json` | конфиг запущенного ядра (0600) |
 
 Секреты: profile и кэш 0600/0640, в API и логах маскируются; URL подписок с
 токенами не попадают в journal (только `id` и хост). Смена файлов — только
@@ -470,10 +470,10 @@ MVP — Linux x86_64 (Arch/deb/rpm), статический демон (`CGO_ENA
 ## 9. Репозиторий
 
 ```
-forklient/
-├── cmd/forklient-cli/      # CLI (cobra): команды, скрипты, config gen
-├── cmd/forklient/          # TUI (bubbletea), без cobra
-├── cmd/forklientd/         # демон
+forkbox/
+├── cmd/forkbox-cli/      # CLI (cobra): команды, скрипты, config gen
+├── cmd/forkbox/          # TUI (bubbletea), без cobra
+├── cmd/forkboxd/         # демон
 ├── internal/api/       # типы, unix-сервер, клиент, SSE
 ├── internal/profile/   # схемы, дефолты, валидация, миграции, ревизии
 ├── internal/state/     # активный профиль, applied revision, атомарные записи
@@ -487,14 +487,14 @@ forklient/
 ├── internal/geo/       # каталог стран/категорий, загрузчик SRS
 ├── internal/engine/    # менеджер процесса ядра: start/stop/rollback/health
 ├── internal/tui/       # bubbletea: status, profiles, nodes, groups, cores, logs
-├── contrib/systemd/forklient.service
+├── contrib/systemd/forkbox.service
 ├── docs/architecture.md
 ├── parse-subscription  # python-эталон для golden-тестов (потом в testdata)
 └── go.work
 ```
 
 Демон **не импортирует** код ядра: только JSON-схемы, процесс и API ядра.
-Зависимости: `forklient-cli` — `spf13/cobra`, `gopkg.in/yaml.v3`; `forklient` —
+Зависимости: `forkbox-cli` — `spf13/cobra`, `gopkg.in/yaml.v3`; `forkbox` —
 `charmbracelet/bubbletea` (+ `bubbles`, `lipgloss`). БД нет: profile + кэш
 подписок + установленные ядра.
 
@@ -521,7 +521,7 @@ forklient/
 | Этап | Результат | Критерий готовности |
 |---|---|---|
 | M0 | `internal/profile`, `internal/configgen`, рендерер sing-box, порт парсеров | golden-тесты совпадают с эталоном на 10+ подписках |
-| M1 | `forklientd` + runner + установка sing-box-lx + один профиль + save/apply + сокет + unit | `forklient-cli core install sing-box-lx` ставит ядро, `forklient-cli up` поднимает TUN, падение ядра перезапускается; сохранение настроек не рвёт соединение, `apply` применяет |
+| M1 | `forkboxd` + runner + установка sing-box-lx + один профиль + save/apply + сокет + unit | `forkbox-cli core install sing-box-lx` ставит ядро, `forkbox-cli up` поднимает TUN, падение ядра перезапускается; сохранение настроек не рвёт соединение, `apply` применяет |
 | M2 | профили и переключение, подписки, ноды, группы, три стратегии, `/v1/*` + SSE, экран «Ядра» | fastest/round-robin/sticky на 3+ нодах; переключение профиля поднимает его ядро; `dirty` виден в TUI |
 | M3 | TUI: редакторы профиля, маршрутизации, инбаундов, DNS, geo-каталог, логи | всё из M1–M2 и загрузка списков делаются из TUI без CLI |
 | M4 | второе ядро (sing-box upstream) через тот же контракт; деградация стратегий | смена ядра из TUI без правки кода, warnings корректны |
@@ -543,8 +543,8 @@ geo-списки, скачивание по кнопке.
    бинаря, который работает от root).
 3. Подпись манифеста (minisign/cosign) сразу или после MVP; sha256 из того же
    GitHub-релиза — слабая защита от компромата аккаунта.
-4. Продуктовое имя: бинари зафиксированы (`forklient` — TUI, `forklient-cli` — CLI,
-   `forklientd` — демон), но `L×Box` (Android) уже существует; оставляем или
+4. Продуктовое имя: бинари зафиксированы (`forkbox` — TUI, `forkbox-cli` — CLI,
+   `forkboxd` — демон), но `L×Box` (Android) уже существует; оставляем или
    переименовываем продукт целиком.
 
 ## 13. Опыт sing-box-launcher
@@ -552,7 +552,7 @@ geo-списки, скачивание по кнопке.
 Соседний проект того же автора (GPL-3.0, GUI, Windows/macOS/Linux) — проверенный
 набор решений вокруг того же ядра и того же форка. Берём идеи, не код.
 
-Полезное для FORKLIENT:
+Полезное для FORKBOX:
 
 - **Профили под цель** — у них профиль на каждую машину/движок; у нас профиль —
   пользовательский конфиг (work/home) со своим ядром.
@@ -582,7 +582,7 @@ geo-списки, скачивание по кнопке.
 
 ## 14. Лицензия
 
-Код FORKLIENT (демон, CLI, TUI, схемы, документация) — **MIT**, файл `LICENSE`.
+Код FORKBOX (демон, CLI, TUI, схемы, документация) — **MIT**, файл `LICENSE`.
 Ядра — отдельные процессы со своими лицензиями: sing-box, sing-box-lx и
 hiddify-sing-box — GPL-3.0, Xray-core — MPL-2.0. Демон их не линкует, только
 запускает и общается через конфиг и API, поэтому MIT клиента сохраняется

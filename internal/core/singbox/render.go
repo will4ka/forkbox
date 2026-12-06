@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"strings"
 
-	"forklient/internal/core"
-	"forklient/internal/profile"
-	"forklient/internal/subscription"
+	"forkbox/internal/core"
+	"forkbox/internal/profile"
+	"forkbox/internal/subscription"
 )
 
 // Inbound and group tags fixed by the contract.

@@ -5,7 +5,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"forklient/internal/api"
+	"forkbox/internal/api"
 )
 
 var (

@@ -1,4 +1,4 @@
-// Package api defines the Control API contract of forklientd: DTO types, the
+// Package api defines the Control API contract of forkboxd: DTO types, the
 // unix-socket HTTP/JSON server, a client, and the SSE event stream.
 //
 // The package is a self-contained DTO layer: it imports no other internal

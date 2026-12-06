@@ -1,18 +1,18 @@
 [Unit]
-Description=FORKLIENT VPN daemon (forklientd)
-Documentation=file:///usr/share/doc/forklient/architecture.md
+Description=FORKBOX VPN daemon (forkboxd)
+Documentation=file:///usr/share/doc/forkbox/architecture.md
 After=network-online.target
 Wants=network-online.target
 
-# Control API lives on /run/forklient/control.sock (root:forklient, 0660).
-# Members of the "forklient" group may talk to the daemon; the daemon creates the
+# Control API lives on /run/forkbox/control.sock (root:forkbox, 0660).
+# Members of the "forkbox" group may talk to the daemon; the daemon creates the
 # socket and sets its group. Create the group once with:
-#   sudo groupadd -r forklient && sudo usermod -aG forklient "$USER"
-# or install contrib/sysusers.d/forklient.conf and run: sudo systemd-sysusers
+#   sudo groupadd -r forkbox && sudo usermod -aG forkbox "$USER"
+# or install contrib/sysusers.d/forkbox.conf and run: sudo systemd-sysusers
 
 [Service]
 Type=notify
-ExecStart=/usr/bin/forklientd
+ExecStart=/usr/bin/forkboxd
 Restart=on-failure
 RestartSec=2
 
@@ -24,19 +24,19 @@ Group=root
 AmbientCapabilities=
 
 # Hardening: the whole filesystem is read-only except the paths below.
-# Profiles are written to /etc/forklient/profiles, so /etc/forklient must stay writable.
+# Profiles are written to /etc/forkbox/profiles, so /etc/forkbox must stay writable.
 NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=yes
 PrivateTmp=yes
-ReadWritePaths=/run/forklient /var/lib/forklient /etc/forklient
+ReadWritePaths=/run/forkbox /var/lib/forkbox /etc/forkbox
 LimitNOFILE=65535
 
-RuntimeDirectory=forklient
+RuntimeDirectory=forkbox
 RuntimeDirectoryMode=0750
-StateDirectory=forklient
+StateDirectory=forkbox
 StateDirectoryMode=0750
-ConfigurationDirectory=forklient
+ConfigurationDirectory=forkbox
 ConfigurationDirectoryMode=0750
 
 # Stop the core together with the daemon, but let it terminate gracefully.

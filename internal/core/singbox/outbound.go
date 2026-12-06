@@ -6,9 +6,9 @@ import (
 	"strconv"
 	"strings"
 
-	"forklient/internal/core"
-	"forklient/internal/profile"
-	"forklient/internal/subscription"
+	"forkbox/internal/core"
+	"forkbox/internal/profile"
+	"forkbox/internal/subscription"
 )
 
 const (

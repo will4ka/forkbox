@@ -1,4 +1,4 @@
-module forklient
+module forkbox
 
 go 1.27.4
 

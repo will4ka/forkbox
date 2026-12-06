@@ -6,7 +6,7 @@ import (
 	"sort"
 	"strings"
 
-	"forklient/internal/geo"
+	"forkbox/internal/geo"
 )
 
 // Compiled is the core-ready form of route and DNS rules.

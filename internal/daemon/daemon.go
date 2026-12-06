@@ -1,8 +1,8 @@
-// Package daemon is the forklientd service: profiles, subscriptions, rule sets,
+// Package daemon is the forkboxd service: profiles, subscriptions, rule sets,
 // cores, the engine lifecycle and the business logic behind the Control API.
 //
 // daemon.go is the fixed skeleton of the package: the constructor and the
-// process-level methods keep their signatures because cmd/forklientd is written
+// process-level methods keep their signatures because cmd/forkboxd is written
 // against them in parallel. Implementation files add fields and methods.
 package daemon
 
@@ -16,16 +16,16 @@ import (
 	"sync"
 	"time"
 
-	"forklient/internal/api"
-	"forklient/internal/configgen"
-	"forklient/internal/core"
-	"forklient/internal/core/singbox"
-	"forklient/internal/engine"
-	"forklient/internal/geo"
-	"forklient/internal/netdial"
-	"forklient/internal/paths"
-	"forklient/internal/state"
-	"forklient/internal/subscription"
+	"forkbox/internal/api"
+	"forkbox/internal/configgen"
+	"forkbox/internal/core"
+	"forkbox/internal/core/singbox"
+	"forkbox/internal/engine"
+	"forkbox/internal/geo"
+	"forkbox/internal/netdial"
+	"forkbox/internal/paths"
+	"forkbox/internal/state"
+	"forkbox/internal/subscription"
 )
 
 const (

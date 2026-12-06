@@ -8,8 +8,8 @@ import (
 
 	"github.com/charmbracelet/x/ansi"
 
-	"forklient/internal/api"
-	"forklient/internal/version"
+	"forkbox/internal/api"
+	"forkbox/internal/version"
 )
 
 // View renders the whole screen: a title line, the tab bar, one framed body,
@@ -123,10 +123,10 @@ func (m *Model) screenHints() []keyHint {
 	return append(out, globalHints...)
 }
 
-// titleLine is FORKLIENT and its version on the left, the active profile in
+// titleLine is FORKBOX and its version on the left, the active profile in
 // the middle and the core state badge on the right.
 func (m *Model) titleLine(w int) string {
-	left := styleTitle.Render("FORKLIENT " + version.Version)
+	left := styleTitle.Render("FORKBOX " + version.Version)
 	right := stateBadge(m.status.State)
 	profile := m.profiles.Active
 	if profile == "" {

@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"forklient/internal/profile"
-	"forklient/internal/state"
+	"forkbox/internal/profile"
+	"forkbox/internal/state"
 )
 
 func canonical(t *testing.T, p *profile.Profile) []byte {
@@ -319,7 +319,7 @@ func TestRedacted(t *testing.T) {
 	p.DNS.Servers[0].Headers = map[string]string{
 		"Authorization": "Bearer topsecret",
 		"X-Api-Key":     "keyvalue",
-		"User-Agent":    "forklient",
+		"User-Agent":    "forkbox",
 	}
 	out, err := json.Marshal(profile.Redacted(p))
 	if err != nil {
@@ -337,7 +337,7 @@ func TestRedacted(t *testing.T) {
 	if !strings.Contains(s, "vless://example.com:443/") {
 		t.Fatalf("node host must remain: %s", s)
 	}
-	if !strings.Contains(s, `"User-Agent":"forklient"`) {
+	if !strings.Contains(s, `"User-Agent":"forkbox"`) {
 		t.Fatalf("benign header must remain: %s", s)
 	}
 	if p.Nodes[0].URI == "" || !strings.Contains(p.Nodes[0].URI, uuid) {

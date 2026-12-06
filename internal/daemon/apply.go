@@ -7,10 +7,10 @@ import (
 	"strings"
 	"time"
 
-	"forklient/internal/api"
-	"forklient/internal/core"
-	"forklient/internal/engine"
-	"forklient/internal/profile"
+	"forkbox/internal/api"
+	"forkbox/internal/core"
+	"forkbox/internal/engine"
+	"forkbox/internal/profile"
 )
 
 // engineFor returns an engine for the named core, replacing one for another

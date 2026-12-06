@@ -8,7 +8,7 @@ import (
 	"regexp"
 	"strings"
 
-	"forklient/internal/routing"
+	"forkbox/internal/routing"
 )
 
 var nameRe = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$`)

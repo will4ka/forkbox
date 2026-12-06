@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"forklient/internal/core"
-	"forklient/internal/profile"
-	"forklient/internal/subscription"
+	"forkbox/internal/core"
+	"forkbox/internal/profile"
+	"forkbox/internal/subscription"
 )
 
 func node(name string) subscription.Node {
@@ -280,7 +280,7 @@ func TestBuild(t *testing.T) {
 	b, err := Build(p, map[string][]subscription.Node{"sub1": {node("x")}}, Options{
 		Adapter:     ad,
 		ClashListen: "127.0.0.1:2090",
-		RunDir:      "/run/forklient/cores/sing-box",
+		RunDir:      "/run/forkbox/cores/sing-box",
 	})
 	if err != nil {
 		t.Fatalf("Build: %v", err)

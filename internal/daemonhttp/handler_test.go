@@ -17,7 +17,7 @@ import (
 	"testing"
 	"time"
 
-	"forklient/internal/api"
+	"forkbox/internal/api"
 )
 
 // fakeService is an api.Service whose behaviour is just enough for the route

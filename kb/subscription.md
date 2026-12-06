@@ -6,7 +6,7 @@ FACT: пакет internal/netdial: DefaultRouteInterface() string (наимен�
 FACT: ParseLink кладёт в Node.Outbound ключи type/tag(пустой)/server/server_port и никогда не печатает Raw в ошибках — только схему и причину; AssignTags синхронизирует Outbound["tag"] с Tag.
 FACT: ss поддерживает 3 формата (userinfo-b64, всё-b64, plain method:pass@host:port); plugin= → ошибка "unsupported shadowsocks plugin", секрет в текст не попадает.
 FACT: ParseBody определяет формат: JSON ({/[), base64 (декод содержит ://), Clash (подстрока "proxies:"), иначе raw; битые строки → warning; 0 нод → ErrNoNodes.
-FACT: Fetch шлёт User-Agent forklient/0.1.0 sing-box, Accept */*, X-Hwid (auto → HWIDFile 0600, 32 hex); лимит тела 16 MiB; кэш <CacheDir>/<id>.body + .json пишется атомарно; Fallback только при ошибке соединения, не при HTTP-статусе.
+FACT: Fetch шлёт User-Agent forkbox/0.1.0 sing-box, Accept */*, X-Hwid (auto → HWIDFile 0600, 32 hex); лимит тела 16 MiB; кэш <CacheDir>/<id>.body + .json пишется атомарно; Fallback только при ошибке соединения, не при HTTP-статусе.
 FACT: golden-паритет: testdata/legacy/in-01..12.txt + golden-0..11.json, генератор gen_golden.py грузит файл parse-subscription через SourceFileLoader (у файла нет .py); TestLegacyParity сравнивает server/server_port/uuid/password/method/security/alter_id/tls/transport/tag.
 DEAD: python-эталон b64decode требует padding — ss userinfo в base64url без "=" эталон не парсит; в in-08/in-10 padding оставлен намеренно.
 DEAD: spec_from_file_location не работает для файла без расширения .py — нужен importlib.machinery.SourceFileLoader.

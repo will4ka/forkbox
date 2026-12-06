@@ -5,7 +5,7 @@ package profile
 import (
 	"time"
 
-	"forklient/internal/routing"
+	"forkbox/internal/routing"
 )
 
 // SchemaVersion is the profile format version understood by this build.

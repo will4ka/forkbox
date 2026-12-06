@@ -1,6 +1,6 @@
 # internal/core/clash — клиент clash API ядра sing-box
 
-FACT: пакет `forklient/internal/core/clash` — только std, polling, без websocket; файлы client.go + client_test.go — internal/core/clash/client.go:1.
+FACT: пакет `forkbox/internal/core/clash` — только std, polling, без websocket; файлы client.go + client_test.go — internal/core/clash/client.go:1.
 FACT: `New(base, secret)`; http.Client timeout 10s (`DefaultTimeout`); Authorization `Bearer <secret>` только при непустом secret — internal/core/clash/client.go:47.
 FACT: не-2xx → `*APIError{Status, Message}`; message берётся из `{"message":...}` либо `{"error":{"message":...}}`, иначе сырое тело/StatusText — internal/core/clash/client.go:104.
 FACT: транспортные ошибки (refused/timeout) оборачиваются `%w` в `ErrUnavailable` → errors.Is(err, ErrUnavailable); HTTP-ошибка с message НЕ ErrUnavailable — internal/core/clash/client.go:81.

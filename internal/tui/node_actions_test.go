@@ -7,7 +7,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"forklient/internal/api"
+	"forkbox/internal/api"
 )
 
 // nodeActionsModel is a running core with two groups that share a node, one

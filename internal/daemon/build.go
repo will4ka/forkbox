@@ -6,11 +6,11 @@ import (
 	"os"
 	"path/filepath"
 
-	"forklient/internal/api"
-	"forklient/internal/configgen"
-	"forklient/internal/core"
-	"forklient/internal/profile"
-	"forklient/internal/subscription"
+	"forkbox/internal/api"
+	"forkbox/internal/configgen"
+	"forkbox/internal/core"
+	"forkbox/internal/profile"
+	"forkbox/internal/subscription"
 )
 
 // assembled is one render input plus the data the revision needs.

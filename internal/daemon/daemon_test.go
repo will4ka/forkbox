@@ -19,12 +19,12 @@ import (
 	"testing"
 	"time"
 
-	"forklient/internal/api"
-	"forklient/internal/configgen"
-	"forklient/internal/paths"
-	"forklient/internal/profile"
-	"forklient/internal/routing"
-	"forklient/internal/subscription"
+	"forkbox/internal/api"
+	"forkbox/internal/configgen"
+	"forkbox/internal/paths"
+	"forkbox/internal/profile"
+	"forkbox/internal/routing"
+	"forkbox/internal/subscription"
 )
 
 const testUUID = "11111111-1111-1111-1111-111111111111"

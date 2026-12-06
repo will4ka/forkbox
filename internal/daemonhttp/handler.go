@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"forklient/internal/api"
+	"forkbox/internal/api"
 )
 
 const (

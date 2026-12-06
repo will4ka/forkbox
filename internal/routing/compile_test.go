@@ -5,7 +5,7 @@ import (
 	"reflect"
 	"testing"
 
-	"forklient/internal/geo"
+	"forkbox/internal/geo"
 )
 
 func testCatalog(t *testing.T) *geo.Catalog {

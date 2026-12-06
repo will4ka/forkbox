@@ -1,8 +1,8 @@
 package tui
 
 import (
-	"forklient/internal/api"
-	"forklient/internal/profile"
+	"forkbox/internal/api"
+	"forkbox/internal/profile"
 )
 
 // nodeRowKind tells the section headers of the proxy list apart from the

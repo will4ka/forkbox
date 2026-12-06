@@ -3,8 +3,8 @@ package configgen
 import (
 	"fmt"
 
-	"forklient/internal/profile"
-	"forklient/internal/subscription"
+	"forkbox/internal/profile"
+	"forkbox/internal/subscription"
 )
 
 // ResolveNodes materializes the profile nodes: subscription nodes filtered and

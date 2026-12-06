@@ -3,9 +3,9 @@ package daemon
 import (
 	"context"
 
-	"forklient/internal/api"
-	"forklient/internal/geo"
-	"forklient/internal/routing"
+	"forkbox/internal/api"
+	"forkbox/internal/geo"
+	"forkbox/internal/routing"
 )
 
 // GeoCatalog lists the embedded countries and categories with install state.

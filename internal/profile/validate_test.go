@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"forklient/internal/profile"
-	"forklient/internal/routing"
+	"forkbox/internal/profile"
+	"forkbox/internal/routing"
 )
 
 func TestValidateTable(t *testing.T) {

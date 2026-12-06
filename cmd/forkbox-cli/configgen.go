@@ -8,12 +8,12 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"forklient/internal/configgen"
-	"forklient/internal/core"
-	"forklient/internal/core/singbox"
-	"forklient/internal/paths"
-	"forklient/internal/profile"
-	"forklient/internal/subscription"
+	"forkbox/internal/configgen"
+	"forkbox/internal/core"
+	"forkbox/internal/core/singbox"
+	"forkbox/internal/paths"
+	"forkbox/internal/profile"
+	"forkbox/internal/subscription"
 )
 
 var (
@@ -171,7 +171,7 @@ func srsIDs(p *profile.Profile) []string {
 }
 
 func init() {
-	configGenCmd.Flags().StringVar(&genProfile, "profile", "", "имя профиля из /etc/forklient/profiles")
+	configGenCmd.Flags().StringVar(&genProfile, "profile", "", "имя профиля из /etc/forkbox/profiles")
 	configGenCmd.Flags().StringVar(&genFile, "file", "", "файл YAML (\"-\" — stdin)")
 	configGenCmd.Flags().StringVar(&genCore, "core", "", "ядро (переопределяет профиль)")
 	configGenCmd.Flags().StringVar(&genOut, "out", "", "записать конфиг в файл")

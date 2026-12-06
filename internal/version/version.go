@@ -2,10 +2,10 @@
 package version
 
 // Version is the client release version. It is a var so that the build can
-// override it with -ldflags "-X forklient/internal/version.Version=...".
+// override it with -ldflags "-X forkbox/internal/version.Version=...".
 var Version = "0.1.0"
 
 // UserAgent is the HTTP User-Agent sent to subscription servers.
 func UserAgent() string {
-	return "forklient/" + Version + " sing-box"
+	return "forkbox/" + Version + " sing-box"
 }

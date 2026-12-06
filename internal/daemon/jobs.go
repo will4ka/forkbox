@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"time"
 
-	"forklient/internal/api"
+	"forkbox/internal/api"
 )
 
 // job is the stored state of one asynchronous operation.

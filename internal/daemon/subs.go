@@ -11,10 +11,10 @@ import (
 	"strconv"
 	"time"
 
-	"forklient/internal/api"
-	"forklient/internal/netdial"
-	"forklient/internal/profile"
-	"forklient/internal/subscription"
+	"forkbox/internal/api"
+	"forkbox/internal/netdial"
+	"forkbox/internal/profile"
+	"forkbox/internal/subscription"
 )
 
 const defaultRefresh = 24 * time.Hour

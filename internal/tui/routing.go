@@ -9,9 +9,9 @@ import (
 	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"
 
-	"forklient/internal/api"
-	"forklient/internal/profile"
-	"forklient/internal/routing"
+	"forkbox/internal/api"
+	"forkbox/internal/profile"
+	"forkbox/internal/routing"
 )
 
 // Panes of the Routing tab, in header order.

@@ -1,4 +1,4 @@
-// Command forklientd is the FORKLIENT daemon: it owns profiles, cores and the
+// Command forkboxd is the FORKBOX daemon: it owns profiles, cores and the
 // running core, and serves the Control API on a unix socket.
 package main
 
@@ -20,16 +20,16 @@ import (
 
 	"golang.org/x/sys/unix"
 
-	"forklient/internal/api"
-	"forklient/internal/daemon"
-	"forklient/internal/daemonhttp"
-	"forklient/internal/paths"
-	"forklient/internal/version"
+	"forkbox/internal/api"
+	"forkbox/internal/daemon"
+	"forkbox/internal/daemonhttp"
+	"forkbox/internal/paths"
+	"forkbox/internal/version"
 )
 
 func main() {
 	if err := run(); err != nil {
-		fmt.Fprintln(os.Stderr, "forklientd:", err)
+		fmt.Fprintln(os.Stderr, "forkboxd:", err)
 		os.Exit(1)
 	}
 }
@@ -105,13 +105,13 @@ func sdNotify(state string) {
 
 func run() error {
 	p := paths.Default()
-	fs := flag.NewFlagSet("forklientd", flag.ContinueOnError)
+	fs := flag.NewFlagSet("forkboxd", flag.ContinueOnError)
 	fs.StringVar(&p.ConfigDir, "config-dir", p.ConfigDir, "configuration directory")
 	fs.StringVar(&p.DataDir, "data-dir", p.DataDir, "data directory")
 	fs.StringVar(&p.RunDir, "run-dir", p.RunDir, "runtime directory")
 	clashListen := fs.String("clash", "127.0.0.1:2090", "host:port for the core clash API")
 	pollEvery := fs.Duration("poll", 2*time.Second, "clash API polling interval")
-	socketGroup := fs.String("socket-group", "forklient", "group allowed to reach the control socket")
+	socketGroup := fs.String("socket-group", "forkbox", "group allowed to reach the control socket")
 	socketGroupRW := fs.Bool("socket-group-rw", true, "make the control socket group accessible")
 	var allowUIDs, allowGIDs intList
 	fs.Var(&allowUIDs, "allow-uid", "extra uid allowed to reach the socket (repeatable)")
@@ -122,7 +122,7 @@ func run() error {
 	}
 
 	if *showVersion {
-		fmt.Println("forklientd", version.Version)
+		fmt.Println("forkboxd", version.Version)
 		return nil
 	}
 
@@ -225,17 +225,17 @@ func run() error {
 	return errors.Join(errs...)
 }
 
-// lockDir takes the exclusive forklientd lock of a run directory. A second daemon
+// lockDir takes the exclusive forkboxd lock of a run directory. A second daemon
 // on the same directory fails with a locking error.
 func lockDir(dir string) (*os.File, error) {
-	f, err := os.OpenFile(filepath.Join(dir, "forklientd.lock"), os.O_CREATE|os.O_RDWR, 0o600)
+	f, err := os.OpenFile(filepath.Join(dir, "forkboxd.lock"), os.O_CREATE|os.O_RDWR, 0o600)
 	if err != nil {
 		return nil, fmt.Errorf("open lock: %w", err)
 	}
 	if err := unix.Flock(int(f.Fd()), unix.LOCK_EX|unix.LOCK_NB); err != nil {
 		_ = f.Close()
 		if errors.Is(err, unix.EWOULDBLOCK) {
-			return nil, errors.New("another forklientd is running")
+			return nil, errors.New("another forkboxd is running")
 		}
 		return nil, fmt.Errorf("lock %s: %w", f.Name(), err)
 	}

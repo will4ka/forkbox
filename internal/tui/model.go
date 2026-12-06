@@ -13,7 +13,7 @@ import (
 	"github.com/charmbracelet/bubbles/viewport"
 	tea "github.com/charmbracelet/bubbletea"
 
-	"forklient/internal/api"
+	"forkbox/internal/api"
 )
 
 // Tabs, in header order; the tab number in the header is the index plus one.

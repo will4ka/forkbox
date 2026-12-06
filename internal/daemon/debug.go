@@ -8,10 +8,10 @@ import (
 	"sort"
 	"time"
 
-	"forklient/internal/api"
-	"forklient/internal/configgen"
-	"forklient/internal/profile"
-	"forklient/internal/version"
+	"forkbox/internal/api"
+	"forkbox/internal/configgen"
+	"forkbox/internal/profile"
+	"forkbox/internal/version"
 )
 
 // logLocked appends one line to the daemon ring; d.mu must be held.

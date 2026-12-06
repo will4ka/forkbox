@@ -9,7 +9,7 @@ import (
 )
 
 // Paths that complete the §6 endpoint table of docs/architecture.md: the power
-// switches behind forklient-cli up/down/restart, asynchronous job status and
+// switches behind forkbox-cli up/down/restart, asynchronous job status and
 // closing a single connection.
 const (
 	PathUp         = "/v1/up"
@@ -180,7 +180,7 @@ func HTTPStatus(code string) int {
 	}
 }
 
-// Service is the business contract of forklientd behind every Control API route.
+// Service is the business contract of forkboxd behind every Control API route.
 // The daemon (internal/daemon) is the only implementation; the HTTP layer
 // (internal/daemonhttp) maps routes onto it and reports errors through
 // WriteError using CodeOf and HTTPStatus. Methods take and return DTOs only.

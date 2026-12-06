@@ -5,7 +5,7 @@ import (
 	"strings"
 	"sync"
 
-	"forklient/internal/api"
+	"forkbox/internal/api"
 )
 
 // Fake is a scripted API implementation for tests. Every call is recorded in

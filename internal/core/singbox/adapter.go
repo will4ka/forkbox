@@ -12,8 +12,8 @@ import (
 	"strings"
 	"time"
 
-	"forklient/internal/core"
-	"forklient/internal/profile"
+	"forkbox/internal/core"
+	"forkbox/internal/profile"
 )
 
 // Core names used by profiles and the manifest.

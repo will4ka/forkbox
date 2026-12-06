@@ -4,9 +4,9 @@ import (
 	"strings"
 	"testing"
 
-	"forklient/internal/api"
-	"forklient/internal/profile"
-	"forklient/internal/routing"
+	"forkbox/internal/api"
+	"forkbox/internal/profile"
+	"forkbox/internal/routing"
 )
 
 // routingDoc is a profile document with an empty routing section.

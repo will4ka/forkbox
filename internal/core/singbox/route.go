@@ -6,10 +6,10 @@ import (
 	"path/filepath"
 	"strings"
 
-	"forklient/internal/core"
-	"forklient/internal/geo"
-	"forklient/internal/profile"
-	"forklient/internal/routing"
+	"forkbox/internal/core"
+	"forkbox/internal/geo"
+	"forkbox/internal/profile"
+	"forkbox/internal/routing"
 )
 
 // compiled is what routing compilation contributes to the core config.

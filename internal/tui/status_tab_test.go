@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"forklient/internal/api"
+	"forkbox/internal/api"
 )
 
 // statusTabModel is a running core with one proxy group whose selection rests

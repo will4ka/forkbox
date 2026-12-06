@@ -4,7 +4,7 @@ import (
 	"net/url"
 	"strings"
 
-	"forklient/internal/subscription"
+	"forkbox/internal/subscription"
 )
 
 // sourceKind is what a pasted line of user input turned out to be.

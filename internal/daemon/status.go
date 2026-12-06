@@ -4,9 +4,9 @@ import (
 	"context"
 	"time"
 
-	"forklient/internal/api"
-	"forklient/internal/engine"
-	"forklient/internal/profile"
+	"forkbox/internal/api"
+	"forkbox/internal/engine"
+	"forkbox/internal/profile"
 )
 
 // Status reports the daemon and core state.

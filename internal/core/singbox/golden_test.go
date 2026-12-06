@@ -9,9 +9,9 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"forklient/internal/core"
-	"forklient/internal/profile"
-	"forklient/internal/subscription"
+	"forkbox/internal/core"
+	"forkbox/internal/profile"
+	"forkbox/internal/subscription"
 )
 
 // Fixed render inputs of the golden runs. The profile contract keeps clash
@@ -19,8 +19,8 @@ import (
 const (
 	testClash    = "127.0.0.1:2090"
 	testSecret   = "test-secret"
-	testCache    = "/var/lib/forklient/cache/cache.db"
-	testRuleSets = "/var/lib/forklient/rule-sets"
+	testCache    = "/var/lib/forkbox/cache/cache.db"
+	testRuleSets = "/var/lib/forkbox/rule-sets"
 )
 
 type goldenCase struct {

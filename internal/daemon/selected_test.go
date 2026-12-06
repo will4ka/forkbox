@@ -3,7 +3,7 @@ package daemon
 import (
 	"testing"
 
-	"forklient/internal/core/clash"
+	"forkbox/internal/core/clash"
 )
 
 // The fastest strategy renders as selector -> tag-auto -> node: the selected

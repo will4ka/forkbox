@@ -8,10 +8,10 @@ import (
 	"strings"
 	"testing"
 
-	"forklient/internal/core"
-	"forklient/internal/profile"
-	"forklient/internal/routing"
-	"forklient/internal/subscription"
+	"forkbox/internal/core"
+	"forkbox/internal/profile"
+	"forkbox/internal/routing"
+	"forkbox/internal/subscription"
 )
 
 func vlessNode(tag, source string) subscription.Node {

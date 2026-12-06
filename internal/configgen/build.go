@@ -4,9 +4,9 @@ import (
 	"errors"
 	"fmt"
 
-	"forklient/internal/core"
-	"forklient/internal/profile"
-	"forklient/internal/subscription"
+	"forkbox/internal/core"
+	"forkbox/internal/profile"
+	"forkbox/internal/subscription"
 )
 
 // Options are the render-time settings of one build.

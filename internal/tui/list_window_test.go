@@ -7,7 +7,7 @@ import (
 
 	"github.com/charmbracelet/x/ansi"
 
-	"forklient/internal/api"
+	"forkbox/internal/api"
 )
 
 // numberRows builds a table of n numbered rows.

@@ -7,7 +7,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"forklient/internal/profile"
+	"forkbox/internal/profile"
 )
 
 type durHolder struct {

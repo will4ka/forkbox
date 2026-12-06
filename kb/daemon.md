@@ -1,4 +1,4 @@
-# internal/daemon — служба forklientd (реализация api.Service)
+# internal/daemon — служба forkboxd (реализация api.Service)
 
 FACT: пакет internal/daemon — единственная реализация api.Service; статическая проверка в internal/daemon/service_assert.go:6.
 FACT: Daemon хранит state под d.mu, сериализует силовые операции d.applyMu; engine event callback вызывает publishState без удержания d.mu (иначе deadlock) — internal/daemon/daemon.go:44, internal/daemon/apply.go:19.

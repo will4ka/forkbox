@@ -16,14 +16,14 @@ import (
 	"strings"
 	"time"
 
-	"forklient/internal/netdial"
+	"forkbox/internal/netdial"
 )
 
 const (
 	maxBody    = 16 << 20
 	fetchLimit = 30 * time.Second
 	// DefaultUserAgent is sent when Fetcher.UserAgent is empty.
-	DefaultUserAgent = "forklient/0.1.0 sing-box"
+	DefaultUserAgent = "forkbox/0.1.0 sing-box"
 )
 
 // UserInfo is the parsed Subscription-Userinfo response header.

@@ -1,4 +1,4 @@
-# Контракты пакетов FORKLIENT
+# Контракты пакетов FORKBOX
 
 - contracts.md — module path, границы импортов, теги/reserved, members/fold, ревизия, SRS, правила git и языка. Читать всем.
 - board.md — цель, статус волн, кто что делает.
@@ -11,7 +11,7 @@
 - routing.md — пакеты internal/routing (правила, пресеты, validate, compile) и internal/geo (каталог 249 стран/15 категорий, SRS downloader): API, теги sing-geosite/geoip, magic SRS, URL.
 - configgen.md — internal/configgen (ResolveNodes, Build→BuildResult, Revision, RedactConfig) + internal/version (Version/UserAgent): reserved-теги, ревизия сборки, redaction.
 - singbox.md — internal/core/singbox: единый рендерер lx/upstream/hiddify (Caps-гейты, urltest/balancer поля, golden + check реальными ядрами).
-- daemonhttp.md — internal/daemonhttp (маршруты §6 на api.Service, ETag/If-Match, logs follow SSE) + cmd/forklientd (флаги, flock, sd_notify, лог-мост в кольцо демона).
-- cli.md — cmd/forklient-cli: cobra-команды и флаги, rawDo для YAML/If-Match, golden-тесты, офлайн config gen.
-- tui.md — internal/tui + cmd/forklient: экраны Bubble Tea (7 вкладок), шов API/fake, SSE-переподключение, золотые снимки.
+- daemonhttp.md — internal/daemonhttp (маршруты §6 на api.Service, ETag/If-Match, logs follow SSE) + cmd/forkboxd (флаги, flock, sd_notify, лог-мост в кольцо демона).
+- cli.md — cmd/forkbox-cli: cobra-команды и флаги, rawDo для YAML/If-Match, golden-тесты, офлайн config gen.
+- tui.md — internal/tui + cmd/forkbox: экраны Bubble Tea (7 вкладок), шов API/fake, SSE-переподключение, золотые снимки.
 - daemon.md — internal/daemon: реализация api.Service (state/profiles/apply/up/down/restore, engine, runtime poll/nodes/groups/test, subs, geo/rule-sets, cores, jobs/logs/snapshot), тесты с fake-ядром и httptest.

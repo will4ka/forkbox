@@ -10,11 +10,11 @@ import (
 	"sync"
 	"time"
 
-	"forklient/internal/api"
-	"forklient/internal/configgen"
-	"forklient/internal/core/clash"
-	"forklient/internal/engine"
-	"forklient/internal/profile"
+	"forkbox/internal/api"
+	"forkbox/internal/configgen"
+	"forkbox/internal/core/clash"
+	"forkbox/internal/engine"
+	"forkbox/internal/profile"
 )
 
 // runtimeState is the clash API snapshot and derived traffic rates.

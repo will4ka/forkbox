@@ -11,10 +11,10 @@ import (
 	"sort"
 	"strings"
 
-	"forklient/internal/api"
-	"forklient/internal/configgen"
-	"forklient/internal/profile"
-	"forklient/internal/subscription"
+	"forkbox/internal/api"
+	"forkbox/internal/configgen"
+	"forkbox/internal/profile"
+	"forkbox/internal/subscription"
 )
 
 // profileNames lists the profile file stems in sorted order.

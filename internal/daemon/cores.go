@@ -7,8 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"forklient/internal/api"
-	"forklient/internal/core"
+	"forkbox/internal/api"
+	"forkbox/internal/core"
 )
 
 // Cores lists the manifest cores and their installed versions.

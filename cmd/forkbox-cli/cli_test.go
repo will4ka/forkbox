@@ -16,8 +16,8 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"forklient/internal/api"
-	"forklient/internal/profile"
+	"forkbox/internal/api"
+	"forkbox/internal/profile"
 )
 
 var update = flag.Bool("update", false, "update golden files")

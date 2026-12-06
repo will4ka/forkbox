@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"forklient/internal/state"
+	"forkbox/internal/state"
 )
 
 func TestLoadMissing(t *testing.T) {

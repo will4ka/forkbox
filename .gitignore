@@ -1,8 +1,8 @@
 /build/
 /dist/
-/forklient
-/forklient-cli
-/forklientd
+/forkbox
+/forkbox-cli
+/forkboxd
 *.test
 *.out
 /tmp/

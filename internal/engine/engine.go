@@ -16,9 +16,9 @@ import (
 	"syscall"
 	"time"
 
-	"forklient/internal/core"
-	"forklient/internal/paths"
-	"forklient/internal/profile"
+	"forkbox/internal/core"
+	"forkbox/internal/paths"
+	"forkbox/internal/profile"
 )
 
 // State is the lifecycle state of the core.

@@ -8,7 +8,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"forklient/internal/api"
+	"forkbox/internal/api"
 )
 
 func testForm() (*Model, *form) {

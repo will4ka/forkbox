@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"forklient/internal/api"
+	"forkbox/internal/api"
 )
 
 // Routing tab: three panes switched with left/right or 1/2/3.

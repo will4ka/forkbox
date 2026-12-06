@@ -24,7 +24,7 @@ CSV_URL = ("https://raw.githubusercontent.com/datasets/country-codes/"
 
 
 def fetch(url):
-    req = urllib.request.Request(url, headers={"User-Agent": "forklient-catalog"})
+    req = urllib.request.Request(url, headers={"User-Agent": "forkbox-catalog"})
     with urllib.request.urlopen(req, timeout=60) as r:
         return r.read()
 

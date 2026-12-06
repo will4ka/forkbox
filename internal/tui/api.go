@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"net/url"
 
-	"forklient/internal/api"
+	"forkbox/internal/api"
 )
 
 // API is the slice of the Control API the TUI needs. The TUI never reads

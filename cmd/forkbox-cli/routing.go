@@ -9,9 +9,9 @@ import (
 	"github.com/spf13/cobra"
 	"gopkg.in/yaml.v3"
 
-	"forklient/internal/api"
-	"forklient/internal/profile"
-	"forklient/internal/routing"
+	"forkbox/internal/api"
+	"forkbox/internal/profile"
+	"forkbox/internal/routing"
 )
 
 var (
