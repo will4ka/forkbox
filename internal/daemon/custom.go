@@ -180,6 +180,17 @@ func runCoreVersion(bin string, args []string) string {
 	if len(args) == 0 {
 		args = []string{"-v"}
 	}
+	if v := execCoreVersion(bin, args...); v != "" {
+		return v
+	}
+	// mihomo and xray answer -v; sing-box only knows the "version" subcommand.
+	if len(args) == 1 && args[0] == "-v" {
+		return execCoreVersion(bin, "version")
+	}
+	return ""
+}
+
+func execCoreVersion(bin string, args ...string) string {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	out, err := exec.CommandContext(ctx, bin, args...).CombinedOutput()

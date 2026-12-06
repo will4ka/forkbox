@@ -263,3 +263,20 @@ func TestRedactCustomURL(t *testing.T) {
 		t.Fatalf("redacted message = %q", got)
 	}
 }
+
+func TestRunCoreVersionFallsBackToSubcommand(t *testing.T) {
+	// A binary that rejects -v (like sing-box) must still report its version.
+	path := filepath.Join(t.TempDir(), "sb")
+	script := "#!/bin/sh\n[ \"$1\" = version ] && echo \"sb version 9.9.9\" || exit 2\n"
+	if err := os.WriteFile(path, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, args := range [][]string{nil, {"-v"}, {"version"}} {
+		if got := runCoreVersion(path, args); got != "9.9.9" {
+			t.Fatalf("runCoreVersion(%q) = %q", args, got)
+		}
+	}
+	if got := runCoreVersion(path, []string{"--bogus"}); got != "" {
+		t.Fatalf("explicit args must not fall back, got %q", got)
+	}
+}
