@@ -289,7 +289,7 @@ AllowedIPs = 0.0.0.0/0
 	want := map[string]any{
 		"s3": 12, "s4": 13,
 		"header_protection_key": "wKQz3n8E1rTd5vYh0mJc7uBpXaLsN2oGfiD9RxyAk4U==",
-		"reject_after_time": 180, "keepalive_timeout": 15, "max_handshake_attempts": 20,
+		"reject_after_time":     180, "keepalive_timeout": 15, "max_handshake_attempts": 20,
 		"random_trailers": true, "disable_cookies": true,
 	}
 	for k, v := range want {

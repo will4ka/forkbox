@@ -90,7 +90,8 @@ func TestAddSourcePasteWGConf(t *testing.T) {
 	if err != nil {
 		t.Fatalf("parse saved yaml: %v", err)
 	}
-	// The config is carved out first, so its node lands before the link.
+	// The config is carved out first, so its node lands before the link;
+	// both manual nodes join the group so each can be picked by hand.
 	if len(p.Nodes) != 2 || p.Nodes[0].Name != "NL-Amsterdam" || p.Nodes[0].URI != strings.ReplaceAll(conf, "\n", "\n    ") &&
 		!strings.Contains(p.Nodes[0].URI, "PrivateKey") {
 		t.Fatalf("saved nodes = %+v", p.Nodes)
@@ -100,13 +101,11 @@ func TestAddSourcePasteWGConf(t *testing.T) {
 	if err != nil || got.Outbound["type"] != "wireguard" || got.Name != "NL-Amsterdam" {
 		t.Fatalf("stored conf does not parse back: %v %+v", err, got)
 	}
-	// The first source attaches itself to the empty group.
-	if len(p.Groups[0].Members) != 1 || p.Groups[0].Members[0] != "manual:NL-Amsterdam" {
+	if len(p.Groups[0].Members) != 2 || p.Groups[0].Members[0] != "manual:NL-Amsterdam" || p.Groups[0].Members[1] != "manual:nl-1" {
 		t.Fatalf("group members = %+v", p.Groups[0].Members)
 	}
-	// A pasted manual node joins the filled group so it can be picked.
-	if !profile.AttachSource(p, "manual:nl-1") || len(p.Groups[0].Members) != 2 {
-		t.Fatalf("manual node must join a filled group: %+v", p.Groups[0].Members)
+	if profile.AttachSource(p, "sub:s2") {
+		t.Fatal("a group with members must not take another subscription")
 	}
 }
 
