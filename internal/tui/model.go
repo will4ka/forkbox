@@ -568,6 +568,24 @@ func (m *Model) applyAPI(msg apiMsg) tea.Cmd {
 		name, _ := msg.val.(string)
 		m.flash(fmt.Sprintf("Profile %s deleted.", name))
 		return m.cmdProfiles()
+	case "sourceadd":
+		if msg.err != nil {
+			return m.setErr(msg.err)
+		}
+		r, _ := msg.val.(sourceResult)
+		m.form = nil
+		parts := make([]string, 0, 2)
+		if len(r.nodes) > 0 {
+			parts = append(parts, fmt.Sprintf("%d node(s) added", len(r.nodes)))
+		}
+		if r.subs > 0 {
+			parts = append(parts, fmt.Sprintf("%d subscription(s) added; their nodes appear after the next Apply", r.subs))
+		}
+		m.flash(strings.Join(parts, " and ") + ".")
+		if m.tab == tabSubscriptions {
+			return m.cmdSubs()
+		}
+		return tea.Batch(m.cmdNodes(), m.cmdSubs())
 	case "subadd":
 		if msg.err != nil {
 			return m.setErr(msg.err)
@@ -803,6 +821,11 @@ func (m *Model) applySettingsSave(msg apiMsg) tea.Cmd {
 func (m *Model) applyNodeAdd(msg apiMsg) tea.Cmd {
 	if msg.err != nil {
 		return m.setErr(msg.err)
+	}
+	if sr, ok := msg.val.(sourceResult); ok {
+		m.form = nil
+		m.flash(fmt.Sprintf("%d node(s) added to the active profile; apply to use them.", len(sr.nodes)))
+		return tea.Batch(m.cmdProfiles(), m.cmdNodes())
 	}
 	r, _ := msg.val.(formSaveResult)
 	if len(r.errors) > 0 {

@@ -26,11 +26,11 @@ var tabHints = map[int][]keyHint{
 	},
 	tabNodes: {
 		{"↑/↓", "Select"}, {"enter", "Use node"}, {"t", "Test node"}, {"T", "Test all"},
-		{"/", "Filter"}, {"o", "Sort"}, {"a", "Add manual node"},
+		{"/", "Filter"}, {"o", "Sort"}, {"a", "Add source"},
 	},
 	tabGroups:        {{"↑/↓", "Select"}, {"enter", "Open group"}},
 	tabProfiles:      {{"↑/↓", "Select"}, {"enter", "Activate"}, {"n", "New"}, {"e", "Edit"}, {"c", "Clone"}, {"x", "Delete"}},
-	tabSubscriptions: {{"↑/↓", "Select"}, {"a", "Add"}, {"u", "Update"}, {"x", "Remove"}},
+	tabSubscriptions: {{"↑/↓", "Select"}, {"a", "Add source"}, {"u", "Update"}, {"x", "Remove"}},
 	tabCores:         {{"↑/↓", "Select"}, {"enter", "Use for profile"}, {"i", "Install"}, {"u", "Update"}, {"x", "Remove version"}, {"d", "Default for new profiles"}},
 	tabLogs:          {{"↑/↓", "Scroll"}, {"l", "Source"}, {"/", "Search"}, {"f", "Follow"}, {"g", "Top"}, {"G", "Bottom"}},
 	tabConnections:   {{"↑/↓", "Select"}, {"x", "Close"}},

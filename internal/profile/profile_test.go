@@ -63,7 +63,8 @@ func TestDefaultValues(t *testing.T) {
 		p.Inbounds.TUN.Stack != "mixed" || !p.Inbounds.TUN.AutoRoute || !p.Inbounds.TUN.StrictRoute {
 		t.Fatalf("tun: %+v", p.Inbounds.TUN)
 	}
-	if p.Inbounds.Mixed.Port != 2080 || p.Inbounds.HTTP.Enabled || p.Inbounds.Socks.Enabled {
+	if p.Inbounds.Mixed.Port != 2080 || !p.Inbounds.HTTP.Enabled || p.Inbounds.HTTP.Port != 4277 ||
+		p.Inbounds.HTTP.Listen != "127.0.0.1" || p.Inbounds.Socks.Enabled {
 		t.Fatalf("port inbounds: %+v", p.Inbounds)
 	}
 	if len(p.DNS.Servers) != 2 || p.DNS.Servers[0].Tag != "proxy-dns" ||
@@ -77,6 +78,13 @@ func TestDefaultValues(t *testing.T) {
 	}
 	if string(p.Routing.Final) != "proxy" {
 		t.Fatalf("final: %q", p.Routing.Final)
+	}
+	// A new profile has an empty group; the first source attaches itself.
+	if !profile.AttachSource(p, "sub:s1") || len(p.Groups[0].Members) != 1 || p.Groups[0].Members[0] != "sub:s1" {
+		t.Fatalf("attach first source: %+v", p.Groups[0].Members)
+	}
+	if profile.AttachSource(p, "manual:home") {
+		t.Fatal("a group with members must not be changed")
 	}
 	for name, slice := range map[string]bool{
 		"groups.members": p.Groups[0].Members != nil,

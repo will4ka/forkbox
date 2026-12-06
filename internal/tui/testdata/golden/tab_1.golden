@@ -30,5 +30,5 @@ FORKLIENT 0.1.0                                        profile default          
 │ Enter uses the highlighted node in its group; T tests every node.                                                    │
 └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
                                                                                                                         
-[↑/↓] Select    [enter] Use node    [t] Test node    [T] Test all    [/] Filter    [o] Sort    [a] Add manual node      
+[↑/↓] Select    [enter] Use node    [t] Test node    [T] Test all    [/] Filter    [o] Sort    [a] Add source           
 [1-8] Tab    [[ ]] Prev/next tab    [?] Help    [,] Settings    [q] Quit                                                

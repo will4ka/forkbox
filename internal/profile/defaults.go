@@ -36,7 +36,7 @@ func Default(name string) *Profile {
 				StrictRoute: true,
 			},
 			Mixed: PortInbound{Enabled: true, Listen: defaultListen, Port: 2080},
-			HTTP:  PortInbound{Listen: defaultListen},
+			HTTP:  PortInbound{Enabled: true, Listen: defaultListen, Port: 4277},
 			Socks: PortInbound{Listen: defaultListen},
 		},
 		DNS: DNS{
@@ -66,6 +66,21 @@ func Default(name string) *Profile {
 		Nodes:         []ManualNode{},
 		RuleSets:      []RuleSetRef{},
 	}
+}
+
+// AttachSource adds a node source ("sub:<id>" or "manual:<name>") to the
+// first group that has no members yet, so a freshly created profile becomes
+// usable the moment its first subscription or manual node arrives. A profile
+// whose groups all have members is left alone: the user owns that layout.
+// It reports whether the profile changed.
+func AttachSource(p *Profile, member string) bool {
+	for i := range p.Groups {
+		if len(p.Groups[i].Members) == 0 {
+			p.Groups[i].Members = []string{member}
+			return true
+		}
+	}
+	return false
 }
 
 // Normalize fills defaults for empty fields and turns nil slices into empty

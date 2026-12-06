@@ -361,11 +361,11 @@ func TestManualNodeAndCoreSwitch(t *testing.T) {
 
 	flowUpdate(m, flowKey("a"))
 	if m.form == nil {
-		t.Fatal("add node form not open")
+		t.Fatal("add source form not open")
 	}
-	typeText(m, "nl-1")
-	m.formKey("tab")
-	typeText(m, "vless://example")
+	// One field takes anything: the node name comes from the link fragment,
+	// the kind is detected, not chosen.
+	typeText(m, "vless://example#nl-1")
 	msg := runCmd(m.formKey("ctrl+s"))
 	flowUpdate(m, msg)
 	if len(f.Saved) != 1 {
@@ -377,7 +377,7 @@ func TestManualNodeAndCoreSwitch(t *testing.T) {
 	}
 	found := false
 	for _, n := range p.Nodes {
-		if n.Name == "nl-1" && n.URI == "vless://example" {
+		if n.Name == "nl-1" && n.URI == "vless://example#nl-1" {
 			found = true
 		}
 	}

@@ -161,6 +161,7 @@ func (d *Daemon) AddSubscription(ctx context.Context, req api.SubscriptionAdd) (
 		sub.HWID = req.HWID
 	}
 	p.Subscriptions = append(p.Subscriptions, sub)
+	profile.AttachSource(p, "sub:"+id)
 	if err := profile.Validate(p); err != nil {
 		return api.SubscriptionInfo{}, api.Fail(api.CodeInvalid, err, "%v", err)
 	}

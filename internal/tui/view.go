@@ -524,7 +524,7 @@ func (m *Model) subsContent(w, h int) []string {
 		return fitLines([]string{
 			styleDim.Render("No subscriptions."),
 			"",
-			"Press a to add a node source by URL.",
+			"Press a to add a source: a node link, a subscription URL or a pasted subscription.",
 		}, w, h)
 	}
 	widths := []int{10, 36, 18, 6, 10, 16, 8}

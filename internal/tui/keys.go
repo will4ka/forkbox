@@ -9,6 +9,8 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
+	"forklient/internal/subscription"
+
 	"forklient/internal/api"
 	"forklient/internal/profile"
 	"forklient/internal/routing"
@@ -171,7 +173,7 @@ func (m *Model) handleNodeKeys(k string) tea.Cmd {
 		}
 		m.rebuildNodeTable()
 	case "a":
-		m.openAddNodeForm()
+		m.openAddSourceForm()
 	case "t":
 		if n, ok := m.selectedNode(); ok {
 			return m.cmdTest([]string{n.Tag})
@@ -264,7 +266,7 @@ func (m *Model) handleSubKeys(k string) tea.Cmd {
 	case "k", "up":
 		m.cursorSubs = clamp(m.cursorSubs-1, 0, len(m.subs)-1)
 	case "a":
-		m.openAddSubForm()
+		m.openAddSourceForm()
 	case "u":
 		if len(m.subs) > 0 {
 			return m.cmdUpdateSub(m.subs[m.cursorSubs].ID)
@@ -670,10 +672,10 @@ func (m *Model) openSettingsForm(doc api.ProfileDoc) {
 		})
 	}
 	fields = append(fields,
-		field{Kind: fAction, Label: "Manual nodes...", OnEnter: func(m *Model) tea.Cmd {
+		field{Kind: fAction, Label: "Add source...", OnEnter: func(m *Model) tea.Cmd {
 			m.form = nil
 			m.tab = tabNodes
-			m.openAddNodeForm()
+			m.openAddSourceForm()
 			return m.cmdNodes()
 		}},
 		field{Kind: fAction, Label: "Subscriptions...", OnEnter: func(m *Model) tea.Cmd {
@@ -855,43 +857,121 @@ func (m *Model) openCloneProfileForm(src string) {
 	m.form = f
 }
 
-// Subscription and node forms.
-
-func (m *Model) openAddSubForm() {
-	f := newForm("Add subscription", []field{
-		{Kind: fText, Label: "URL"},
-		{Kind: fText, Label: "ID", Note: "optional"},
+// openAddSourceForm is the one entry point for everything the user can paste:
+// a node share link, a subscription URL or a whole subscription body. The
+// input is classified on save, so the user never chooses a kind up front.
+func (m *Model) openAddSourceForm() {
+	f := newForm("Add source", []field{
+		{Kind: fInfo, Label: "Paste a node link, a subscription URL or a subscription body.", Note: "one per line"},
+		{Kind: fText, Label: "Link or URL"},
+		{Kind: fText, Label: "Subscription body", Note: "base64 or links separated by spaces"},
 	})
 	f.Save = func(_ *Model) tea.Cmd {
-		url := strings.TrimSpace(f.value("URL"))
-		if url == "" {
-			f.errText = "URL is required."
+		input := strings.TrimSpace(f.value("Link or URL"))
+		body := strings.TrimSpace(f.value("Subscription body"))
+		if input == "" && body == "" {
+			f.errText = "Paste a link, a URL or a subscription body."
 			return nil
 		}
-		return m.cmdAddSub(url, strings.TrimSpace(f.value("ID")))
+		text := input
+		if body != "" {
+			text += "\n" + strings.Join(strings.Fields(body), "\n")
+		}
+		nodes, subs, skipped := classifyInput(text)
+		if len(nodes) == 0 && len(subs) == 0 {
+			f.errText = "Nothing recognizable: expected a node link, an http(s) subscription URL or a base64 subscription body."
+			return nil
+		}
+		if skipped > 0 {
+			m.flash(fmt.Sprintf("%d unparseable line(s) skipped.", skipped))
+		}
+		return tea.Batch(m.cmdAddSource(nodes, subs))
 	}
 	m.form = f
 }
 
-func (m *Model) openAddNodeForm() {
-	f := newForm("Add manual node", []field{
-		{Kind: fText, Label: "Name"},
-		{Kind: fText, Label: "URI", Note: "share link"},
-	})
-	f.Save = func(_ *Model) tea.Cmd {
-		name := strings.TrimSpace(f.value("Name"))
-		if name == "" {
-			f.errText = "Name is required."
-			return nil
+// cmdAddSource stores classified nodes as manual nodes and subscriptions by
+// URL, then refreshes the lists.
+func (m *Model) cmdAddSource(nodes []subscription.Node, subs []string) tea.Cmd {
+	return func() tea.Msg {
+		added, err := m.addManualNodes(nodes)
+		subErr := m.addSubscriptions(subs)
+		switch {
+		case err != nil:
+			return apiMsg{"nodeadd", nil, err}
+		case subErr != nil:
+			return apiMsg{"subadd", nil, subErr}
 		}
-		uri := strings.TrimSpace(f.value("URI"))
-		if uri == "" {
-			f.errText = "URI is required."
-			return nil
+		if len(subs) > 0 {
+			return apiMsg{"sourceadd", sourceResult{nodes: added, subs: len(subs)}, nil}
 		}
-		return m.cmdAddNode(name, uri)
+		return apiMsg{"nodeadd", sourceResult{nodes: added}, nil}
 	}
-	m.form = f
+}
+
+// sourceResult reports what an Add source save stored.
+type sourceResult struct {
+	nodes []string
+	subs  int
+}
+
+// addManualNodes appends nodes to the active profile, replacing a manual node
+// of the same name. Names come from the node tags.
+func (m *Model) addManualNodes(nodes []subscription.Node) ([]string, error) {
+	if len(nodes) == 0 {
+		return nil, nil
+	}
+	doc, err := m.api.ActiveProfileDoc(m.ctx)
+	if err != nil {
+		return nil, err
+	}
+	p, err := profile.Parse([]byte(doc.YAML), doc.Name, doc.Name)
+	if err != nil {
+		return nil, err
+	}
+	added := make([]string, 0, len(nodes))
+	for _, n := range nodes {
+		name := n.Tag
+		if name == "" {
+			name = n.Name
+		}
+		if name == "" {
+			continue
+		}
+		replaced := false
+		for i := range p.Nodes {
+			if p.Nodes[i].Name == name {
+				p.Nodes[i].URI = n.Raw
+				replaced = true
+			}
+		}
+		if !replaced {
+			p.Nodes = append(p.Nodes, profile.ManualNode{Name: name, URI: n.Raw})
+			profile.AttachSource(p, "manual:"+name)
+		}
+		added = append(added, name)
+	}
+	_, res, yamlText, err := m.prepareProfile(p)
+	if err != nil {
+		return nil, err
+	}
+	if len(res.Errors) > 0 {
+		return nil, fmt.Errorf("%s", strings.Join(res.Errors, "; "))
+	}
+	if _, err := m.api.SaveProfile(m.ctx, doc.Name, yamlText, doc.ETag); err != nil {
+		return nil, err
+	}
+	return added, nil
+}
+
+// addSubscriptions stores subscription URLs under free ids.
+func (m *Model) addSubscriptions(subs []string) error {
+	for _, u := range subs {
+		if _, err := m.api.AddSubscription(m.ctx, u, ""); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // selectedNode returns the node under the nodes table cursor.

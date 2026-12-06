@@ -59,6 +59,7 @@ func TestValidateTable(t *testing.T) {
 				p.Engine.Mode = profile.ModeProxy
 				p.Inbounds.TUN.Enabled = false
 				p.Inbounds.Mixed.Enabled = false
+				p.Inbounds.HTTP.Enabled = false
 			},
 			wantErr: "requires one of mixed, http, socks",
 		},
