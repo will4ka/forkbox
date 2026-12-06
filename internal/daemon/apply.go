@@ -27,7 +27,7 @@ func (d *Daemon) engineFor(coreName string, ad core.Adapter) (*engine.Engine, er
 	if old != nil {
 		_ = old.Stop(context.Background())
 	}
-	binary, version, err := d.inst.Binary(coreName)
+	binary, version, err := d.coreBinary(coreName) // resolves manifest and custom cores
 	if err != nil {
 		return nil, api.Fail(api.CodeUnavailable, err, "core %s is not installed", coreName)
 	}
