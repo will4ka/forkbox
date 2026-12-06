@@ -33,6 +33,8 @@ type fakeService struct {
 	jobs      map[string]api.Job
 	installed []byte
 	selected  map[string]string
+	// deletedNodes collects the names passed to DeleteNode.
+	deletedNodes []string
 }
 
 func newFake() *fakeService {
@@ -127,6 +129,16 @@ func (f *fakeService) Groups(ctx context.Context) ([]api.Group, error) {
 		return nil, err
 	}
 	return []api.Group{{Tag: "g", Selected: "a"}}, nil
+}
+
+func (f *fakeService) DeleteNode(ctx context.Context, name string) error {
+	if err := f.errNow(); err != nil {
+		return err
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.deletedNodes = append(f.deletedNodes, name)
+	return nil
 }
 
 func (f *fakeService) SelectNode(ctx context.Context, group, tag string) error {
@@ -978,4 +990,26 @@ func TestErrors(t *testing.T) {
 		t.Fatalf("invalid n status = %d", resp.StatusCode)
 	}
 	_ = resp.Body.Close()
+}
+
+// TestDeleteNodeRoute: DELETE /v1/nodes/{name} reaches the service and its
+// errors keep their code.
+func TestDeleteNodeRoute(t *testing.T) {
+	f := newFake()
+	sock := startServer(t, f)
+	ctx := context.Background()
+	c := api.NewClient(sock)
+
+	if _, err := api.Delete[struct{}](ctx, c, fmt.Sprintf(api.PathNode, "nl-1")); err != nil {
+		t.Fatalf("delete node: %v", err)
+	}
+	if len(f.deletedNodes) != 1 || f.deletedNodes[0] != "nl-1" {
+		t.Fatalf("deleted = %v, want [nl-1]", f.deletedNodes)
+	}
+	f.setErr(api.Fail(api.CodeConflict, nil, "node \"s1\" comes from subscription sub1"))
+	_, err := api.Delete[struct{}](ctx, c, fmt.Sprintf(api.PathNode, "s1"))
+	var ae *api.APIError
+	if !errors.As(err, &ae) || ae.Status != http.StatusConflict || ae.Code != api.CodeConflict {
+		t.Fatalf("subscription node delete: %v, want 409 conflict", err)
+	}
 }

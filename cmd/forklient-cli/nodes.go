@@ -67,6 +67,21 @@ var nodesTestCmd = &cobra.Command{
 	},
 }
 
+var nodesRmCmd = &cobra.Command{
+	Use:   "rm NAME",
+	Short: "Удалить ручную ноду из профиля",
+	Args:  cobra.ExactArgs(1),
+	RunE: func(cmd *cobra.Command, args []string) error {
+		ctx, cancel := commandContext(cmd)
+		defer cancel()
+		if _, err := api.Delete[struct{}](ctx, newClient(), fmt.Sprintf(api.PathNode, url.PathEscape(args[0]))); err != nil {
+			return err
+		}
+		_, err := fmt.Fprintf(cmd.OutOrStdout(), "нода %s удалена, примените профиль для обновления ядра\n", args[0])
+		return err
+	},
+}
+
 var groupsCmd = &cobra.Command{
 	Use:   "groups",
 	Short: "Группы исходящих соединений",
@@ -105,5 +120,6 @@ func init() {
 	nodesTestCmd.Flags().StringVar(&nodesTestURL, "url", "", "URL проверки задержки")
 	nodesTestCmd.Flags().BoolVar(&nodesTestNoWait, "no-wait", false, "не ждать завершения задания")
 	nodesCmd.AddCommand(nodesTestCmd)
+	nodesCmd.AddCommand(nodesRmCmd)
 	groupsCmd.AddCommand(groupsSelectCmd)
 }

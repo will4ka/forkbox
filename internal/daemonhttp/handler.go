@@ -59,6 +59,7 @@ func (h *handler) routes(mux *http.ServeMux) {
 	mux.HandleFunc(pattern("POST", api.PathApply), h.apply)
 
 	mux.HandleFunc(pattern("GET", api.PathNodes), h.nodes)
+	mux.HandleFunc(pattern("DELETE", api.PathNode, "name"), h.deleteNode)
 	mux.HandleFunc(pattern("POST", api.PathNodesTest), h.nodesTest)
 	mux.HandleFunc(pattern("GET", api.PathGroups), h.groups)
 	mux.HandleFunc(pattern("POST", api.PathGroupSelect, "group"), h.groupSelect)
@@ -225,6 +226,14 @@ func (h *handler) nodes(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.respond(w, http.StatusOK, v)
+}
+
+func (h *handler) deleteNode(w http.ResponseWriter, r *http.Request) {
+	if err := h.svc.DeleteNode(r.Context(), r.PathValue("name")); err != nil {
+		h.fail(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (h *handler) nodesTest(w http.ResponseWriter, r *http.Request) {

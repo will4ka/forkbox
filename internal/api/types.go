@@ -15,6 +15,7 @@ import (
 const (
 	PathStatus          = "/v1/status"
 	PathNodes           = "/v1/nodes"
+	PathNode            = "/v1/nodes/%s"
 	PathNodesTest       = "/v1/nodes/test"
 	PathGroups          = "/v1/groups"
 	PathGroupSelect     = "/v1/groups/%s/select"

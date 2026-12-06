@@ -197,6 +197,9 @@ type Service interface {
 
 	// Runtime view of the running core (clash API); unavailable when stopped.
 	Nodes(ctx context.Context) ([]Node, error)
+	// DeleteNode removes a manual node of the active profile. Subscription
+	// nodes are owned by their subscription and are refused.
+	DeleteNode(ctx context.Context, name string) error
 	TestNodes(ctx context.Context, req NodeTestRequest) (JobRef, error)
 	Groups(ctx context.Context) ([]Group, error)
 	SelectNode(ctx context.Context, group, tag string) error

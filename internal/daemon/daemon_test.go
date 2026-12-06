@@ -20,9 +20,11 @@ import (
 	"time"
 
 	"forklient/internal/api"
+	"forklient/internal/configgen"
 	"forklient/internal/paths"
 	"forklient/internal/profile"
 	"forklient/internal/routing"
+	"forklient/internal/subscription"
 )
 
 const testUUID = "11111111-1111-1111-1111-111111111111"
@@ -705,3 +707,63 @@ func TestDebugSnapshotLogs(t *testing.T) {
 }
 
 var _ = fmt.Sprintf
+
+// TestDeleteManualNode removes the node from the profile and from every group
+// that referenced it, and reports a clear error for anything else.
+func TestDeleteManualNode(t *testing.T) {
+	d := newEnv(t)
+	ctx := context.Background()
+	p := testProfile("p", 1080)
+	p.Nodes = append(p.Nodes, profile.ManualNode{Name: "n2", URI: testNodeURI})
+	p.Groups[0].Members = []string{"manual:n1", "manual:n2"}
+	p.Groups = append(p.Groups, profile.Group{
+		Tag:      "second",
+		Strategy: profile.Sticky,
+		Members:  []string{"manual:n1"},
+	})
+	writeActiveProfile(t, d, p)
+
+	if err := d.DeleteNode(ctx, "n1"); err != nil {
+		t.Fatalf("delete n1: %v", err)
+	}
+	got, err := profile.Load(d.paths.ProfileFile("p"))
+	if err != nil {
+		t.Fatalf("reload profile: %v", err)
+	}
+	if len(got.Nodes) != 1 || got.Nodes[0].Name != "n2" {
+		t.Fatalf("nodes = %+v, want only n2", got.Nodes)
+	}
+	for _, g := range got.Groups {
+		for _, m := range g.Members {
+			if m == "manual:n1" {
+				t.Fatalf("group %s still references manual:n1", g.Tag)
+			}
+		}
+	}
+	if len(got.Groups[0].Members) != 1 || got.Groups[0].Members[0] != "manual:n2" {
+		t.Fatalf("group members = %v, want [manual:n2]", got.Groups[0].Members)
+	}
+	if len(got.Groups[1].Members) != 0 {
+		t.Fatalf("second group members = %v, want empty", got.Groups[1].Members)
+	}
+	if err := d.DeleteNode(ctx, "n1"); api.CodeOf(err) != api.CodeNotFound {
+		t.Fatalf("second delete = %v, want not_found", err)
+	}
+}
+
+// TestDeleteSubscriptionNodeRefused: a node that the applied build takes from a
+// subscription is not a manual node and is refused with its source named.
+func TestDeleteSubscriptionNodeRefused(t *testing.T) {
+	d := newEnv(t)
+	writeActiveProfile(t, d, testProfile("p", 1080))
+	d.mu.Lock()
+	d.lastBuild = &configgen.BuildResult{Nodes: []subscription.Node{{Tag: "s1", Name: "S1", Source: "sub:sub1"}}}
+	d.mu.Unlock()
+	err := d.DeleteNode(context.Background(), "s1")
+	if api.CodeOf(err) != api.CodeConflict {
+		t.Fatalf("delete subscription node = %v, want conflict", err)
+	}
+	if !strings.Contains(err.Error(), "subscription sub1") {
+		t.Fatalf("message = %q, want the subscription named", err)
+	}
+}
