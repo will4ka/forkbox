@@ -137,15 +137,18 @@ func (m *Model) handleStatusKeys(k string) tea.Cmd {
 	switch k {
 	case "A":
 		m.confirm = &confirmState{kind: "apply", text: "Apply the active profile now? The core restarts."}
-	case "s":
+	case " ":
+		// Space is the connection switch: up when the core is stopped, down
+		// when it runs, with the same confirmation the down flow uses.
+		if m.coreStopped() {
+			return func() tea.Msg {
+				v, err := m.api.Up(m.ctx)
+				return apiMsg{"up", v, err}
+			}
+		}
 		m.confirm = &confirmState{kind: "disconnect", text: "Disconnect and stop the core?"}
 	case "r":
 		m.confirm = &confirmState{kind: "restart", text: "Restart the core now?"}
-	case "u":
-		return func() tea.Msg {
-			v, err := m.api.Up(m.ctx)
-			return apiMsg{"up", v, err}
-		}
 	case "e":
 		return m.cmdOpenSettings()
 	case "g":
@@ -153,8 +156,13 @@ func (m *Model) handleStatusKeys(k string) tea.Cmd {
 	case "b":
 		return m.selectBalancer()
 	}
-	// j/k, enter, /, o, t, T and a pick proxies on this screen too.
+	// j/k, enter, /, o, t, T and n pick proxies on this screen too.
 	return m.handleNodeKeys(k)
+}
+
+// coreStopped reports whether the core is down or has not reported yet.
+func (m *Model) coreStopped() bool {
+	return m.status.State == "" || m.status.State == "stopped"
 }
 
 func (m *Model) handleNodeKeys(k string) tea.Cmd {
@@ -179,7 +187,7 @@ func (m *Model) handleNodeKeys(k string) tea.Cmd {
 			sort.SliceStable(m.nodes, func(i, j int) bool { return m.nodes[i].Tag < m.nodes[j].Tag })
 		}
 		m.refreshNodeRows()
-	case "a":
+	case "n":
 		m.openAddSourceForm()
 	case "t":
 		ref, ok := m.selectedNodeRow()
@@ -318,9 +326,9 @@ func (m *Model) handleSubKeys(k string) tea.Cmd {
 		m.cursorSubs = clamp(m.cursorSubs+1, 0, len(m.subs)-1)
 	case "k", "up":
 		m.cursorSubs = clamp(m.cursorSubs-1, 0, len(m.subs)-1)
-	case "a":
+	case "n":
 		m.openAddSourceForm()
-	case "u":
+	case "r":
 		if len(m.subs) > 0 {
 			return m.cmdUpdateSub(m.subs[m.cursorSubs].ID)
 		}
@@ -368,7 +376,7 @@ func (m *Model) handleCoreKeys(k string) tea.Cmd {
 		}
 	case "i":
 		return m.cmdInstall(c.Name)
-	case "u":
+	case "r":
 		return m.cmdUpdate(c.Name)
 	case "d":
 		m.confirm = &confirmState{

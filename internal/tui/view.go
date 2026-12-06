@@ -108,6 +108,18 @@ func (m *Model) screenHints() []keyHint {
 		return append(out, globalHints...)
 	}
 	out := append([]keyHint{}, tabHints[m.tab]...)
+	if m.tab == tabStatus {
+		// The space hint follows the core state: the key connects when the
+		// core is stopped and disconnects when it runs.
+		for i := range out {
+			if out[i].Key == "space" {
+				out[i].Label = "Connect"
+				if !m.coreStopped() {
+					out[i].Label = "Disconnect"
+				}
+			}
+		}
+	}
 	return append(out, globalHints...)
 }
 
@@ -673,6 +685,7 @@ func (m *Model) helpView() string {
 	tail = append(tail, "")
 	tail = append(tail, wrapText("Confirmations: y yes, n no.", inner)...)
 	tail = append(tail, wrapText("Text fields: type, enter moves to the next field, ctrl+s saves, esc cancels.", inner)...)
+	tail = append(tail, wrapText("Choice fields: enter opens the list, type to filter, enter picks, esc closes; a list of ids keeps the chosen set on esc.", inner)...)
 	var lines []string
 	for i, t := range tabTitles {
 		sec := []string{styleFocused.Render(t)}

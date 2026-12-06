@@ -29,6 +29,6 @@ FORKLIENT 0.1.0                                        profile default          
 │                                                                                                                      │
 └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
                                                                                                                         
-[←/→] Pane    [↑/↓] Select    [a] Add rule    [enter] Edit    [d] Delete    [J/K] Move rule    [f] Cycle final          
-[s] Save profile    [/] Search    [u] Update rule-sets    [D] Geo pane    [r] Reload    [1-7] Tab    [[ ]] Prev/next tab
+[←/→] Pane    [↑/↓] Select    [n] Add rule    [enter] Edit    [d] Delete    [J/K] Move rule    [f] Cycle final          
+[s] Save profile    [/] Search    [r] Update rule-sets    [D] Geo pane    [R] Reload    [1-7] Tab    [[ ]] Prev/next tab
 [?] Help    [,] Settings    [q] Quit                                                                                    

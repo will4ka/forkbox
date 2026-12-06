@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"fmt"
 	"strings"
 
 	"github.com/charmbracelet/bubbles/cursor"
@@ -14,7 +15,8 @@ import (
 // Field kinds.
 const (
 	fText   = "text"   // multi-line text, edited with the text area
-	fSelect = "select" // one of Options; enter, right or space cycles forward, left back
+	fSelect = "select" // one of Options; enter opens the list picker, left/right cycles
+	fMulti  = "multi"  // a chosen subset of Choices, edited in the same list picker
 	fToggle = "toggle" // yes/no
 	fAction = "action" // a button: enter runs OnEnter
 	fInfo   = "info"   // a section title or a note; read-only, not focusable
@@ -24,10 +26,22 @@ const (
 type field struct {
 	Kind    string
 	Label   string
-	Value   string // the text, or the selected option, or yes/no
+	Value   string // the text, or the selected option, or the chosen ids, or yes/no
 	Options []string
+	// Choices are the rows of a fMulti picker: the value of each row plus the
+	// dim annotations shown after it. When empty the Options become the rows.
+	Choices []pickerItem
+	// Split joins the chosen ids of a fMulti field; newline when empty.
+	Split   string
 	Note    string                 // dim text after the field
 	OnEnter func(m *Model) tea.Cmd // fAction only
+}
+
+// pickerItem is one row of the list picker.
+type pickerItem struct {
+	id   string // the value the row writes
+	text string // dim text after the id: kind, title, size
+	note string // dim suffix: installed, downloaded on apply
 }
 
 // form is a modal editor. The model owns the open one (m.form); the fields
@@ -56,6 +70,23 @@ type form struct {
 	searchQ     string
 	shown       []int
 	savedCursor int
+	// picker is the open option list of the focused select or multi field.
+	picker *picker
+}
+
+// picker is the modal list of a fSelect or fMulti field. Items are the field
+// rows; shown narrows them by the typed filter; for a multi field checked and
+// order hold the chosen ids and the order they were chosen in.
+type picker struct {
+	field   int
+	multi   bool
+	title   string
+	items   []pickerItem
+	checked map[string]bool
+	order   []string
+	shown   []int
+	cursor  int
+	query   string
 }
 
 func newForm(title string, fields []field) *form {
@@ -210,6 +241,266 @@ func (f *form) cycle(delta int) {
 	}
 }
 
+// splitSep is the separator of a fMulti value: newline unless the field asks
+// for another one.
+func (fl *field) splitSep() string {
+	if fl.Split == "" {
+		return "\n"
+	}
+	return fl.Split
+}
+
+// listValues is the chosen id list of a fMulti field.
+func (fl *field) listValues() []string {
+	if fl.splitSep() == "\n" {
+		return splitValues(fl.Value)
+	}
+	return splitList(fl.Value)
+}
+
+// choices is the picker row list of a field: the explicit Choices, else every
+// option as a bare row.
+func (fl *field) choices() []pickerItem {
+	if len(fl.Choices) > 0 {
+		return fl.Choices
+	}
+	out := make([]pickerItem, 0, len(fl.Options))
+	for _, o := range fl.Options {
+		out = append(out, pickerItem{id: o})
+	}
+	return out
+}
+
+// openPicker opens the option list of the focused select or multi field. For a
+// multi field every chosen id is checked, including one the rows do not offer:
+// such an id becomes an extra row so an edit never drops it.
+func (f *form) openPicker() {
+	if f.cursor < 0 {
+		return
+	}
+	fl := &f.fields[f.cursor]
+	if fl.Kind != fSelect && fl.Kind != fMulti {
+		return
+	}
+	p := &picker{field: f.cursor, multi: fl.Kind == fMulti, title: fl.Label}
+	p.items = fl.choices()
+	if p.multi {
+		p.checked = map[string]bool{}
+		known := map[string]bool{}
+		for _, it := range p.items {
+			known[it.id] = true
+		}
+		var extras []pickerItem
+		for _, id := range fl.listValues() {
+			if p.checked[id] {
+				continue
+			}
+			p.checked[id] = true
+			p.order = append(p.order, id)
+			if !known[id] {
+				extras = append(extras, pickerItem{id: id, note: "not in the list"})
+			}
+		}
+		p.items = append(extras, p.items...)
+	}
+	p.applyFilter("")
+	if !p.multi {
+		p.cursor = 0
+		for j, i := range p.shown {
+			if p.items[i].id == fl.Value {
+				p.cursor = j
+				break
+			}
+		}
+	}
+	f.picker = p
+}
+
+// applyFilter narrows the shown rows to the ones whose id or annotation
+// contains q, case-insensitively, and clamps the cursor into the new list.
+func (p *picker) applyFilter(q string) {
+	p.query = q
+	q = lower(strings.TrimSpace(q))
+	p.shown = p.shown[:0]
+	for i := range p.items {
+		it := &p.items[i]
+		if q != "" && !contains(lower(it.id+" "+it.text+" "+it.note), q) {
+			continue
+		}
+		p.shown = append(p.shown, i)
+	}
+	if p.cursor >= len(p.shown) {
+		p.cursor = len(p.shown) - 1
+	}
+	if p.cursor < 0 {
+		p.cursor = 0
+	}
+}
+
+// movePicker steps the picker cursor over the shown rows, clamped.
+func (p *picker) move(delta int) {
+	if len(p.shown) == 0 {
+		return
+	}
+	p.cursor = clamp(p.cursor+delta, 0, len(p.shown)-1)
+}
+
+// toggleRow checks or unchecks the row under the cursor of a multi picker.
+// A newly checked id goes to the end of the order, so the saved list keeps the
+// order the user chose.
+func (p *picker) toggleRow() {
+	if len(p.shown) == 0 {
+		return
+	}
+	it := p.items[p.shown[p.cursor]]
+	if p.checked[it.id] {
+		p.checked[it.id] = false
+		for i, id := range p.order {
+			if id == it.id {
+				p.order = append(p.order[:i], p.order[i+1:]...)
+				break
+			}
+		}
+		return
+	}
+	p.checked[it.id] = true
+	p.order = append(p.order, it.id)
+}
+
+// closePicker writes the chosen value back into the field and closes the list.
+// A single choice is only written when the user picked a row.
+func (f *form) closePicker(write bool) {
+	p := f.picker
+	if p == nil {
+		return
+	}
+	if p.multi && write {
+		f.fields[p.field].Value = strings.Join(p.order, f.fields[p.field].splitSep())
+	}
+	f.picker = nil
+}
+
+// pickerUpdate handles every key while the option list is open.
+func (f *form) pickerUpdate(msg tea.KeyMsg) tea.Cmd {
+	p := f.picker
+	switch k := msg.String(); k {
+	case "esc":
+		f.closePicker(true) // a multi set is kept on esc
+		return nil
+	case "up", "shift+tab":
+		p.move(-1)
+		return nil
+	case "down", "tab":
+		p.move(1)
+		return nil
+	case "enter", " ":
+		if p.multi {
+			p.toggleRow()
+			return nil
+		}
+		if len(p.shown) > 0 {
+			f.fields[p.field].Value = p.items[p.shown[p.cursor]].id
+		}
+		f.picker = nil
+		return nil
+	case "backspace":
+		if p.query != "" {
+			r := []rune(p.query)
+			p.applyFilter(string(r[:len(r)-1]))
+		}
+		return nil
+	}
+	if msg.Type == tea.KeyRunes && len(msg.Runes) > 0 {
+		p.applyFilter(p.query + string(msg.Runes))
+	}
+	return nil
+}
+
+// pickerRows is the height of the option list, in rows.
+const pickerRows = 14
+
+// pickerView renders the option list as its own dialog of the form width: a
+// filter line, the rows around the cursor, then the key hints.
+func (f *form) pickerView(width int) string {
+	p := f.picker
+	if p == nil {
+		return ""
+	}
+	w := min(width, formWidth)
+	bodyW := w - 6
+	var lines []string
+	lines = append(lines, styleDim.Render(f.title))
+	if p.query != "" {
+		lines = append(lines, styleFocused.Render("Filter: "+p.query))
+	} else {
+		lines = append(lines, styleDim.Render("Type to filter the list."))
+	}
+	lines = append(lines, "")
+
+	start, end := 0, len(p.shown)
+	if end-start > pickerRows {
+		start = clamp(p.cursor-pickerRows/2, 0, len(p.shown)-pickerRows)
+		end = start + pickerRows
+	}
+	if start > 0 {
+		lines = append(lines, styleDim.Render("  ▲ more above"))
+	}
+	if len(p.shown) == 0 {
+		lines = append(lines, styleDim.Render("  No row matches the filter."))
+	}
+	for j := start; j < end; j++ {
+		it := p.items[p.shown[j]]
+		prefix := "  "
+		if j == p.cursor {
+			prefix = "■ "
+		}
+		if p.multi {
+			if p.checked[it.id] {
+				prefix += "■ "
+			} else {
+				prefix += "□ "
+			}
+		}
+		tail := ""
+		if it.note != "" {
+			tail = "  " + it.note
+		}
+		if !p.multi && it.id == f.fields[p.field].Value {
+			tail = "  current" + tail
+		}
+		// The annotations give way to the id and the note, never the other
+		// way round: the id and the note are what the user decides on.
+		room := bodyW - ansi.StringWidth(prefix) - ansi.StringWidth(it.id) - ansi.StringWidth(tail) - 2
+		text := it.text
+		if room < 4 {
+			text = ""
+		} else if ansi.StringWidth(text) > room {
+			text = ansi.Truncate(text, room, "…")
+		}
+		line := prefix + it.id
+		if text != "" {
+			line += "  " + styleDim.Render(text)
+		}
+		if tail != "" {
+			line += styleDim.Render(tail)
+		}
+		if j == p.cursor {
+			line = prefix + styleFocused.Render(strings.TrimPrefix(line, prefix))
+		}
+		lines = append(lines, fitWidth(line, bodyW))
+	}
+	if end < len(p.shown) {
+		lines = append(lines, styleDim.Render("  ▼ more below"))
+	}
+	lines = append(lines, "")
+	if p.multi {
+		lines = append(lines, styleDim.Render("↑/↓ move · space or enter toggles · type to filter · esc keeps the set"))
+	} else {
+		lines = append(lines, styleDim.Render("↑/↓ move · type to filter · enter chooses · esc cancels"))
+	}
+	return dialog(p.title, w, strings.Join(lines, "\n"))
+}
+
 // value returns the value of the field with the given label.
 func (f *form) value(label string) string {
 	for _, fl := range f.fields {
@@ -236,6 +527,10 @@ func (f *form) set(label, value string) {
 func (m *Model) formUpdate(msg tea.KeyMsg) tea.Cmd {
 	f := m.form
 	k := msg.String()
+	// The option list takes every key while it is open.
+	if f.picker != nil {
+		return f.pickerUpdate(msg)
+	}
 	// The field filter takes every key while it is open.
 	if f.searching {
 		switch k {
@@ -291,7 +586,10 @@ func (m *Model) formUpdate(msg tea.KeyMsg) tea.Cmd {
 		if k == "enter" && f.cursor >= 0 {
 			fl := &f.fields[f.cursor]
 			switch fl.Kind {
-			case fSelect, fToggle:
+			case fSelect, fMulti:
+				f.openPicker()
+				return nil
+			case fToggle:
 				f.cycle(1)
 				return nil
 			case fAction:
@@ -308,6 +606,10 @@ func (m *Model) formUpdate(msg tea.KeyMsg) tea.Cmd {
 		}
 		return nil
 	case "right", " ":
+		if f.cursor >= 0 && f.fields[f.cursor].Kind == fMulti {
+			f.openPicker()
+			return nil
+		}
 		if f.cursor >= 0 && (f.fields[f.cursor].Kind == fSelect || f.fields[f.cursor].Kind == fToggle) {
 			f.cycle(1)
 			return nil
@@ -370,6 +672,11 @@ func (m *Model) formView(width int) string {
 	f := m.form
 	if f == nil {
 		return ""
+	}
+	// The option list replaces the form for as long as it is open, so the two
+	// dialogs never fight for the same cells.
+	if f.picker != nil {
+		return f.pickerView(width)
 	}
 	w := min(width, formWidth)
 	order := f.shownFields()
@@ -452,19 +759,28 @@ func (m *Model) formView(width int) string {
 }
 
 var (
-	formHints = []keyHint{{"tab", "Next field"}, {"enter", "New line"}, {"ctrl+s", "Save"}, {"esc", "Cancel"}}
-	// choiceHints are for forms of selects, toggles and buttons only.
-	choiceHints = []keyHint{{"up/down", "Field"}, {"enter", "Change"}, {"tab", "Next field"}, {"ctrl+s", "Save"}, {"esc", "Cancel"}}
+	formHints   = []keyHint{{"tab", "Next field"}, {"enter", "New line"}, {"ctrl+s", "Save"}, {"esc", "Cancel"}}
+	choiceHints = []keyHint{{"up/down", "Field"}, {"enter", "Pick"}, {"←/→", "Cycle"}, {"tab", "Next field"}, {"ctrl+s", "Save"}, {"esc", "Cancel"}}
+	multiHints  = []keyHint{{"up/down", "Field"}, {"enter/space", "Choose list"}, {"tab", "Next field"}, {"ctrl+s", "Save"}, {"esc", "Cancel"}}
 )
 
-// hints picks the key list matching the kinds of fields the form has.
+// hints picks the key list matching the kinds of fields the form has: a text
+// form shows the editor keys, a form of choices the picker keys.
 func (f *form) hints() []keyHint {
 	hints := choiceHints
+	hasText, hasMulti := false, false
 	for i := range f.fields {
-		if f.fields[i].Kind == fText {
-			hints = formHints
-			break
+		switch f.fields[i].Kind {
+		case fText:
+			hasText = true
+		case fMulti:
+			hasMulti = true
 		}
+	}
+	if hasText {
+		hints = formHints
+	} else if hasMulti {
+		hints = multiHints
 	}
 	if !f.searchable {
 		return hints
@@ -500,6 +816,13 @@ func (f *form) row(i, width, labelW int) string {
 		return fitWidth(line, width)
 	}
 	val := "< " + fl.Value + " >"
+	if fl.Kind == fMulti {
+		ids := fl.listValues()
+		val = "none"
+		if len(ids) > 0 {
+			val = fmt.Sprintf("%d selected: %s", len(ids), strings.Join(ids, ", "))
+		}
+	}
 	marker, label, valStyle := "  ", fl.Label, styleBold
 	if i == f.cursor {
 		mker, lbl := "■ ", styleFocused.Render(fl.Label)

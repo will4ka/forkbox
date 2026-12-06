@@ -30,5 +30,5 @@ FORKLIENT 0.1.0                                        profile default          
 │                                                                                                                      │
 └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
                                                                                                                         
-[↑/↓] Select    [a] Add source    [u] Update    [x] Remove    [1-7] Tab    [[ ]] Prev/next tab    [?] Help              
+[↑/↓] Select    [n] Add source    [r] Update    [x] Remove    [1-7] Tab    [[ ]] Prev/next tab    [?] Help              
 [,] Settings    [q] Quit                                                                                                

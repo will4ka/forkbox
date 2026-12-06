@@ -19,7 +19,7 @@ func routingDoc() api.ProfileDoc {
 // loadRouting runs the Routing tab load and folds the response in.
 func loadRouting(t *testing.T, m *Model) {
 	t.Helper()
-	msg := runCmd(flowUpdate(m, flowKey("r")))
+	msg := runCmd(flowUpdate(m, flowKey("R")))
 	flowUpdate(m, msg)
 	if !m.routing.loaded {
 		t.Fatalf("routing tab not loaded, calls: %v", m.api.(*Fake).Calls)
@@ -43,7 +43,7 @@ func TestRoutingAddRuleSavesYAML(t *testing.T) {
 	m.tab = tabRouting
 	loadRouting(t, m)
 
-	flowUpdate(m, flowKey("a")) // open the add form
+	flowUpdate(m, flowKey("n")) // open the add form
 	if m.form == nil {
 		t.Fatal("rule form not open")
 	}
@@ -51,7 +51,7 @@ func TestRoutingAddRuleSavesYAML(t *testing.T) {
 	for i := 0; i < 8; i++ {          // walk down to the Target select
 		m.formKey("tab")
 	}
-	m.formKey("enter") // proxy -> direct
+	m.formKey("right") // proxy -> direct
 	msg := runCmd(m.formKey("ctrl+s"))
 	flowUpdate(m, msg) // the form closes and the rule lands in the profile
 	if m.form != nil {

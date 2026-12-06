@@ -34,6 +34,8 @@ func flowKey(k string) tea.KeyMsg {
 		return tea.KeyMsg{Type: tea.KeyDown}
 	case "ctrl+s":
 		return tea.KeyMsg{Type: tea.KeyCtrlS}
+	case "space":
+		return tea.KeyMsg{Type: tea.KeySpace}
 	}
 	return tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(k)}
 }
@@ -74,7 +76,7 @@ func TestAddSourcePasteWGConf(t *testing.T) {
 	f.Set.Doc = settingsDoc()
 	m := flowModel(f)
 	m.tab = tabStatus
-	flowUpdate(m, flowKey("a"))
+	flowUpdate(m, flowKey("n"))
 	conf := "[Interface]\nPrivateKey = " + wgTestPriv + "\nAddress = 10.0.0.2/32\n\n# NL-Amsterdam\n[Peer]\nPublicKey = " + wgTestPub +
 		"\nEndpoint = 198.51.100.7:51820\nAllowedIPs = 0.0.0.0/0"
 	// Several links may be pasted together: a bare link goes in first, the
@@ -201,7 +203,7 @@ func TestHelpToggle(t *testing.T) {
 	if !m.help {
 		t.Fatal("? did not open help")
 	}
-	flowUpdate(m, flowKey("a"))
+	flowUpdate(m, flowKey("n"))
 	if m.confirm != nil {
 		t.Fatalf("key a acted while help was open: %+v", m.confirm)
 	}
@@ -370,6 +372,40 @@ func TestSettingsValidationAndConflict(t *testing.T) {
 	}
 }
 
+func TestStatusSpaceTogglesConnection(t *testing.T) {
+	f := &Fake{}
+	m := flowModel(f)
+	m.tab = tabStatus
+	m.status.State = "stopped"
+	runCmd(flowUpdate(m, flowKey("space")))
+	if !f.Called("Up") {
+		t.Fatalf("space did not connect a stopped core, calls: %v", f.Calls)
+	}
+	if m.confirm != nil {
+		t.Fatal("connecting asked for a confirmation")
+	}
+
+	m.status.State = "running"
+	flowUpdate(m, flowKey("space"))
+	if m.confirm == nil || m.confirm.kind != "disconnect" {
+		t.Fatalf("space on a running core = %+v, want the disconnect confirmation", m.confirm)
+	}
+	msg := runCmd(flowUpdate(m, flowKey("y")))
+	flowUpdate(m, msg)
+	if !f.Called("Down") {
+		t.Fatalf("the confirmed disconnect did not run, calls: %v", f.Calls)
+	}
+
+	// The released s and u keys do nothing on Status.
+	m.confirm = nil
+	m.status.State = "stopped"
+	flowUpdate(m, flowKey("s"))
+	flowUpdate(m, flowKey("u"))
+	if m.confirm != nil {
+		t.Fatalf("s or u still acts on Status: %+v", m.confirm)
+	}
+}
+
 func TestSubscriptionFlows(t *testing.T) {
 	f := &Fake{}
 	f.Set.Subs = []api.SubscriptionInfo{{ID: "sub-1", URL: "https://old.example"}}
@@ -377,7 +413,7 @@ func TestSubscriptionFlows(t *testing.T) {
 	m.subs = f.Set.Subs
 	m.tab = tabSubscriptions
 
-	flowUpdate(m, flowKey("a"))
+	flowUpdate(m, flowKey("n"))
 	if m.form == nil {
 		t.Fatal("add subscription form not open")
 	}
@@ -388,7 +424,7 @@ func TestSubscriptionFlows(t *testing.T) {
 		t.Fatalf("AddSubscription not called with the URL and an empty id, calls: %v", f.Calls)
 	}
 
-	runCmd(flowUpdate(m, flowKey("u")))
+	runCmd(flowUpdate(m, flowKey("r")))
 	if !f.Called("UpdateSubscription:sub-1") {
 		t.Fatalf("UpdateSubscription not called, calls: %v", f.Calls)
 	}
@@ -410,7 +446,7 @@ func TestManualNodeAndCoreSwitch(t *testing.T) {
 	m := flowModel(f)
 	m.tab = tabStatus
 
-	flowUpdate(m, flowKey("a"))
+	flowUpdate(m, flowKey("n"))
 	if m.form == nil {
 		t.Fatal("add source form not open")
 	}

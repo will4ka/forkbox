@@ -82,7 +82,7 @@ func (m *Model) routingRulesPane(w, h int) []string {
 		"",
 	}
 	tail := []string{"", styleDim.Render(
-		"a adds, enter edits, d deletes, J/K move the rule; the list is evaluated top to bottom."),
+		"n adds, enter edits, d deletes, J/K move the rule; the list is evaluated top to bottom."),
 	}
 	rows := make([][]string, 0, len(r.rules()))
 	for i, rule := range r.rules() {
@@ -126,7 +126,7 @@ func (m *Model) routingRulePane(w, h int) []string {
 		fieldLine("Matchers", ruleSummary(rule)),
 		fieldLine("Target", string(rule.Target)),
 		"",
-		styleDim.Render("Press enter to edit this rule, a to add one, s to save the profile."),
+		styleDim.Render("Press enter to edit this rule, n to add one, s to save the profile."),
 	}
 	return fitLines(lines, w, h)
 }
@@ -163,7 +163,7 @@ func (m *Model) routingGeoPane(w, h int) []string {
 		summary = fmt.Sprintf("Catalog: %d of %d match %q, enter downloads", len(catRows), total, r.geoSearch)
 	}
 	catalogHead := []string{"", styleDim.Render(summary), ""}
-	footer := []string{"", styleDim.Render("d removes an installed rule-set, u updates every one of them.")}
+	footer := []string{"", styleDim.Render("d removes an installed rule-set, r updates every one of them.")}
 
 	// The installed list gets at most half of the room left; the catalog
 	// takes whatever is left over, minus its own headings and the footer.

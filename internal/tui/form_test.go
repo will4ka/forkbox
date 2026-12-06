@@ -42,9 +42,9 @@ func TestFormNavigationAndValues(t *testing.T) {
 	if f.cursor != 2 {
 		t.Fatalf("after enter cursor = %d, want 2", f.cursor)
 	}
-	m.formKey("enter")
+	m.formKey("right")
 	if got := f.value("Mode"); got != "proxy" {
-		t.Fatalf("Mode after enter = %q, want proxy", got)
+		t.Fatalf("Mode after right = %q, want proxy", got)
 	}
 	m.formKey("left")
 	if got := f.value("Mode"); got != "tun" {
@@ -125,7 +125,7 @@ func TestSettingsSearchFiltersFields(t *testing.T) {
 			f.focus(i)
 		}
 	}
-	m.formKey("enter") // tun -> proxy
+	m.formKey("right") // tun -> proxy
 	if got := f.value("Mode"); got != "proxy" {
 		t.Fatalf("Mode = %q, want proxy", got)
 	}

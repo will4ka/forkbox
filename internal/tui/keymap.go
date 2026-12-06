@@ -23,20 +23,19 @@ var tabHints = map[int][]keyHint{
 	tabStatus: {
 		{"↑/↓", "Select"}, {"enter", "Use proxy"}, {"b", "Balancer"},
 		{"t", "Test node"}, {"T", "Test all"}, {"/", "Filter"}, {"o", "Sort"},
-		{"a", "Add source"},
-		{"A", "Apply & restart"}, {"u", "Connect"}, {"s", "Disconnect"},
-		{"r", "Restart core"}, {"e", "Settings"}, {"g", "Groups"},
+		{"n", "Add source"}, {"space", "Connect"},
+		{"A", "Apply & restart"}, {"r", "Restart core"}, {"e", "Settings"}, {"g", "Groups"},
 	},
 	tabGroups:        {{"↑/↓", "Select"}, {"enter", "Open group"}},
 	tabProfiles:      {{"↑/↓", "Select"}, {"enter", "Activate"}, {"n", "New"}, {"e", "Edit"}, {"c", "Clone"}, {"x", "Delete"}},
-	tabSubscriptions: {{"↑/↓", "Select"}, {"a", "Add source"}, {"u", "Update"}, {"x", "Remove"}},
-	tabCores:         {{"↑/↓", "Select"}, {"enter", "Use for profile"}, {"i", "Install"}, {"u", "Update"}, {"x", "Remove version"}, {"d", "Default for new profiles"}},
+	tabSubscriptions: {{"↑/↓", "Select"}, {"n", "Add source"}, {"r", "Update"}, {"x", "Remove"}},
+	tabCores:         {{"↑/↓", "Select"}, {"enter", "Use for profile"}, {"i", "Install"}, {"r", "Update"}, {"x", "Remove version"}, {"d", "Default for new profiles"}},
 	tabLogs:          {{"↑/↓", "Scroll"}, {"l", "Source"}, {"/", "Search"}, {"f", "Follow"}, {"g", "Top"}, {"G", "Bottom"}},
 	tabConnections:   {{"↑/↓", "Select"}, {"x", "Close"}},
 	tabRouting: {
-		{"←/→", "Pane"}, {"↑/↓", "Select"}, {"a", "Add rule"}, {"enter", "Edit"},
+		{"←/→", "Pane"}, {"↑/↓", "Select"}, {"n", "Add rule"}, {"enter", "Edit"},
 		{"d", "Delete"}, {"J/K", "Move rule"}, {"f", "Cycle final"}, {"s", "Save profile"},
-		{"/", "Search"}, {"u", "Update rule-sets"}, {"D", "Geo pane"}, {"r", "Reload"},
+		{"/", "Search"}, {"r", "Update rule-sets"}, {"D", "Geo pane"}, {"R", "Reload"},
 	},
 }
 

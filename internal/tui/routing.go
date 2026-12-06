@@ -416,7 +416,7 @@ func (m *Model) handleRoutingKeys(k string) tea.Cmd {
 	case "1", "2", "3":
 		return m.setRoutingPane(int(k[0] - '1'))
 	}
-	if !m.routing.loaded && k != "r" {
+	if !m.routing.loaded && k != "R" {
 		m.flash("Loading the active profile…")
 		return nil
 	}
@@ -452,7 +452,7 @@ func (m *Model) handleRoutingRulesKeys(k string) tea.Cmd {
 		r.cursor = 0
 	case "G":
 		r.cursor = clamp(len(r.rules())-1, 0, len(r.rules())-1)
-	case "a":
+	case "n":
 		m.openRoutingRuleForm(-1)
 	case "enter":
 		m.openRoutingRuleForm(r.cursor)
@@ -477,11 +477,13 @@ func (m *Model) handleRoutingRulesKeys(k string) tea.Cmd {
 	case "s":
 		return m.cmdRoutingSave()
 	case "u":
+		return nil
+	case "r":
 		return m.cmdUpdateRuleSets()
 	case "D":
 		m.routing.pane = routingPaneGeo
 		m.flash("Geo pane: enter downloads the highlighted catalog entry.")
-	case "r":
+	case "R":
 		return m.cmdRoutingLoad()
 	}
 	return nil
@@ -489,7 +491,7 @@ func (m *Model) handleRoutingRulesKeys(k string) tea.Cmd {
 
 func (m *Model) handleRoutingRulePaneKeys(k string) tea.Cmd {
 	switch k {
-	case "a":
+	case "n":
 		m.openRoutingRuleForm(-1)
 	case "enter", "e":
 		m.openRoutingRuleForm(m.routing.cursor)
@@ -517,7 +519,7 @@ func (m *Model) handleRoutingGeoKeys(k string) tea.Cmd {
 			return nil
 		}
 		if row.installed {
-			m.flash(row.id + " is already installed; u updates it.")
+			m.flash(row.id + " is already installed; r updates it.")
 			return nil
 		}
 		return m.cmdGeoDownload(row.id)
@@ -586,8 +588,8 @@ func (m *Model) openRoutingRuleForm(idx int) {
 		{Kind: fText, Label: "Domain keywords", Note: "plain substring of the domain", Value: joinValues(rule.DomainKeyword)},
 		{Kind: fText, Label: "Domain regex", Note: "regular expression on the domain", Value: joinValues(rule.DomainRegex)},
 		{Kind: fText, Label: "IP CIDR", Note: "10.0.0.0/8, one per line", Value: joinValues(rule.IPCIDR)},
-		{Kind: fText, Label: "Rule sets", Note: "ids such as geosite-ru or geoip-cn", Value: joinValues(rule.RuleSet)},
-		{Kind: fText, Label: "Protocols", Note: "comma list: dns, bittorrent", Value: strings.Join(rule.Protocol, ", ")},
+		{Kind: fMulti, Label: "Rule sets", Note: "enter opens the catalog", Value: joinValues(rule.RuleSet), Choices: m.ruleSetChoices()},
+		{Kind: fMulti, Label: "Protocols", Note: "sniffed protocols", Value: strings.Join(rule.Protocol, ", "), Split: ", ", Options: sniffProtocols},
 		{Kind: fToggle, Label: "Private IP", Note: "match private and loopback addresses", Value: yesNo(rule.IPIsPrivate)},
 		{Kind: fInfo, Label: "Action"},
 		{Kind: fSelect, Label: "Target", Note: "proxy group, direct or block", Value: target, Options: targets},
@@ -623,6 +625,36 @@ func (m *Model) openRoutingRuleForm(idx int) {
 		return nil
 	}
 	m.form = f
+}
+
+// sniffProtocols are the sniffed protocol names a rule may match; the list
+// follows the sniffers sing-box offers.
+var sniffProtocols = []string{"dns", "http", "tls", "quic", "grpc", "stuns", "dtls", "ssh", "rar", "bittorrent"}
+
+// ruleSetChoices are the rows of the Rule sets picker: the installed
+// rule-sets first, then every catalog entry that is not installed yet, in the
+// order the Geo pane lists them. An entry that is not installed is downloaded
+// when the profile is applied, so the whole catalog is offered.
+func (m *Model) ruleSetChoices() []pickerItem {
+	rows := m.routing.geoRows()
+	out := make([]pickerItem, 0, len(rows))
+	for _, row := range rows {
+		parts := make([]string, 0, 3)
+		for _, s := range []string{row.kind, row.title} {
+			if s = strings.TrimSpace(s); s != "" {
+				parts = append(parts, s)
+			}
+		}
+		if row.size > 0 {
+			parts = append(parts, formatBytes(row.size))
+		}
+		it := pickerItem{id: row.id, text: strings.Join(parts, " · "), note: "downloaded on apply"}
+		if row.installed {
+			it.note = "installed"
+		}
+		out = append(out, it)
+	}
+	return out
 }
 
 // ruleHasMatcher reports whether a rule would match anything.
