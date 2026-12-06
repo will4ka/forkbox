@@ -10,6 +10,7 @@ import (
 	"os/user"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"syscall"
 	"time"
 
@@ -102,6 +103,11 @@ func (s *Server) Listen() error {
 			_ = ln.Close()
 			return fmt.Errorf("api: group %q gid: %w", s.opts.Group, err)
 		}
+		// The socket group is authorized like an allowed gid: SO_PEERCRED only
+		// reports the primary gid, so a member whose primary group differs
+		// (the common case) must pass the second check too. File permissions
+		// on the socket stay the first barrier.
+		s.gids[uint32(gid)] = true
 		if err := os.Chown(path, -1, gid); err != nil {
 			_ = ln.Close()
 			return fmt.Errorf("api: chown socket: %w", err)
@@ -163,12 +169,49 @@ func (s *Server) cleanup() error {
 }
 
 // allow reports whether a peer credential is authorized: root, the server's
-// effective uid/gid, or an explicitly allowed uid/gid.
+// effective uid/gid, an explicitly allowed uid/gid, or any of the peer's
+// supplementary groups (SO_PEERCRED reports only the primary gid).
 func (s *Server) allow(cred *unix.Ucred) bool {
 	if cred.Uid == 0 || cred.Uid == uint32(os.Geteuid()) || s.uids[cred.Uid] {
 		return true
 	}
-	return cred.Gid == uint32(os.Getegid()) || s.gids[cred.Gid]
+	if cred.Gid == uint32(os.Getegid()) || s.gids[cred.Gid] {
+		return true
+	}
+	for _, gid := range peerGroups(int(cred.Pid)) {
+		if s.gids[gid] {
+			return true
+		}
+	}
+	return false
+}
+
+// peerGroups returns the supplementary groups of a process from
+// /proc/<pid>/status. The pid comes from SO_PEERCRED, so it is the peer's
+// own pid and the process is alive while the connection is.
+func peerGroups(pid int) []uint32 {
+	if pid <= 0 {
+		return nil
+	}
+	data, err := os.ReadFile(fmt.Sprintf("/proc/%d/status", pid))
+	if err != nil {
+		return nil
+	}
+	for _, line := range strings.Split(string(data), "\n") {
+		if !strings.HasPrefix(line, "Groups:") {
+			continue
+		}
+		var out []uint32
+		for _, f := range strings.Fields(strings.TrimPrefix(line, "Groups:")) {
+			gid, err := strconv.ParseUint(f, 10, 32)
+			if err != nil {
+				continue
+			}
+			out = append(out, uint32(gid))
+		}
+		return out
+	}
+	return nil
 }
 
 // authListener validates the peer credentials of every accepted connection.

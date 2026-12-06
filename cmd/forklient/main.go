@@ -4,9 +4,12 @@ package main
 
 import (
 	"context"
+	"errors"
 	"flag"
 	"fmt"
+	"net/http"
 	"os"
+	"syscall"
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -32,7 +35,16 @@ func main() {
 	_, err := api.Get[api.Status](ctx, client, api.PathStatus)
 	cancel()
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "forklient: forklientd does not answer on socket %s; start it with: systemctl start forklient\n", *socket)
+		var apiErr *api.APIError
+		switch {
+		case errors.As(err, &apiErr) && apiErr.Status == http.StatusForbidden:
+			// The socket is reachable but this user is not in its group.
+			fmt.Fprintf(os.Stderr, "forklient: permission denied on socket %s; add yourself to the group that owns it (usermod -aG forklient %s) and log in again\n", *socket, os.Getenv("USER"))
+		case errors.Is(err, syscall.ECONNREFUSED), errors.Is(err, syscall.ENOENT):
+			fmt.Fprintf(os.Stderr, "forklient: forklientd does not answer on socket %s; start it with: systemctl start forklient\n", *socket)
+		default:
+			fmt.Fprintf(os.Stderr, "forklient: cannot reach forklientd on socket %s: %v\n", *socket, err)
+		}
 		os.Exit(1)
 	}
 

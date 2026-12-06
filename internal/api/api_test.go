@@ -441,6 +441,23 @@ func TestAllowPeerCredentials(t *testing.T) {
 			t.Fatalf("case %d: allow = %v, want %v", i, got, tc.want)
 		}
 	}
+	// A member of an allowed group whose primary gid differs: SO_PEERCRED
+	// reports the primary gid only, the membership lives in /proc/<pid>/status.
+	// The test process itself is the peer, so it is in its own groups.
+	own := peerGroups(os.Getpid())
+	if len(own) == 0 {
+		t.Skip("no supplementary groups in this environment")
+	}
+	sup := own[0]
+	s2 := NewServer(ServerOptions{AllowedGIDs: []int{int(sup)}}, http.NotFoundHandler())
+	if !s2.allow(&unix.Ucred{Pid: int32(os.Getpid()), Uid: 555, Gid: 777}) {
+		t.Fatalf("peer in supplementary group %d was refused", sup)
+	}
+	// The same peer without the allowed group is refused.
+	s3 := NewServer(ServerOptions{AllowedGIDs: []int{1}}, http.NotFoundHandler())
+	if s3.allow(&unix.Ucred{Pid: int32(os.Getpid()), Uid: 555, Gid: 777}) {
+		t.Fatal("peer outside the allowed group was accepted")
+	}
 }
 
 func TestConcurrentClients(t *testing.T) {
