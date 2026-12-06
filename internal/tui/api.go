@@ -3,6 +3,7 @@ package tui
 import (
 	"context"
 	"fmt"
+	"net/http"
 	"net/url"
 
 	"forklient/internal/api"
@@ -32,6 +33,19 @@ type API interface {
 	RemoveCoreVersion(ctx context.Context, name, version string) error
 	SetDefaultCore(ctx context.Context, name string) error
 	CloseConnection(ctx context.Context, id string) error
+
+	// Profile documents and subscriptions for the editing screens.
+	Profile(ctx context.Context, name string) (api.ProfileDoc, error)
+	ActiveProfileDoc(ctx context.Context) (api.ProfileDoc, error)
+	CreateProfile(ctx context.Context, name, clone string) (api.ProfileDoc, error)
+	SaveProfile(ctx context.Context, name, yamlText, ifMatch string) (api.ProfileDoc, error)
+	DeleteProfile(ctx context.Context, name string) error
+	ValidateProfile(ctx context.Context, yamlText string) (api.ValidateResult, error)
+
+	Subscriptions(ctx context.Context) ([]api.SubscriptionInfo, error)
+	AddSubscription(ctx context.Context, url, id string) (api.SubscriptionInfo, error)
+	UpdateSubscription(ctx context.Context, id string) (api.SubscriptionInfo, error)
+	DeleteSubscription(ctx context.Context, id string) error
 
 	Logs(ctx context.Context, n int, sources []string) ([]api.LogEntry, error)
 	Events(ctx context.Context, handle func(api.Event) error) error
@@ -144,4 +158,60 @@ func (r *clientAPI) Logs(ctx context.Context, n int, sources []string) ([]api.Lo
 
 func (r *clientAPI) Events(ctx context.Context, handle func(api.Event) error) error {
 	return r.c.Events(ctx, handle)
+}
+
+func (r *clientAPI) Profile(ctx context.Context, name string) (api.ProfileDoc, error) {
+	path := fmt.Sprintf(api.PathProfileByName, url.PathEscape(name))
+	return api.Get[api.ProfileDoc](ctx, r.c, path)
+}
+
+func (r *clientAPI) ActiveProfileDoc(ctx context.Context) (api.ProfileDoc, error) {
+	return api.Get[api.ProfileDoc](ctx, r.c, api.PathProfile)
+}
+
+func (r *clientAPI) CreateProfile(ctx context.Context, name, clone string) (api.ProfileDoc, error) {
+	return api.Post[api.ProfileDoc](ctx, r.c, api.PathProfiles, api.CreateProfileRequest{Name: name, Clone: clone})
+}
+
+// SaveProfile sends the document as a JSON envelope around the YAML text (the
+// server accepts that and raw YAML alike) and carries the If-Match revision
+// in the header, so a concurrent edit is a 409 instead of a silent overwrite.
+func (r *clientAPI) SaveProfile(ctx context.Context, name, yamlText, ifMatch string) (api.ProfileDoc, error) {
+	path := fmt.Sprintf(api.PathProfileByName, url.PathEscape(name))
+	hdr := map[string]string{}
+	if ifMatch != "" {
+		hdr["If-Match"] = `"` + ifMatch + `"`
+	}
+	var out api.ProfileDoc
+	err := r.c.DoWith(ctx, http.MethodPut, path, hdr, api.ProfileDoc{YAML: yamlText}, &out)
+	return out, err
+}
+
+func (r *clientAPI) DeleteProfile(ctx context.Context, name string) error {
+	path := fmt.Sprintf(api.PathProfileByName, url.PathEscape(name))
+	_, err := api.Delete[struct{}](ctx, r.c, path)
+	return err
+}
+
+func (r *clientAPI) ValidateProfile(ctx context.Context, yamlText string) (api.ValidateResult, error) {
+	return api.Post[api.ValidateResult](ctx, r.c, api.PathProfileValidate, api.ProfileDoc{YAML: yamlText})
+}
+
+func (r *clientAPI) Subscriptions(ctx context.Context) ([]api.SubscriptionInfo, error) {
+	return api.Get[[]api.SubscriptionInfo](ctx, r.c, api.PathSubscriptions)
+}
+
+func (r *clientAPI) AddSubscription(ctx context.Context, url, id string) (api.SubscriptionInfo, error) {
+	return api.Post[api.SubscriptionInfo](ctx, r.c, api.PathSubscriptions, api.SubscriptionAdd{URL: url, ID: id})
+}
+
+func (r *clientAPI) UpdateSubscription(ctx context.Context, id string) (api.SubscriptionInfo, error) {
+	path := fmt.Sprintf(api.PathSubUpdate, url.PathEscape(id))
+	return api.Post[api.SubscriptionInfo](ctx, r.c, path, nil)
+}
+
+func (r *clientAPI) DeleteSubscription(ctx context.Context, id string) error {
+	path := fmt.Sprintf(api.PathSubscription, url.PathEscape(id))
+	_, err := api.Delete[struct{}](ctx, r.c, path)
+	return err
 }

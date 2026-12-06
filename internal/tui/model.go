@@ -15,19 +15,21 @@ import (
 	"forklient/internal/api"
 )
 
-// Tabs, in header order.
+// Tabs, in header order; the tab number in the header is the index plus one.
 const (
 	tabStatus = iota
 	tabNodes
 	tabGroups
 	tabProfiles
+	tabSubscriptions
 	tabCores
 	tabLogs
 	tabConnections
 	tabCount
 )
 
-var tabTitles = []string{"Статус", "Ноды", "Группы", "Профили", "Ядра", "Логи", "Соединения"}
+// tabTitles are the tab names in tab order.
+var tabTitles = []string{"Status", "Nodes", "Groups", "Profiles", "Subscriptions", "Cores", "Logs", "Connections"}
 
 const (
 	maxLogLines  = 1000
@@ -36,8 +38,9 @@ const (
 	sseMinDelay  = time.Second
 	sseMaxDelay  = 8 * time.Second
 	defaultPoll  = 2 * time.Second
-	defaultWidth = 100
-	defaultHeigh = 32
+	defaultWidth = 120
+	defaultHeigh = 40
+	infoLifetime = 4 * time.Second
 )
 
 // Options tunes the model.
@@ -61,6 +64,7 @@ type Model struct {
 	profiles    api.ProfilesList
 	cores       api.CoresList
 	connections []api.Connection
+	subs        []api.SubscriptionInfo
 
 	jobs     map[string]api.Job
 	progress map[string]api.JobProgress
@@ -74,6 +78,7 @@ type Model struct {
 	cursorNodes       int
 	cursorGroups      int
 	cursorProfiles    int
+	cursorSubs        int
 	cursorCores       int
 	cursorConnections int
 	cursorDetail      int
@@ -89,9 +94,13 @@ type Model struct {
 	searchIn  textinput.Model
 
 	confirm *confirmState
+	form    *form // the open modal editor, nil when none
+	help    bool  // the help screen is open
 
-	errText string
-	errSeq  int
+	errText  string
+	errSeq   int
+	infoText string // the last confirmation, shown above the action bar
+	infoSeq  int
 
 	width  int
 	height int
@@ -122,6 +131,7 @@ type streamStartedMsg struct{}
 type sseReconnectMsg struct{}
 type errMsg struct{ err error }
 type clearErrMsg struct{ seq int }
+type clearInfoMsg struct{ seq int }
 
 // apiMsg carries the result of a request issued by a command.
 type apiMsg struct {
@@ -150,13 +160,13 @@ func New(c API, opts Options) *Model {
 		width:       defaultWidth,
 		height:      defaultHeigh,
 		sseDelay:    sseMinDelay,
-		logVP:       viewport.New(defaultWidth-4, defaultHeigh-8),
+		logVP:       viewport.New(defaultWidth-10, defaultHeigh-16),
 		filterIn:    textinput.New(),
 		searchIn:    textinput.New(),
 		progressBar: progress.New(progress.WithDefaultGradient()),
 	}
-	m.filterIn.Placeholder = "фильтр тега или имени"
-	m.searchIn.Placeholder = "поиск в логах"
+	m.filterIn.Placeholder = "filter by tag or name"
+	m.searchIn.Placeholder = "search in logs"
 	m.rebuildNodeTable()
 	m.refreshLogs()
 	return m
@@ -216,6 +226,14 @@ func (m *Model) cmdConnections() tea.Cmd {
 	return func() tea.Msg {
 		v, err := m.api.Connections(m.ctx)
 		return apiMsg{"connections", v, err}
+	}
+}
+
+// cmdSubs loads the subscriptions of the active profile.
+func (m *Model) cmdSubs() tea.Cmd {
+	return func() tea.Msg {
+		v, err := m.api.Subscriptions(m.ctx)
+		return apiMsg{"subs", v, err}
 	}
 }
 
@@ -359,6 +377,9 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, nil
 
 	case tea.KeyMsg:
+		if m.form != nil {
+			return m, m.formUpdate(msg)
+		}
 		k := msg.String()
 		if m.filtering {
 			switch k {
@@ -437,6 +458,12 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.errText = ""
 		}
 		return m, nil
+
+	case clearInfoMsg:
+		if msg.seq == m.infoSeq {
+			m.infoText = ""
+		}
+		return m, nil
 	}
 
 	// Non-key messages go to the focused widget.
@@ -481,11 +508,11 @@ func (m *Model) reconnectCmd(cause error) tea.Cmd {
 }
 
 func (m *Model) resize() {
-	h := m.height - 9
+	h := m.height - 16
 	if h < 4 {
 		h = 4
 	}
-	m.logVP.Width = m.width - 6
+	m.logVP.Width = m.width - 10
 	m.logVP.Height = h
 	m.rebuildNodeTable()
 	m.refreshLogs()
@@ -527,6 +554,11 @@ func (m *Model) applyAPI(msg apiMsg) tea.Cmd {
 			m.connections = v
 			m.clampCursors()
 		}
+	case "subs":
+		if v, ok := msg.val.([]api.SubscriptionInfo); ok {
+			m.subs = v
+			m.clampCursors()
+		}
 	case "logs":
 		if v, ok := msg.val.([]api.LogEntry); ok {
 			m.logs = v
@@ -537,7 +569,7 @@ func (m *Model) applyAPI(msg apiMsg) tea.Cmd {
 		}
 	case "apply", "restart", "up":
 		m.setInfo(msg.key)
-		return tea.Batch(m.cmdStatus(), m.cmdNodes(), m.cmdGroups(), m.cmdProfiles())
+		return tea.Batch(m.cmdStatus(), m.cmdNodes(), m.cmdGroups(), m.cmdProfiles(), m.infoClearCmd())
 	case "down":
 		if v, ok := msg.val.(api.Status); ok {
 			m.status = v
@@ -545,7 +577,7 @@ func (m *Model) applyAPI(msg apiMsg) tea.Cmd {
 		return tea.Batch(m.cmdStatus(), m.cmdNodes())
 	case "activate":
 		m.setInfo("activate")
-		return tea.Batch(m.cmdStatus(), m.cmdProfiles(), m.cmdGroups())
+		return tea.Batch(m.cmdStatus(), m.cmdProfiles(), m.cmdGroups(), m.cmdSubs(), m.infoClearCmd())
 	case "select":
 		return tea.Batch(m.cmdGroups(), m.cmdNodes())
 	case "test":
@@ -644,15 +676,29 @@ func (m *Model) setErr(err error) tea.Cmd {
 
 func (m *Model) setErrText(s string) { m.errText = s }
 
+// setInfo shows a short confirmation above the action bar; it fades after
+// infoLifetime.
 func (m *Model) setInfo(key string) {
+	m.infoText, m.infoSeq = infoMessage(key), m.infoSeq+1
+}
+
+func (m *Model) infoClearCmd() tea.Cmd {
+	return tea.Tick(infoLifetime, func(time.Time) tea.Msg { return clearInfoMsg{m.infoSeq} })
+}
+
+// infoMessage is the English confirmation of an action.
+func infoMessage(key string) string {
 	switch key {
 	case "apply":
-		m.errText = ""
+		return "Profile applied: the core runs the new configuration."
 	case "restart":
-		m.errText = ""
+		return "Core restarted."
 	case "up":
-		m.errText = ""
+		return "Core started."
+	case "activate":
+		return "Profile is now active; press [a] to apply it."
 	}
+	return ""
 }
 
 func (m *Model) sortNodes() {
@@ -685,6 +731,7 @@ func (m *Model) clampCursors() {
 	m.cursorNodes = clamp(m.cursorNodes, 0, len(m.nodes)-1)
 	m.cursorGroups = clamp(m.cursorGroups, 0, len(m.groups)-1)
 	m.cursorProfiles = clamp(m.cursorProfiles, 0, len(m.profiles.Items)-1)
+	m.cursorSubs = clamp(m.cursorSubs, 0, len(m.subs)-1)
 	m.cursorCores = clamp(m.cursorCores, 0, len(m.cores.Items)-1)
 	m.cursorConnections = clamp(m.cursorConnections, 0, len(m.connections)-1)
 	m.cursorDetail = clamp(m.cursorDetail, 0, len(m.groupOutbounds())-1)
@@ -720,61 +767,4 @@ func (m *Model) nodeByTag(tag string) (api.Node, bool) {
 		}
 	}
 	return api.Node{}, false
-}
-
-// rebuildNodeTable refreshes the bubbles table from the current rows.
-func (m *Model) rebuildNodeTable() {
-	rows := m.nodeRows()
-	h := m.height - 12
-	if h < 3 {
-		h = 3
-	}
-	if h > len(rows) && len(rows) > 0 {
-		h = len(rows) + 1
-	}
-	cols := []table.Column{
-		{Title: "ТЕГ", Width: 16},
-		{Title: "ИМЯ", Width: 18},
-		{Title: "ПРОТОКОЛ", Width: 10},
-		{Title: "ГРУППА", Width: 14},
-		{Title: "ЗАДЕРЖКА", Width: 10},
-		{Title: "ЖИВ", Width: 4},
-		{Title: "ВЫБРАН", Width: 7},
-	}
-	t := table.New(
-		table.WithColumns(cols),
-		table.WithRows(rows),
-		table.WithHeight(h),
-		table.WithStyles(table.Styles{
-			Header:   lipglossBold(),
-			Selected: lipglossSelected(),
-			Cell:     lipglossPlain(),
-		}),
-	)
-	m.nodeTable = t
-	m.clampCursors()
-	m.nodeTable.SetCursor(m.cursorNodes)
-}
-
-func (m *Model) nodeRows() []table.Row {
-	rows := make([]table.Row, 0, len(m.nodes))
-	filter := ""
-	if m.filtering || (m.filterIn.Value() != "" && !m.filtering) {
-		filter = lower(m.filterIn.Value())
-	}
-	for _, n := range m.nodes {
-		if filter != "" && !contains(lower(n.Tag), filter) && !contains(lower(n.Name), filter) {
-			continue
-		}
-		alive := "нет"
-		if n.Alive {
-			alive = "да"
-		}
-		sel := ""
-		if n.Selected {
-			sel = "■"
-		}
-		rows = append(rows, table.Row{n.Tag, n.Name, n.Protocol, n.Group, delayText(n.Delay), alive, sel})
-	}
-	return rows
 }

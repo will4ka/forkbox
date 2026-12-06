@@ -64,6 +64,12 @@ func NewClient(socketPath string) *Client {
 // Do performs one request. A non-nil in is sent as the JSON body; a non-nil
 // out receives the JSON response (skipped for 204 or empty bodies).
 func (c *Client) Do(ctx context.Context, method, path string, in, out any) error {
+	return c.DoWith(ctx, method, path, nil, in, out)
+}
+
+// DoWith is Do with extra request headers, for example If-Match for the
+// conditional save of a profile document.
+func (c *Client) DoWith(ctx context.Context, method, path string, headers map[string]string, in, out any) error {
 	var body io.Reader
 	if in != nil {
 		buf, err := json.Marshal(in)
@@ -80,6 +86,9 @@ func (c *Client) Do(ctx context.Context, method, path string, in, out any) error
 		req.Header.Set("Content-Type", "application/json")
 	}
 	req.Header.Set("Accept", "application/json")
+	for k, v := range headers {
+		req.Header.Set(k, v)
+	}
 	resp, err := c.http.Do(req)
 	if err != nil {
 		return fmt.Errorf("api: request %s %s: %w", method, path, err)

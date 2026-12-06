@@ -525,3 +525,19 @@ func (r *recorder) Write(b []byte) (int, error) { return r.body.Write(b) }
 func (r *recorder) WriteHeader(code int)        { r.code = code }
 
 var _ io.Writer = (*recorder)(nil)
+
+// DoWith carries the extra headers to the server, for example If-Match.
+func TestDoWithSendsHeaders(t *testing.T) {
+	ts := startTestServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_ = json.NewEncoder(w).Encode(map[string]string{"if_match": r.Header.Get("If-Match")})
+	}))
+	var out map[string]string
+	hdr := map[string]string{"If-Match": `"rev1"`}
+	err := NewClient(ts.sock).DoWith(context.Background(), http.MethodGet, "/v1/x", hdr, nil, &out)
+	if err != nil {
+		t.Fatalf("DoWith: %v", err)
+	}
+	if out["if_match"] != `"rev1"` {
+		t.Fatalf("If-Match on the server = %q, want %q", out["if_match"], `"rev1"`)
+	}
+}

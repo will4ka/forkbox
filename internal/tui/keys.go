@@ -72,6 +72,8 @@ func (m *Model) setTab(n int) tea.Cmd {
 		return m.cmdLogs()
 	case tabConnections:
 		return m.cmdConnections()
+	case tabSubscriptions:
+		return m.cmdSubs()
 	case tabCores:
 		return m.cmdCores()
 	case tabProfiles:

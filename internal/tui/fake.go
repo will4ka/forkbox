@@ -22,12 +22,26 @@ type Fake struct {
 		Logs        []api.LogEntry
 		Apply       api.ApplyResult
 		Job         api.JobRef
+		Doc         api.ProfileDoc
+		Validate    api.ValidateResult
+		Subs        []api.SubscriptionInfo
 	}
 	Err error
 	// EventsFunc, when set, is used by Events instead of blocking forever.
 	EventsFunc func(ctx context.Context, handle func(api.Event) error) error
 
 	Calls []string
+	// Saved collects the documents written by SaveProfile in call order, and
+	// Validated the texts sent to ValidateProfile.
+	Saved     []SavedDoc
+	Validated []string
+}
+
+// SavedDoc is one document written through the fake.
+type SavedDoc struct {
+	Name    string
+	YAML    string
+	IfMatch string
 }
 
 func (f *Fake) record(s string) {
@@ -150,4 +164,60 @@ func (f *Fake) Events(ctx context.Context, handle func(api.Event) error) error {
 	}
 	<-ctx.Done()
 	return ctx.Err()
+}
+
+func (f *Fake) Profile(_ context.Context, name string) (api.ProfileDoc, error) {
+	f.record("Profile:" + name)
+	return f.Set.Doc, f.Err
+}
+
+func (f *Fake) ActiveProfileDoc(context.Context) (api.ProfileDoc, error) {
+	f.record("ActiveProfileDoc")
+	return f.Set.Doc, f.Err
+}
+
+func (f *Fake) CreateProfile(_ context.Context, name, clone string) (api.ProfileDoc, error) {
+	f.record("CreateProfile:" + name + ":" + clone)
+	return f.Set.Doc, f.Err
+}
+
+func (f *Fake) SaveProfile(_ context.Context, name, yamlText, ifMatch string) (api.ProfileDoc, error) {
+	f.record("SaveProfile:" + name)
+	f.mu.Lock()
+	f.Saved = append(f.Saved, SavedDoc{Name: name, YAML: yamlText, IfMatch: ifMatch})
+	f.mu.Unlock()
+	return f.Set.Doc, f.Err
+}
+
+func (f *Fake) DeleteProfile(_ context.Context, name string) error {
+	f.record("DeleteProfile:" + name)
+	return f.Err
+}
+
+func (f *Fake) ValidateProfile(_ context.Context, yamlText string) (api.ValidateResult, error) {
+	f.record("ValidateProfile")
+	f.mu.Lock()
+	f.Validated = append(f.Validated, yamlText)
+	f.mu.Unlock()
+	return f.Set.Validate, f.Err
+}
+
+func (f *Fake) Subscriptions(context.Context) ([]api.SubscriptionInfo, error) {
+	f.record("Subscriptions")
+	return f.Set.Subs, f.Err
+}
+
+func (f *Fake) AddSubscription(_ context.Context, url, id string) (api.SubscriptionInfo, error) {
+	f.record("AddSubscription:" + url + ":" + id)
+	return api.SubscriptionInfo{ID: id, URL: url}, f.Err
+}
+
+func (f *Fake) UpdateSubscription(_ context.Context, id string) (api.SubscriptionInfo, error) {
+	f.record("UpdateSubscription:" + id)
+	return api.SubscriptionInfo{ID: id}, f.Err
+}
+
+func (f *Fake) DeleteSubscription(_ context.Context, id string) error {
+	f.record("DeleteSubscription:" + id)
+	return f.Err
 }

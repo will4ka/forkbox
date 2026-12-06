@@ -14,13 +14,7 @@ import (
 
 var (
 	styleHeader    = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("39"))
-	styleTab       = lipgloss.NewStyle().Foreground(lipgloss.Color("245")).Padding(0, 1)
 	styleTabActive = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("16")).Background(lipgloss.Color("39")).Padding(0, 1)
-	styleOK        = lipgloss.NewStyle().Foreground(lipgloss.Color("42"))
-	styleWarn      = lipgloss.NewStyle().Foreground(lipgloss.Color("220"))
-	styleErr       = lipgloss.NewStyle().Foreground(lipgloss.Color("196"))
-	styleDim       = lipgloss.NewStyle().Foreground(lipgloss.Color("240"))
-	styleBold      = lipgloss.NewStyle().Bold(true)
 	styleConfirm   = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("220"))
 	styleCard      = lipgloss.NewStyle().Padding(0, 1)
 	styleCardCur   = lipgloss.NewStyle().Padding(0, 1).Border(lipgloss.NormalBorder()) // square corners by design rule: no rounding in the TUI

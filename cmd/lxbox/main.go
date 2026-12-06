@@ -32,7 +32,7 @@ func main() {
 	_, err := api.Get[api.Status](ctx, client, api.PathStatus)
 	cancel()
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "lxbox: демон lxboxd не отвечает по пути сокета %s; запустите systemctl start lxbox\n", *socket)
+		fmt.Fprintf(os.Stderr, "lxbox: lxboxd does not answer on socket %s; start it with: systemctl start lxbox\n", *socket)
 		os.Exit(1)
 	}
 
