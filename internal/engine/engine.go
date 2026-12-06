@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"sync"
 	"syscall"
 	"time"
@@ -211,11 +212,15 @@ func (e *Engine) Apply(ctx context.Context, revision string) (ApplyResult, error
 	}
 	res := ApplyResult{Warnings: warnings}
 	if err := e.start(ctx); err != nil {
-		if ok, rbErr := e.rollback(ctx); ok {
+		if ok, rbErr := e.rollback(ctx, err.Error()); ok {
 			res.RolledBack = true
-			res.Warnings = append(res.Warnings, "rolled back to saved config")
+			res.Warnings = append(res.Warnings, "rolled back to saved config: "+err.Error())
 			return res, nil
 		} else if rbErr != nil {
+			if rbErr.Error() == err.Error() {
+				// The same cause kills the old config too; say it once.
+				return res, fmt.Errorf("%w (the previous config fails the same way, nothing is running)", err)
+			}
 			return res, fmt.Errorf("%v; rollback failed: %w", err, rbErr)
 		}
 		return res, err
@@ -268,8 +273,9 @@ func readLastGood(file string) (lastGood, error) {
 	return lg, err
 }
 
-// rollback restores the saved config and binary, reporting whether it came up.
-func (e *Engine) rollback(ctx context.Context) (bool, error) {
+// rollback restores the saved config and binary, reporting whether it came
+// up; cause is why the new config failed and stays visible in the state.
+func (e *Engine) rollback(ctx context.Context, cause string) (bool, error) {
 	lg, err := readLastGood(e.opts.Paths.LastGood())
 	if err != nil {
 		return false, err
@@ -289,10 +295,10 @@ func (e *Engine) rollback(ctx context.Context) (bool, error) {
 	}
 	e.mu.Lock()
 	e.st.State = Degraded
-	e.st.LastError = "rolled back to saved config"
+	e.st.LastError = "rolled back to saved config: " + cause
 	e.st.RolledBack = true
 	e.mu.Unlock()
-	e.emit(Event{Type: "state", State: Degraded, Err: "rolled back to saved config"})
+	e.emit(Event{Type: "state", State: Degraded, Err: e.st.LastError})
 	return true, nil
 }
 
@@ -384,6 +390,40 @@ func (e *Engine) launch(gen int, stop chan struct{}, bin, cfg string) (*core.Run
 	return r, nil
 }
 
+// coreExitError names why the core died on startup: its last FATAL line,
+// with the boilerplate prefix removed, is the reason the user needs.
+func coreExitError(r *core.Runner) error {
+	return exitReason(r.Lines())
+}
+
+// exitReason is coreExitError over captured core lines.
+func exitReason(lines []core.LogLine) error {
+	for i := len(lines) - 1; i >= 0; i-- {
+		line := strings.TrimSpace(lines[i].Line)
+		if i := strings.Index(line, "FATAL"); i >= 0 {
+			line = line[i:]
+			line = strings.TrimSpace(strings.TrimPrefix(line, "FATAL[0000]"))
+			for _, wrap := range []string{"start service: ", "start inbound: ", "post-start inbound: "} {
+				line = strings.TrimPrefix(line, wrap)
+			}
+			return fmt.Errorf("core exited during startup: %s%s", line, exitHint(line))
+		}
+	}
+	return errors.New("core exited during startup")
+}
+
+// exitHint says what the common startup failures usually mean: another
+// proxy client on the same machine holds the port or the routes.
+func exitHint(fatal string) string {
+	switch {
+	case strings.Contains(fatal, "address already in use"):
+		return " (another program already listens on this port; see ss -ltnp)"
+	case strings.Contains(fatal, "set routes"):
+		return " (another VPN client is running; disconnect it first)"
+	}
+	return ""
+}
+
 // waitReady waits for the first inbound port or a short liveness window.
 func (e *Engine) waitReady(r *core.Runner) error {
 	timeout := time.After(e.opts.ReadyTimeout)
@@ -393,7 +433,7 @@ func (e *Engine) waitReady(r *core.Runner) error {
 		defer t.Stop()
 		select {
 		case <-r.Done():
-			return errors.New("core exited during startup")
+			return coreExitError(r)
 		case <-t.C:
 			return nil
 		case <-timeout:
@@ -405,7 +445,7 @@ func (e *Engine) waitReady(r *core.Runner) error {
 	for {
 		select {
 		case <-r.Done():
-			return errors.New("core exited during startup")
+			return coreExitError(r)
 		case <-timeout:
 			return errors.New("core did not become ready in time")
 		case <-tick.C:

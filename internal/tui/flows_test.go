@@ -286,7 +286,7 @@ func TestSettingsSave(t *testing.T) {
 	openSettings(t, m)
 
 	m.form.set("Mode", "proxy")
-	m.form.set("Mixed port", "1234")
+	m.form.set("Mixed proxy port", "1234")
 
 	msg := runCmd(flowUpdate(m, flowKey("ctrl+s")))
 	if msg == nil {

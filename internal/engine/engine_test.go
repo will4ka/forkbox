@@ -259,3 +259,20 @@ func TestReadyPorts(t *testing.T) {
 		t.Fatalf("ports %v", ports)
 	}
 }
+
+// The startup error carries the core's own FATAL reason, stripped of the
+// log-level prefix and the generic "start service" wrapper.
+func TestExitReasonCarriesFatalLine(t *testing.T) {
+	lines := []core.LogLine{
+		{Line: "INFO[0000] inbound/tun[tun-in]: started at tun0"},
+		{Line: "FATAL[0000] start service: start inbound: start inbound/mixed[mixed-in]: listen tcp 127.0.0.1:2080: bind: address already in use"},
+	}
+	err := exitReason(lines)
+	want := "core exited during startup: start inbound/mixed[mixed-in]: listen tcp 127.0.0.1:2080: bind: address already in use (another program already listens on this port; see ss -ltnp)"
+	if err == nil || err.Error() != want {
+		t.Fatalf("exitReason = %v, want %q", err, want)
+	}
+	if err := exitReason([]core.LogLine{{Line: "INFO[0000] hello"}}); err == nil || err.Error() != "core exited during startup" {
+		t.Fatalf("exitReason without FATAL = %v, want the generic message", err)
+	}
+}

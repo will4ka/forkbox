@@ -638,9 +638,10 @@ func (m *Model) openSettingsForm(doc api.ProfileDoc) {
 		{Kind: fText, Label: "TUN MTU", Value: strconv.Itoa(p.Inbounds.TUN.MTU)},
 		{Kind: fSelect, Label: "TUN stack", Value: p.Inbounds.TUN.Stack, Options: []string{"mixed", "system", "gvisor"}},
 		{Kind: fToggle, Label: "TUN auto route", Value: yesNo(p.Inbounds.TUN.AutoRoute)},
-		{Kind: fText, Label: "Mixed port", Value: portValue(p.Inbounds.Mixed)},
-		{Kind: fText, Label: "HTTP port", Value: portValue(p.Inbounds.HTTP)},
-		{Kind: fText, Label: "SOCKS port", Value: portValue(p.Inbounds.Socks)},
+		{Kind: fInfo, Label: "Local proxy ports"},
+		{Kind: fText, Label: "Mixed proxy port", Note: "HTTP and SOCKS on one port, 0 = off", Value: portValue(p.Inbounds.Mixed)},
+		{Kind: fText, Label: "HTTP proxy port", Note: "0 = off", Value: portValue(p.Inbounds.HTTP)},
+		{Kind: fText, Label: "SOCKS proxy port", Note: "0 = off", Value: portValue(p.Inbounds.Socks)},
 		{Kind: fInfo, Label: "DNS"},
 	}
 
@@ -696,9 +697,9 @@ func (m *Model) openSettingsForm(doc api.ProfileDoc) {
 		p.Inbounds.TUN.MTU = atoiOr(f.value("TUN MTU"), p.Inbounds.TUN.MTU)
 		p.Inbounds.TUN.Stack = f.value("TUN stack")
 		p.Inbounds.TUN.AutoRoute = f.value("TUN auto route") == "yes"
-		setPort(&p.Inbounds.Mixed, f.value("Mixed port"))
-		setPort(&p.Inbounds.HTTP, f.value("HTTP port"))
-		setPort(&p.Inbounds.Socks, f.value("SOCKS port"))
+		setPort(&p.Inbounds.Mixed, f.value("Mixed proxy port"))
+		setPort(&p.Inbounds.HTTP, f.value("HTTP proxy port"))
+		setPort(&p.Inbounds.Socks, f.value("SOCKS proxy port"))
 		if remoteIdx >= 0 {
 			setDNSAddress(&p.DNS.Servers[remoteIdx], f.value("Remote server"))
 		}

@@ -33,15 +33,15 @@ type field struct {
 // are plain data and Save decides what the values mean. Cancel on esc is
 // optional; without it esc just closes the form.
 type form struct {
-	title   string
-	fields  []field
-	cursor  int // index of the focused field, -1 when nothing is focusable
-	textIn  textarea.Model
+	title  string
+	fields []field
+	cursor int // index of the focused field, -1 when nothing is focusable
+	textIn textarea.Model
 	// textIdle draws the unfocused text fields with their own stored value.
 	textIdle textarea.Model
-	errText string
-	Save    func(m *Model) tea.Cmd
-	Cancel  func(m *Model) tea.Cmd
+	errText  string
+	Save     func(m *Model) tea.Cmd
+	Cancel   func(m *Model) tea.Cmd
 	// Reload refetches the document after a save conflict; the r key runs it
 	// while canReload is set.
 	Reload    func(m *Model) tea.Cmd

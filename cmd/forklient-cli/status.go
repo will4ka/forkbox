@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/spf13/cobra"
 
@@ -26,10 +27,12 @@ var statusCmd = &cobra.Command{
 // printApply reports the outcome of apply-like operations in Russian.
 func printApply(cmd *cobra.Command, res api.ApplyResult, started string) error {
 	for _, w := range res.Warnings {
+		if res.RolledBack && strings.HasPrefix(w, "rolled back to saved config") {
+			// One line in Russian, with the cause, instead of the server's.
+			fmt.Fprintln(cmd.ErrOrStderr(), "предупреждение: откат на прошлый конфиг:"+strings.TrimPrefix(w, "rolled back to saved config"))
+			continue
+		}
 		fmt.Fprintln(cmd.ErrOrStderr(), "предупреждение:", w)
-	}
-	if res.RolledBack {
-		fmt.Fprintln(cmd.ErrOrStderr(), "предупреждение: откат на прошлый конфиг")
 	}
 	if !res.OK && res.Error != "" {
 		return fmt.Errorf("%s", res.Error)
