@@ -35,8 +35,7 @@ make fmt-check    # проверка gofmt
 ## Установка
 
 ```sh
-sudo make install
-sudo groupadd -r lxbox
+sudo make install            # binaries, unit and the lxbox system group
 sudo usermod -aG lxbox "$USER"   # перелогиниться, чтобы группа применилась
 sudo systemctl enable --now lxbox
 ```

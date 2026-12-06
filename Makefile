@@ -41,6 +41,15 @@ install: build
 	install -Dm755 $(BUILD_DIR)/lxbox $(DESTDIR)$(PREFIX)/bin/lxbox
 	install -Dm644 contrib/systemd/lxbox.service $(DESTDIR)$(PREFIX)/lib/systemd/system/lxbox.service
 	install -Dm644 contrib/sysusers.d/lxbox.conf $(DESTDIR)$(PREFIX)/lib/sysusers.d/lxbox.conf
+	install -Dm644 docs/architecture.md $(DESTDIR)$(PREFIX)/share/doc/lxbox/architecture.md
+	install -Dm644 README.md $(DESTDIR)$(PREFIX)/share/doc/lxbox/README.md
+	# Create the lxbox system group (access to the control socket); skipped for
+	# staged installs, where the host must not be touched.
+ifneq ($(DESTDIR),)
+	@:
+else
+	-@systemd-sysusers $(PREFIX)/lib/sysusers.d/lxbox.conf
+endif
 
 clean:
 	rm -rf $(BUILD_DIR)
