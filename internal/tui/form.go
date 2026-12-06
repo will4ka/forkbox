@@ -4,14 +4,15 @@ import (
 	"strings"
 
 	"github.com/charmbracelet/bubbles/cursor"
-	"github.com/charmbracelet/bubbles/textinput"
+	"github.com/charmbracelet/bubbles/textarea"
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 )
 
 // Field kinds.
 const (
-	fText   = "text"   // one line of text, edited with the text input
+	fText   = "text"   // multi-line text, edited with the text area
 	fSelect = "select" // one of Options; enter, right or space cycles forward, left back
 	fToggle = "toggle" // yes/no
 	fAction = "action" // a button: enter runs OnEnter
@@ -26,34 +27,6 @@ type field struct {
 	Options []string
 	Note    string                 // dim text after the field
 	OnEnter func(m *Model) tea.Cmd // fAction only
-	// pasted holds a multi-line paste verbatim (a wg-quick config, a list
-	// of links). The one-line editor shows only a placeholder for it.
-	pasted string
-}
-
-// pastePlaceholder is what the one-line editor shows for a multi-line paste.
-const pastePlaceholder = "[pasted text, see note]"
-
-// pasteText stores a multi-line paste on the focused text field. Single-line
-// pastes go through the editor as ordinary typing.
-func (f *form) pasteText(text string) {
-	if f.cursor < 0 || f.fields[f.cursor].Kind != fText || !strings.Contains(text, "\n") {
-		return
-	}
-	fl := &f.fields[f.cursor]
-	// A paste joins whatever was typed before it: links and a config can be
-	// pasted into the same field one after another.
-	existing := strings.TrimSpace(f.textIn.Value())
-	if existing == pastePlaceholder {
-		existing = ""
-	}
-	if fl.pasted == "" && existing != "" {
-		fl.pasted = existing
-	}
-	fl.pasted = strings.TrimSpace(fl.pasted + "\n" + strings.TrimSpace(text))
-	fl.Value = pastePlaceholder
-	f.textIn.SetValue(pastePlaceholder)
-	f.textIn.SetCursor(len(pastePlaceholder))
 }
 
 // form is a modal editor. The model owns the open one (m.form); the fields
@@ -63,7 +36,7 @@ type form struct {
 	title   string
 	fields  []field
 	cursor  int // index of the focused field, -1 when nothing is focusable
-	textIn  textinput.Model
+	textIn  textarea.Model
 	errText string
 	Save    func(m *Model) tea.Cmd
 	Cancel  func(m *Model) tea.Cmd
@@ -74,11 +47,8 @@ type form struct {
 }
 
 func newForm(title string, fields []field) *form {
-	f := &form{title: title, fields: fields, textIn: textinput.New()}
-	f.textIn.Prompt = ""
-	f.textIn.CharLimit = 0
+	f := &form{title: title, fields: fields, textIn: newTextArea()}
 	f.textIn.Cursor.SetMode(cursor.CursorStatic) // a steady block, no blink phase in tests
-	f.textIn.Cursor.SetChar("█")
 	f.cursor = -1
 	f.focus(0)
 	return f
@@ -99,30 +69,17 @@ func (f *form) focus(i int) {
 	}
 	f.cursor = i
 	f.textIn.SetValue(f.fields[i].Value)
-	if f.fields[i].Kind == fText && f.fields[i].pasted != "" {
-		f.fields[i].Value = pastePlaceholder
-		f.textIn.SetValue(pastePlaceholder)
-	}
 	if f.fields[i].Kind == fText {
-		f.textIn.SetCursor(len(f.fields[i].Value))
 		f.textIn.Focus()
 	} else {
 		f.textIn.Blur()
 	}
 }
 
-// syncText stores the editor content in the focused text field. A field
-// holding a multi-line paste keeps it unless the user edits the placeholder.
+// syncText stores the editor content in the focused text field.
 func (f *form) syncText() {
 	if f.cursor >= 0 && f.fields[f.cursor].Kind == fText {
-		v := f.textIn.Value()
-		if v == pastePlaceholder {
-			// keep fl.pasted
-			f.fields[f.cursor].Value = pastePlaceholder
-		} else {
-			f.fields[f.cursor].pasted = ""
-			f.fields[f.cursor].Value = v
-		}
+		f.fields[f.cursor].Value = f.textIn.Value()
 	}
 }
 
@@ -169,9 +126,6 @@ func (f *form) cycle(delta int) {
 func (f *form) value(label string) string {
 	for _, fl := range f.fields {
 		if fl.Label == label {
-			if fl.pasted != "" {
-				return fl.pasted
-			}
 			return fl.Value
 		}
 	}
@@ -194,6 +148,12 @@ func (f *form) set(label, value string) {
 func (m *Model) formUpdate(msg tea.KeyMsg) tea.Cmd {
 	f := m.form
 	k := msg.String()
+	// Inside a text editor every key edits text except the form keys.
+	if f.cursor >= 0 && f.fields[f.cursor].Kind == fText && k != "esc" && k != "ctrl+s" && k != "tab" && k != "shift+tab" {
+		var cmd tea.Cmd
+		f.textIn, cmd = f.textIn.Update(msg)
+		return cmd
+	}
 	switch k {
 	case "esc":
 		f.syncText()
@@ -208,9 +168,7 @@ func (m *Model) formUpdate(msg tea.KeyMsg) tea.Cmd {
 			return f.Save(m)
 		}
 		return nil
-	case "r":
-		// r reloads the document after a conflict; it stays a normal typed
-		// character everywhere else.
+	case "ctrl+r":
 		if f.canReload && f.Reload != nil {
 			return f.Reload(m)
 		}
@@ -228,7 +186,6 @@ func (m *Model) formUpdate(msg tea.KeyMsg) tea.Cmd {
 				if fl.OnEnter != nil {
 					return fl.OnEnter(m)
 				}
-				return nil
 			}
 		}
 		f.move(1)
@@ -244,16 +201,31 @@ func (m *Model) formUpdate(msg tea.KeyMsg) tea.Cmd {
 			return nil
 		}
 	}
-	if f.cursor >= 0 && f.fields[f.cursor].Kind == fText {
-		if msg.Paste {
-			f.pasteText(string(msg.Runes))
-			return nil
-		}
-		var cmd tea.Cmd
-		f.textIn, cmd = f.textIn.Update(msg)
-		return cmd
-	}
 	return nil
+}
+
+// textAreaHeight is the visible height of every text field, in lines.
+const textAreaHeight = 3
+
+// newTextArea builds the multi-line editor shared by all text fields: no
+// line numbers, no cursor-line highlight, a plain block cursor.
+func newTextArea() textarea.Model {
+	ta := textarea.New()
+	ta.ShowLineNumbers = false
+	ta.CharLimit = 0
+	ta.Prompt = ""
+	ta.SetHeight(textAreaHeight)
+	ta.Cursor.Style = lipgloss.NewStyle()
+	// The editor draws its own square border and knows its width under it.
+	base := lipgloss.NewStyle().Border(lipgloss.NormalBorder()).BorderForeground(styleFocused.GetForeground()).Padding(0, 1)
+	ta.FocusedStyle.Base = base
+	ta.BlurredStyle.Base = base.BorderForeground(styleDim.GetForeground())
+	ta.FocusedStyle.CursorLine = lipgloss.NewStyle()
+	ta.BlurredStyle.CursorLine = lipgloss.NewStyle()
+	ta.FocusedStyle.Text = lipgloss.NewStyle()
+	ta.FocusedStyle.Placeholder = lipgloss.NewStyle()
+	ta.FocusedStyle.EndOfBuffer = lipgloss.NewStyle()
+	return ta
 }
 
 // formKey is formUpdate for a key name (the names KeyMsg.String() produces),
@@ -290,37 +262,61 @@ func (m *Model) formView(width int) string {
 	w := min(width, formWidth)
 	labelW := 0
 	for _, fl := range f.fields {
-		labelW = max(labelW, ansi.StringWidth(fl.Label))
+		if fl.Kind != fText {
+			labelW = max(labelW, ansi.StringWidth(fl.Label))
+		}
 	}
 	labelW += 2
 
-	// One rendered row per field.
-	rows := make([]string, len(f.fields))
+	// Each field becomes one or more screen lines; firstLine maps a field to
+	// its first line so the window can keep the cursor inside.
+	var lines []string
+	firstLine := make([]int, len(f.fields))
 	for i := range f.fields {
-		rows[i] = f.row(i, w-6, labelW)
+		firstLine[i] = len(lines)
+		for _, l := range strings.Split(f.row(i, w-6, labelW), "\n") {
+			lines = append(lines, l)
+		}
 	}
-	// The window of rows: as many as fit, keeping the cursor inside.
+	// The window of lines: as many as fit, keeping the cursor inside.
 	maxRows := max(4, m.height-9)
-	start := 0
-	if f.cursor >= 0 && f.cursor >= maxRows {
-		start = f.cursor - maxRows + 1
+	start, end := 0, len(lines)
+	if f.cursor >= 0 {
+		cur := firstLine[f.cursor]
+		if cur >= maxRows {
+			start = cur - maxRows/2
+		}
+	}
+	if end-start > maxRows {
+		end = start + maxRows
 	}
 	if start > 0 {
-		rows[start-1] = styleDim.Render("  ▲ more fields above")
-		start--
-		maxRows--
+		start++
 	}
-	end := min(len(rows), start+maxRows)
-	if end < len(rows) {
-		rows[end] = styleDim.Render("  ▼ more fields below")
-		end++
+	if end < len(lines) {
+		end--
 	}
-	body := strings.Join(rows[start:end], "\n")
+	var rows []string
+	if start > 0 {
+		rows = append(rows, styleDim.Render("  ▲ more fields above"))
+	}
+	rows = append(rows, lines[start:end]...)
+	if end < len(lines) {
+		rows = append(rows, styleDim.Render("  ▼ more fields below"))
+	}
 
 	var b strings.Builder
-	b.WriteString(body)
-	b.WriteString("\n\n")
-	b.WriteString(wrapHints(w-6, formHints))
+	for _, l := range rows {
+		// Editor rows are already exactly the dialog width and carry SGR
+		// sequences; truncating them again miscounts wide runs.
+		if s := ansi.Strip(l); !strings.Contains(s, "│") && !strings.HasPrefix(s, "┌") && !strings.HasPrefix(s, "└") {
+			l = fitWidth(l, w-6)
+		}
+		b.WriteString(l)
+		b.WriteString("\n")
+	}
+	b.WriteString("\n")
+	b.WriteString(wrapHints(w-6, f.hints()))
 	if f.errText != "" {
 		b.WriteString("\n")
 		b.WriteString(fitWidth(styleErr.Render("! "+f.errText), w-6))
@@ -328,12 +324,31 @@ func (m *Model) formView(width int) string {
 	return dialog(f.title, w, b.String())
 }
 
-var formHints = []keyHint{{"↑/↓", "Field"}, {"enter", "Change"}, {"ctrl+s", "Save"}, {"esc", "Cancel"}}
+var (
+	formHints = []keyHint{{"tab", "Next field"}, {"enter", "New line"}, {"ctrl+s", "Save"}, {"esc", "Cancel"}}
+	// choiceHints are for forms of selects, toggles and buttons only.
+	choiceHints = []keyHint{{"up/down", "Field"}, {"enter", "Change"}, {"tab", "Next field"}, {"ctrl+s", "Save"}, {"esc", "Cancel"}}
+)
+
+// hints picks the key list matching the kinds of fields the form has.
+func (f *form) hints() []keyHint {
+	for i := range f.fields {
+		if f.fields[i].Kind == fText {
+			return formHints
+		}
+	}
+	return choiceHints
+}
 
 // row renders one field. The square marker shows the focused row; selects
 // and toggles show their value between angle brackets to say that it cycles.
+// A text field takes two rows: the label on its own line and the editor
+// box below it, as wide as the dialog.
 func (f *form) row(i, width, labelW int) string {
 	fl := &f.fields[i]
+	if fl.Kind == fText {
+		return f.textRow(i, width)
+	}
 	if fl.Kind == fInfo {
 		if fl.Value != "" {
 			return styleFocused.Render(fl.Label + ": " + fl.Value)
@@ -351,21 +366,11 @@ func (f *form) row(i, width, labelW int) string {
 		}
 		return fitWidth(line, width)
 	}
-	var val string
-	switch fl.Kind {
-	case fText:
-		v := fl.Value
-		if i == f.cursor {
-			f.textIn.Width = 0  // the row is cut to its room below, not by the input
-			v = f.textIn.View() // ends with the cursor: a reversed space, keep it
-		}
-		val = "[" + fitWidth(v, max(4, width-labelW-4)) + "]"
-	case fSelect, fToggle:
-		val = "< " + fl.Value + " >"
-	}
+	val := "< " + fl.Value + " >"
 	marker, label, valStyle := "  ", fl.Label, styleBold
 	if i == f.cursor {
-		marker, label = "■ ", styleFocused.Render(fl.Label)
+		mker, lbl := "■ ", styleFocused.Render(fl.Label)
+		marker, label = mker, lbl
 	}
 	pad := strings.Repeat(" ", max(1, labelW-ansi.StringWidth(fl.Label)))
 	line := marker + label + pad + valStyle.Render(val)
@@ -374,3 +379,28 @@ func (f *form) row(i, width, labelW int) string {
 	}
 	return fitWidth(line, width)
 }
+
+// textRow is the label line plus the editor box of a text field. The box is
+// the dialog width; the editor inside keeps its own cursor.
+func (f *form) textRow(i, width int) string {
+	fl := &f.fields[i]
+	marker, label := "  ", styleBold.Render(fl.Label)
+	if i == f.cursor {
+		marker, label = "■ ", styleFocused.Render(fl.Label)
+	}
+	if fl.Note != "" {
+		label += "  " + styleDim.Render(fl.Note)
+	}
+	// width is the dialog body width; the box sits two cells in from it.
+	f.textIn.SetHeight(textAreaHeight)
+	f.textIn.SetWidth(max(10, width-2))
+	// shortcut: the editor viewport learns its line count only from View,
+	// so after a long paste the scroll-to-cursor needs one settle pass.
+	f.textIn.View()
+	f.textIn, _ = f.textIn.Update(settleMsg{})
+	return marker + label + "\n" + f.textIn.View()
+}
+
+// settleMsg is a message the editor ignores; its update loop still
+// repositions the viewport onto the cursor.
+type settleMsg struct{}

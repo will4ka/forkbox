@@ -29,7 +29,14 @@ func TestFormNavigationAndValues(t *testing.T) {
 	if f.cursor != 1 {
 		t.Fatalf("first focus = %d, want 1", f.cursor)
 	}
-	m.formKey("enter") // text field: enter moves down, it does not cycle
+	m.formKey("enter") // text field: enter is a new line, the cursor stays
+	if f.cursor != 1 {
+		t.Fatalf("after enter cursor = %d, want 1", f.cursor)
+	}
+	if got := f.textIn.Value(); got != "e2e\n" {
+		t.Fatalf("editor after enter = %q, want \"e2e\\n\"", got)
+	}
+	m.formKey("tab")
 	if f.cursor != 2 {
 		t.Fatalf("after enter cursor = %d, want 2", f.cursor)
 	}

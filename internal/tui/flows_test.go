@@ -359,7 +359,7 @@ func TestSettingsValidationAndConflict(t *testing.T) {
 	if m2.form == nil {
 		t.Fatal("form closed on a 409")
 	}
-	if !strings.Contains(m2.form.errText, "The profile changed on disk; press r to reload.") {
+	if !strings.Contains(m2.form.errText, "The profile changed on disk; press ctrl+r to reload.") {
 		t.Fatalf("conflict error = %q", m2.form.errText)
 	}
 	if f2.Called("SaveProfile") {

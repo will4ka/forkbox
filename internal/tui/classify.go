@@ -31,7 +31,10 @@ type classifiedSource struct {
 // host:port with no path); a bare URL is a subscription.
 func classifyInput(input string) (nodes []subscription.Node, subs []string, skipped int) {
 	// A pasted wg-quick config is multi-line, so it is carved out before the
-	// per-line pass; the rest may still carry links next to the conf.
+	// per-line pass; the rest may still carry links next to the conf. The
+	// editor drops the cursor at the end of what was typed before, so a
+	// config pasted after a link starts mid-line: give it its own line.
+	input = separateWGConf(input)
 	for _, block := range subscription.WGConfBlocks(input) {
 		n, err := subscription.ParseWGConf(block)
 		if err != nil {
@@ -63,6 +66,39 @@ func classifyInput(input string) (nodes []subscription.Node, subs []string, skip
 		}
 	}
 	return nodes, subs, skipped
+}
+
+// separateWGConf starts every "[Interface]" on its own line: the editor
+// drops a pasted config right after the text typed before it.
+func separateWGConf(input string) string {
+	const marker = "[Interface]"
+	var b strings.Builder
+	for {
+		i := indexFold(input, marker)
+		if i < 0 {
+			b.WriteString(input)
+			return b.String()
+		}
+		head := input[:i]
+		b.WriteString(strings.TrimRight(head, " \t"))
+		if b.Len() > 0 {
+			b.WriteString("\n")
+		}
+		input = input[i:]
+		j := len(marker)
+		b.WriteString(input[:j])
+		input = input[j:]
+	}
+}
+
+// indexFold is strings.Index for "[Interface]" in any letter case.
+func indexFold(s, sub string) int {
+	for i := 0; i+len(sub) <= len(s); i++ {
+		if strings.EqualFold(s[i:i+len(sub)], sub) {
+			return i
+		}
+	}
+	return -1
 }
 
 // classifyLine judges one trimmed line.

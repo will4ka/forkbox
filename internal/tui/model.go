@@ -790,7 +790,7 @@ func (m *Model) applySettingsSave(msg apiMsg) tea.Cmd {
 	if msg.err != nil {
 		var ae *api.APIError
 		if errors.As(msg.err, &ae) && ae.Status == 409 && m.form != nil {
-			m.form.errText = "The profile changed on disk; press r to reload."
+			m.form.errText = "The profile changed on disk; press ctrl+r to reload."
 			m.form.canReload = true
 			return nil
 		}
