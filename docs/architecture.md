@@ -434,7 +434,10 @@ Unix-сокет `/run/forklient/control.sock`, `root:forklient 0660`, HTTP/1.1 +
 
 Режимы: `tun` (весь трафик, root + CAP_NET_ADMIN) и `proxy` (только
 mixed/http/socks порты, можно без TUN). TUN — основной; DNS перехватывается
-правилом `hijack-dns`, системный резолвер не трогаем.
+правилом `hijack-dns`, системный резолвер не трогаем. Для этого tun-инбаунд
+рендерится с `dns_mode: disabled`: без него sing-tun при `auto_route` сам
+прописывает линки через `resolvectl` (`~.` на TUN-адрес), и системный DNS
+оказывается заложником DNS ядра.
 
 MVP — Linux x86_64 (Arch/deb/rpm), статический демон (`CGO_ENABLED=0`); ядра —
 готовые релизы под linux/amd64 (arm64 позже, манифест уже per-arch).
