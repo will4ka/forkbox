@@ -9,6 +9,14 @@ import (
 
 	"forklient/internal/api"
 	"forklient/internal/profile"
+	"forklient/internal/subscription"
+)
+
+// wgTestPriv/wgTestPub are throwaway keys: generated for the tests, never
+// used anywhere.
+const (
+	wgTestPriv = "mPvoNxt1cuFcDCnnD4CpnBXT1uchVW8tX0SH/AdM8V0="
+	wgTestPub  = "aDkVwy1e2jVl0q8bVmVm5bU5bWdY1b0m0M0o0="
 )
 
 // flowKey builds the key message for a name, for keys handled outside a form.
@@ -55,6 +63,46 @@ func execCmds(cmd tea.Cmd) {
 				_ = c()
 			}
 		}
+	}
+}
+
+// TestAddSourcePasteWGConf pastes a wg-quick config into Add source as one
+// bracketed paste (newlines inside): the form keeps it whole and the node is
+// stored as a wireguard node named after the comment above [Peer].
+func TestAddSourcePasteWGConf(t *testing.T) {
+	f := &Fake{}
+	f.Set.Doc = settingsDoc()
+	m := flowModel(f)
+	m.tab = tabNodes
+	flowUpdate(m, flowKey("a"))
+	conf := "[Interface]\nPrivateKey = " + wgTestPriv + "\nAddress = 10.0.0.2/32\n\n# NL-Amsterdam\n[Peer]\nPublicKey = " + wgTestPub +
+		"\nEndpoint = 198.51.100.7:51820\nAllowedIPs = 0.0.0.0/0"
+	// Several links may be pasted together: a bare link goes in first, the
+	// config arrives as its own bracketed paste.
+	typeText(m, "vless://example#nl-1")
+	flowUpdate(m, tea.KeyMsg{Type: tea.KeyRunes, Paste: true, Runes: []rune(conf)})
+	msg := runCmd(m.formKey("ctrl+s"))
+	flowUpdate(m, msg)
+	if len(f.Saved) != 1 {
+		t.Fatalf("saved %d documents, want 1 (calls: %v)", len(f.Saved), f.Calls)
+	}
+	p, err := profile.Parse([]byte(f.Saved[0].YAML), "work", "saved")
+	if err != nil {
+		t.Fatalf("parse saved yaml: %v", err)
+	}
+	// The config is carved out first, so its node lands before the link.
+	if len(p.Nodes) != 2 || p.Nodes[0].Name != "NL-Amsterdam" || p.Nodes[0].URI != strings.ReplaceAll(conf, "\n", "\n    ") &&
+		!strings.Contains(p.Nodes[0].URI, "PrivateKey") {
+		t.Fatalf("saved nodes = %+v", p.Nodes)
+	}
+	// The stored manual node must read back as the same wireguard endpoint.
+	got, err := subscription.ParseSource(p.Nodes[0].URI)
+	if err != nil || got.Outbound["type"] != "wireguard" || got.Name != "NL-Amsterdam" {
+		t.Fatalf("stored conf does not parse back: %v %+v", err, got)
+	}
+	// The first source attaches itself to the empty group.
+	if len(p.Groups[0].Members) != 1 || p.Groups[0].Members[0] != "manual:NL-Amsterdam" {
+		t.Fatalf("group members = %+v", p.Groups[0].Members)
 	}
 }
 

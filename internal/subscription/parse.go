@@ -41,8 +41,20 @@ func ParseLink(raw string) (Node, error) {
 		return parseSocksHTTP(raw, "socks", "socks5")
 	case "http", "https":
 		return parseSocksHTTP(raw, "http", "http")
+	case "wireguard", "wg":
+		return parseWireGuard(raw)
 	}
 	return Node{}, fmt.Errorf("subscription: unsupported scheme %q", scheme)
+}
+
+// ParseSource parses whatever a user stored as one node: a share link or a
+// wg-quick config. Manual nodes keep the original text, so both forms must
+// read back.
+func ParseSource(raw string) (Node, error) {
+	if IsWGConf(raw) {
+		return ParseWGConf(raw)
+	}
+	return ParseLink(raw)
 }
 
 // link is a share link split into its parts. Host keeps IPv6 addresses

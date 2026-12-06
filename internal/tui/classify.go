@@ -30,6 +30,17 @@ type classifiedSource struct {
 // An http(s) line is a node only when it carries node-only parts (user@host or
 // host:port with no path); a bare URL is a subscription.
 func classifyInput(input string) (nodes []subscription.Node, subs []string, skipped int) {
+	// A pasted wg-quick config is multi-line, so it is carved out before the
+	// per-line pass; the rest may still carry links next to the conf.
+	for _, block := range subscription.WGConfBlocks(input) {
+		n, err := subscription.ParseWGConf(block)
+		if err != nil {
+			skipped++
+			continue
+		}
+		nodes = append(nodes, n)
+	}
+	input = subscription.StripWGConfBlocks(input)
 	for _, raw := range strings.Split(input, "\n") {
 		line := strings.TrimSpace(raw)
 		if line == "" {

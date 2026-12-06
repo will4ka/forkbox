@@ -1,0 +1,31 @@
+name: wg-endpoint
+core: sing-box-lx
+groups:
+  - tag: proxy
+    strategy: fastest
+    test:
+      url: https://www.gstatic.com/generate_204
+      interval: 3m
+      tolerance: 50
+    members:
+      - manual:wg-home
+routing:
+  final: proxy
+test_nodes:
+  - tag: wg-home
+    name: wg-home
+    source: "manual:wg-home"
+    protocol: wireguard
+    outbound:
+      type: wireguard
+      address: [10.0.0.2/32]
+      private_key: mPvoNxt1cuFcDCnnD4CpnBXT1uchVW8tX0SH/AdM8V0=
+      mtu: 1280
+      peers:
+        - address: 192.0.2.10:51820
+          public_key: aDkVwy1e2jVl0q8bVmVm5bU5bWdY1b0m0M0o0=
+          allowed_ips: ["0.0.0.0/0", "::/0"]
+          pre_shared_key: FpCyhws9B4MkdzGhRcOtIdZzQSrPnhWqFxQcmkS1FHU=
+      jc: 4
+      jmin: 40
+      jmax: 70

@@ -32,7 +32,7 @@ func ResolveNodes(p *profile.Profile, subNodes map[string][]subscription.Node) (
 		}
 	}
 	for _, m := range p.Nodes {
-		n, err := subscription.ParseLink(m.URI)
+		n, err := subscription.ParseSource(m.URI)
 		if err != nil {
 			return nil, fmt.Errorf("configgen: node %q: %w", m.Name, err)
 		}

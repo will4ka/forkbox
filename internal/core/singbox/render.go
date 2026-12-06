@@ -49,7 +49,7 @@ func (r *renderer) warn(format string, args ...any) {
 }
 
 func (r *renderer) build() (map[string]any, error) {
-	outbounds, err := r.outbounds()
+	outbounds, endpoints, err := r.outbounds()
 	if err != nil {
 		return nil, err
 	}
@@ -82,6 +82,9 @@ func (r *renderer) build() (map[string]any, error) {
 		"outbounds": outbounds,
 		"dns":       dns,
 		"route":     route,
+	}
+	if len(endpoints) > 0 {
+		cfg["endpoints"] = endpoints
 	}
 	if exp := r.experimental(); exp != nil {
 		cfg["experimental"] = exp

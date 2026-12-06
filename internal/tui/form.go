@@ -26,6 +26,34 @@ type field struct {
 	Options []string
 	Note    string                 // dim text after the field
 	OnEnter func(m *Model) tea.Cmd // fAction only
+	// pasted holds a multi-line paste verbatim (a wg-quick config, a list
+	// of links). The one-line editor shows only a placeholder for it.
+	pasted string
+}
+
+// pastePlaceholder is what the one-line editor shows for a multi-line paste.
+const pastePlaceholder = "[pasted text, see note]"
+
+// pasteText stores a multi-line paste on the focused text field. Single-line
+// pastes go through the editor as ordinary typing.
+func (f *form) pasteText(text string) {
+	if f.cursor < 0 || f.fields[f.cursor].Kind != fText || !strings.Contains(text, "\n") {
+		return
+	}
+	fl := &f.fields[f.cursor]
+	// A paste joins whatever was typed before it: links and a config can be
+	// pasted into the same field one after another.
+	existing := strings.TrimSpace(f.textIn.Value())
+	if existing == pastePlaceholder {
+		existing = ""
+	}
+	if fl.pasted == "" && existing != "" {
+		fl.pasted = existing
+	}
+	fl.pasted = strings.TrimSpace(fl.pasted + "\n" + strings.TrimSpace(text))
+	fl.Value = pastePlaceholder
+	f.textIn.SetValue(pastePlaceholder)
+	f.textIn.SetCursor(len(pastePlaceholder))
 }
 
 // form is a modal editor. The model owns the open one (m.form); the fields
@@ -71,6 +99,10 @@ func (f *form) focus(i int) {
 	}
 	f.cursor = i
 	f.textIn.SetValue(f.fields[i].Value)
+	if f.fields[i].Kind == fText && f.fields[i].pasted != "" {
+		f.fields[i].Value = pastePlaceholder
+		f.textIn.SetValue(pastePlaceholder)
+	}
 	if f.fields[i].Kind == fText {
 		f.textIn.SetCursor(len(f.fields[i].Value))
 		f.textIn.Focus()
@@ -79,10 +111,18 @@ func (f *form) focus(i int) {
 	}
 }
 
-// syncText stores the editor content in the focused text field.
+// syncText stores the editor content in the focused text field. A field
+// holding a multi-line paste keeps it unless the user edits the placeholder.
 func (f *form) syncText() {
 	if f.cursor >= 0 && f.fields[f.cursor].Kind == fText {
-		f.fields[f.cursor].Value = f.textIn.Value()
+		v := f.textIn.Value()
+		if v == pastePlaceholder {
+			// keep fl.pasted
+			f.fields[f.cursor].Value = pastePlaceholder
+		} else {
+			f.fields[f.cursor].pasted = ""
+			f.fields[f.cursor].Value = v
+		}
 	}
 }
 
@@ -129,6 +169,9 @@ func (f *form) cycle(delta int) {
 func (f *form) value(label string) string {
 	for _, fl := range f.fields {
 		if fl.Label == label {
+			if fl.pasted != "" {
+				return fl.pasted
+			}
 			return fl.Value
 		}
 	}
@@ -202,6 +245,10 @@ func (m *Model) formUpdate(msg tea.KeyMsg) tea.Cmd {
 		}
 	}
 	if f.cursor >= 0 && f.fields[f.cursor].Kind == fText {
+		if msg.Paste {
+			f.pasteText(string(msg.Runes))
+			return nil
+		}
 		var cmd tea.Cmd
 		f.textIn, cmd = f.textIn.Update(msg)
 		return cmd

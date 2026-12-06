@@ -25,31 +25,36 @@ var transportsLX = map[string]bool{
 	"xhttp": true,
 }
 
-func (r *renderer) outbounds() ([]any, error) {
+// outbounds renders every node; wireguard nodes are returned separately for
+// the top-level "endpoints" array.
+func (r *renderer) outbounds() (outs []any, eps []any, err error) {
 	tags := make(map[string]bool)
-	var outs []any
 
 	for _, n := range r.in.Nodes {
 		if strings.TrimSpace(n.Tag) == "" {
-			return nil, fmt.Errorf("node %q: empty tag", n.Name)
+			return nil, nil, fmt.Errorf("node %q: empty tag", n.Name)
 		}
 		if tags[n.Tag] {
-			return nil, fmt.Errorf("duplicate outbound tag %q", n.Tag)
+			return nil, nil, fmt.Errorf("duplicate outbound tag %q", n.Tag)
 		}
 		ob := cloneMap(n.Outbound)
 		if ob == nil {
-			return nil, fmt.Errorf("node %q: no outbound object", n.Tag)
+			return nil, nil, fmt.Errorf("node %q: no outbound object", n.Tag)
 		}
 		if t, _ := ob["type"].(string); t == "" {
-			return nil, fmt.Errorf("node %q: outbound has no type", n.Tag)
+			return nil, nil, fmt.Errorf("node %q: outbound has no type", n.Tag)
 		}
 		ob["tag"] = n.Tag
 		r.checkTransport(n, ob)
 		tags[n.Tag] = true
+		if ob["type"] == "wireguard" {
+			eps = append(eps, ob)
+			continue
+		}
 		outs = append(outs, ob)
 	}
 	if tags[tagDirect] {
-		return nil, fmt.Errorf("outbound tag %q is reserved", tagDirect)
+		return nil, nil, fmt.Errorf("outbound tag %q is reserved", tagDirect)
 	}
 	tags[tagDirect] = true
 	outs = append(outs, map[string]any{"type": "direct", "tag": tagDirect})
@@ -65,16 +70,16 @@ func (r *renderer) outbounds() ([]any, error) {
 			continue
 		}
 		if tags[sub.ID] {
-			return nil, fmt.Errorf("subscription %q: tag collides with another outbound", sub.ID)
+			return nil, nil, fmt.Errorf("subscription %q: tag collides with another outbound", sub.ID)
 		}
 		members := nodeSourceTags(r.in.Nodes, "sub:"+sub.ID)
 		if len(members) == 0 {
-			return nil, fmt.Errorf("subscription %s has no nodes", sub.ID)
+			return nil, nil, fmt.Errorf("subscription %s has no nodes", sub.ID)
 		}
 		test := profile.TestOptions{URL: defaultTestURL, Tolerance: defaultTolerance}
 		pair, err := r.groupOutbounds(sub.ID, profile.Fastest, test, profile.BalancerOptions{}, members)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		outs = append(outs, pair...)
 		tags[sub.ID] = true
@@ -84,30 +89,30 @@ func (r *renderer) outbounds() ([]any, error) {
 	for i := range r.p.Groups {
 		g := &r.p.Groups[i]
 		if strings.TrimSpace(g.Tag) == "" {
-			return nil, fmt.Errorf("group %d: empty tag", i)
+			return nil, nil, fmt.Errorf("group %d: empty tag", i)
 		}
 		if tags[g.Tag] {
-			return nil, fmt.Errorf("group %q: tag collides with another outbound", g.Tag)
+			return nil, nil, fmt.Errorf("group %q: tag collides with another outbound", g.Tag)
 		}
 		var members []string
 		for _, m := range g.Members {
 			expanded, err := r.memberTags(m, subs, nodeTags, groups)
 			if err != nil {
-				return nil, fmt.Errorf("group %q: %w", g.Tag, err)
+				return nil, nil, fmt.Errorf("group %q: %w", g.Tag, err)
 			}
 			members = append(members, expanded...)
 		}
 		if len(members) == 0 {
-			return nil, fmt.Errorf("group %q has no members", g.Tag)
+			return nil, nil, fmt.Errorf("group %q has no members", g.Tag)
 		}
 		pair, err := r.groupOutbounds(g.Tag, g.Strategy, g.Test, g.Balancer, members)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		outs = append(outs, pair...)
 		tags[g.Tag] = true
 	}
-	return outs, nil
+	return outs, eps, nil
 }
 
 // checkTransport warns about node transports the core may not implement.

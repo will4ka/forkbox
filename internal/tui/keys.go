@@ -862,20 +862,14 @@ func (m *Model) openCloneProfileForm(src string) {
 // input is classified on save, so the user never chooses a kind up front.
 func (m *Model) openAddSourceForm() {
 	f := newForm("Add source", []field{
-		{Kind: fInfo, Label: "Paste a node link, a subscription URL or a subscription body.", Note: "one per line"},
-		{Kind: fText, Label: "Link or URL"},
-		{Kind: fText, Label: "Subscription body", Note: "base64 or links separated by spaces"},
+		{Kind: fInfo, Label: "Paste a node link, a subscription URL,", Note: "a subscription body or a WireGuard .conf"},
+		{Kind: fText, Label: "Paste here", Note: "several items: one per line"},
 	})
 	f.Save = func(_ *Model) tea.Cmd {
-		input := strings.TrimSpace(f.value("Link or URL"))
-		body := strings.TrimSpace(f.value("Subscription body"))
-		if input == "" && body == "" {
-			f.errText = "Paste a link, a URL or a subscription body."
+		text := strings.TrimSpace(f.value("Paste here"))
+		if text == "" {
+			f.errText = "Paste a link, a URL, a subscription body or a WireGuard .conf."
 			return nil
-		}
-		text := input
-		if body != "" {
-			text += "\n" + strings.Join(strings.Fields(body), "\n")
 		}
 		nodes, subs, skipped := classifyInput(text)
 		if len(nodes) == 0 && len(subs) == 0 {

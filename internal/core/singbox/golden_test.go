@@ -48,6 +48,8 @@ func goldenCases() []goldenCase {
 		withClash("final-block", CoreLX),
 		withClash("geo-tld", CoreLX),
 		withClash("folded-subscription", CoreLX),
+		// A wireguard node goes to "endpoints", not "outbounds".
+		withClash("wg-endpoint", CoreLX),
 		{name: "clash-off", core: CoreLX},
 	}
 }
