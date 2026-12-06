@@ -1,0 +1,427 @@
+package tui
+
+import (
+	"strings"
+	"testing"
+	"time"
+
+	tea "github.com/charmbracelet/bubbletea"
+
+	"forklient/internal/api"
+	"forklient/internal/profile"
+)
+
+// flowKey builds the key message for a name, for keys handled outside a form.
+func flowKey(k string) tea.KeyMsg {
+	switch k {
+	case "enter":
+		return tea.KeyMsg{Type: tea.KeyEnter}
+	case "esc":
+		return tea.KeyMsg{Type: tea.KeyEsc}
+	case "tab":
+		return tea.KeyMsg{Type: tea.KeyTab}
+	case "up":
+		return tea.KeyMsg{Type: tea.KeyUp}
+	case "down":
+		return tea.KeyMsg{Type: tea.KeyDown}
+	case "ctrl+s":
+		return tea.KeyMsg{Type: tea.KeyCtrlS}
+	}
+	return tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(k)}
+}
+
+func flowUpdate(m *Model, msg tea.Msg) tea.Cmd {
+	_, cmd := m.Update(msg)
+	return cmd
+}
+
+func runCmd(cmd tea.Cmd) tea.Msg {
+	if cmd == nil {
+		return nil
+	}
+	return cmd()
+}
+
+// execCmds runs a batch one level deep: enough to execute the API commands
+// without waiting on the info-clear timers inside their handlers.
+func execCmds(cmd tea.Cmd) {
+	if cmd == nil {
+		return
+	}
+	msg := cmd()
+	if batch, ok := msg.(tea.BatchMsg); ok {
+		for _, c := range batch {
+			if c != nil {
+				_ = c()
+			}
+		}
+	}
+}
+
+func typeText(m *Model, s string) {
+	for _, r := range s {
+		m.formKey(string(r))
+	}
+}
+
+func countCalls(f *Fake, prefix string) int {
+	n := 0
+	for _, c := range f.Calls {
+		if c == prefix || strings.HasPrefix(c, prefix+":") {
+			n++
+		}
+	}
+	return n
+}
+
+func settingsYAML() string {
+	return `version: 1
+name: work
+description: test description
+core: sing-box-lx
+engine:
+  mode: tun
+  log_level: info
+inbounds:
+  tun:
+    enabled: true
+    mtu: 9000
+    stack: mixed
+    auto_route: true
+  mixed:
+    enabled: true
+    port: 2080
+  http:
+    enabled: false
+    port: 0
+  socks:
+    enabled: false
+    port: 0
+dns:
+  strategy: prefer_ipv4
+  servers:
+    - type: https
+      tag: proxy-dns
+      server: 1.1.1.1
+      server_port: 443
+      detour: proxy
+    - type: udp
+      tag: direct-dns
+      server: 8.8.8.8
+      server_port: 53
+groups:
+  - tag: proxy
+    strategy: fastest
+routing:
+  final: proxy
+`
+}
+
+func settingsDoc() api.ProfileDoc {
+	return api.ProfileDoc{
+		Name: "work", YAML: settingsYAML(), Revision: "rev-1", ETag: "etag-1", Active: true,
+	}
+}
+
+// openSettings drives the fetch command of the settings flow.
+func openSettings(t *testing.T, m *Model) {
+	t.Helper()
+	msg := runCmd(flowUpdate(m, flowKey(",")))
+	if msg == nil {
+		t.Fatal("settings command returned no message")
+	}
+	flowUpdate(m, msg)
+	if m.form == nil {
+		t.Fatal("settings form not open")
+	}
+}
+
+func flowModel(f *Fake) *Model {
+	m := New(f, Options{PollEvery: time.Second, Now: fixedNow})
+	m.width, m.height = 120, 40
+	return m
+}
+
+func TestHelpToggle(t *testing.T) {
+	f := &Fake{}
+	m := flowModel(f)
+
+	flowUpdate(m, flowKey("?"))
+	if !m.help {
+		t.Fatal("? did not open help")
+	}
+	flowUpdate(m, flowKey("a"))
+	if m.confirm != nil {
+		t.Fatalf("key a acted while help was open: %+v", m.confirm)
+	}
+	if f.Called("Apply") {
+		t.Fatalf("apply ran while help was open: %v", f.Calls)
+	}
+	flowUpdate(m, flowKey("esc"))
+	if m.help {
+		t.Fatal("esc did not close help")
+	}
+}
+
+func TestProfileCreateCloneDelete(t *testing.T) {
+	f := &Fake{}
+	f.Set.Doc = settingsDoc()
+	f.Set.Profiles = api.ProfilesList{
+		Active: "work",
+		Items: []api.ProfileSummary{
+			{Name: "work", Core: "sing-box-lx", Active: true},
+			{Name: "other", Core: "sing-box-lx"},
+		},
+	}
+	m := flowModel(f)
+	m.profiles = f.Set.Profiles
+	m.tab = tabProfiles
+
+	flowUpdate(m, flowKey("n"))
+	if m.form == nil {
+		t.Fatal("new profile form not open")
+	}
+	typeText(m, "test")
+	msg := runCmd(m.formKey("ctrl+s"))
+	flowUpdate(m, msg)
+	if countCalls(f, "CreateProfile:test:") == 0 {
+		t.Fatalf("CreateProfile not called, calls: %v", f.Calls)
+	}
+	if m.form == nil {
+		t.Fatal("settings form for the created profile not open")
+	}
+	if !strings.Contains(m.form.title, "Settings: ") {
+		t.Fatalf("form title = %q, want Settings", m.form.title)
+	}
+	m.formKey("esc")
+
+	flowUpdate(m, flowKey("c"))
+	if m.form == nil {
+		t.Fatal("clone form not open")
+	}
+	if got := m.form.value("Name"); got != "work-copy" {
+		t.Fatalf("clone name = %q, want work-copy", got)
+	}
+	msg = runCmd(m.formKey("ctrl+s"))
+	flowUpdate(m, msg)
+	if !f.Called("CreateProfile:work-copy") {
+		t.Fatalf("clone CreateProfile not called, calls: %v", f.Calls)
+	}
+	m.formKey("esc")
+
+	flowUpdate(m, flowKey("j"))
+	flowUpdate(m, flowKey("x"))
+	if m.confirm == nil || !strings.Contains(m.confirm.text, "Delete profile other?") {
+		t.Fatalf("delete confirmation = %+v", m.confirm)
+	}
+	msg = runCmd(flowUpdate(m, flowKey("y")))
+	flowUpdate(m, msg)
+	if !f.Called("DeleteProfile:other") {
+		t.Fatalf("DeleteProfile not called, calls: %v", f.Calls)
+	}
+
+	before := countCalls(f, "DeleteProfile:")
+	flowUpdate(m, flowKey("x"))
+	flowUpdate(m, flowKey("n"))
+	if got := countCalls(f, "DeleteProfile:"); got != before {
+		t.Fatalf("DeleteProfile ran after n: %v", f.Calls)
+	}
+}
+
+func TestSettingsSave(t *testing.T) {
+	f := &Fake{}
+	f.Set.Doc = settingsDoc()
+	f.Set.Cores = api.CoresList{Items: []api.CoreInfo{
+		{Name: "sing-box-lx", Installed: []string{"1.14.7"}, Current: "1.14.7"},
+	}}
+	m := flowModel(f)
+	openSettings(t, m)
+
+	m.form.set("Mode", "proxy")
+	m.form.set("Mixed port", "1234")
+
+	msg := runCmd(flowUpdate(m, flowKey("ctrl+s")))
+	if msg == nil {
+		t.Fatal("save command returned no message")
+	}
+	flowUpdate(m, msg)
+
+	if !f.Called("ValidateProfile") {
+		t.Fatalf("ValidateProfile not called, calls: %v", f.Calls)
+	}
+	if len(f.Saved) != 1 {
+		t.Fatalf("saved %d documents, want 1 (calls: %v)", len(f.Saved), f.Calls)
+	}
+	if f.Saved[0].IfMatch != "etag-1" {
+		t.Fatalf("If-Match = %q, want etag-1", f.Saved[0].IfMatch)
+	}
+	p, err := profile.Parse([]byte(f.Saved[0].YAML), "work", "saved")
+	if err != nil {
+		t.Fatalf("parse saved yaml: %v", err)
+	}
+	if p.Engine.Mode != profile.ModeProxy {
+		t.Fatalf("saved mode = %q, want proxy", p.Engine.Mode)
+	}
+	if p.Inbounds.Mixed.Port != 1234 || !p.Inbounds.Mixed.Enabled {
+		t.Fatalf("saved mixed inbound = %+v, want port 1234 enabled", p.Inbounds.Mixed)
+	}
+	if m.form != nil {
+		t.Fatal("form still open after a successful save")
+	}
+	if m.confirm == nil || m.confirm.kind != "apply" {
+		t.Fatalf("apply confirmation = %+v", m.confirm)
+	}
+	if !strings.Contains(m.confirm.text, "Apply the saved profile now?") {
+		t.Fatalf("confirmation text = %q", m.confirm.text)
+	}
+
+	runCmd(flowUpdate(m, flowKey("y")))
+	if !f.Called("Apply") {
+		t.Fatalf("Apply not called, calls: %v", f.Calls)
+	}
+}
+
+func TestSettingsValidationAndConflict(t *testing.T) {
+	f := &Fake{}
+	f.Set.Doc = settingsDoc()
+	m := flowModel(f)
+	openSettings(t, m)
+
+	f.Set.Validate = api.ValidateResult{Errors: []string{"engine mode is invalid"}}
+	msg := runCmd(flowUpdate(m, flowKey("ctrl+s")))
+	flowUpdate(m, msg)
+	if m.form == nil {
+		t.Fatal("form closed on validation errors")
+	}
+	if !strings.Contains(m.form.errText, "engine mode is invalid") {
+		t.Fatalf("form error = %q", m.form.errText)
+	}
+	if f.Called("SaveProfile") {
+		t.Fatalf("SaveProfile ran with validation errors: %v", f.Calls)
+	}
+
+	// A save conflict keeps the form open with the reload hint.
+	f2 := &Fake{}
+	f2.Set.Doc = settingsDoc()
+	m2 := flowModel(f2)
+	openSettings(t, m2)
+	f2.Err = &api.APIError{Status: 409, Code: "conflict", Message: "revision mismatch"}
+	msg = runCmd(flowUpdate(m2, flowKey("ctrl+s")))
+	flowUpdate(m2, msg)
+	if m2.form == nil {
+		t.Fatal("form closed on a 409")
+	}
+	if !strings.Contains(m2.form.errText, "The profile changed on disk; press r to reload.") {
+		t.Fatalf("conflict error = %q", m2.form.errText)
+	}
+	if f2.Called("SaveProfile") {
+		t.Fatalf("SaveProfile ran on a conflict: %v", f2.Calls)
+	}
+}
+
+func TestSubscriptionFlows(t *testing.T) {
+	f := &Fake{}
+	f.Set.Subs = []api.SubscriptionInfo{{ID: "sub-1", URL: "https://old.example"}}
+	m := flowModel(f)
+	m.subs = f.Set.Subs
+	m.tab = tabSubscriptions
+
+	flowUpdate(m, flowKey("a"))
+	if m.form == nil {
+		t.Fatal("add subscription form not open")
+	}
+	typeText(m, "https://example.com/sub")
+	msg := runCmd(m.formKey("ctrl+s"))
+	flowUpdate(m, msg)
+	if !f.Called("AddSubscription:https://example.com/sub:") {
+		t.Fatalf("AddSubscription not called with the URL and an empty id, calls: %v", f.Calls)
+	}
+
+	runCmd(flowUpdate(m, flowKey("u")))
+	if !f.Called("UpdateSubscription:sub-1") {
+		t.Fatalf("UpdateSubscription not called, calls: %v", f.Calls)
+	}
+
+	flowUpdate(m, flowKey("x"))
+	if m.confirm == nil || !strings.Contains(m.confirm.text, "Remove subscription sub-1?") {
+		t.Fatalf("remove confirmation = %+v", m.confirm)
+	}
+	msg = runCmd(flowUpdate(m, flowKey("y")))
+	flowUpdate(m, msg)
+	if !f.Called("DeleteSubscription:sub-1") {
+		t.Fatalf("DeleteSubscription not called, calls: %v", f.Calls)
+	}
+}
+
+func TestManualNodeAndCoreSwitch(t *testing.T) {
+	f := &Fake{}
+	f.Set.Doc = settingsDoc()
+	m := flowModel(f)
+	m.tab = tabNodes
+
+	flowUpdate(m, flowKey("a"))
+	if m.form == nil {
+		t.Fatal("add node form not open")
+	}
+	typeText(m, "nl-1")
+	m.formKey("tab")
+	typeText(m, "vless://example")
+	msg := runCmd(m.formKey("ctrl+s"))
+	flowUpdate(m, msg)
+	if len(f.Saved) != 1 {
+		t.Fatalf("saved %d documents, want 1 (calls: %v)", len(f.Saved), f.Calls)
+	}
+	p, err := profile.Parse([]byte(f.Saved[0].YAML), "work", "saved")
+	if err != nil {
+		t.Fatalf("parse saved yaml: %v", err)
+	}
+	found := false
+	for _, n := range p.Nodes {
+		if n.Name == "nl-1" && n.URI == "vless://example" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("saved nodes = %+v, want nl-1", p.Nodes)
+	}
+
+	f.Set.Cores = api.CoresList{Items: []api.CoreInfo{
+		{Name: "sing-box-lx", Installed: []string{"1.14.7"}, Current: "1.14.7"},
+		{Name: "xray", Installed: []string{"25.1"}, Current: "25.1"},
+	}}
+	f.Set.Profiles = api.ProfilesList{
+		Active: "work",
+		Items:  []api.ProfileSummary{{Name: "work", Core: "sing-box-lx", Active: true}},
+	}
+	m.cores = f.Set.Cores
+	m.profiles = f.Set.Profiles
+	m.tab = tabCores
+	m.cursorCores = 0
+
+	flowUpdate(m, flowKey("j"))
+	flowUpdate(m, flowKey("enter"))
+	if m.confirm == nil || m.confirm.kind != "usecore" {
+		t.Fatalf("core switch confirmation = %+v", m.confirm)
+	}
+	if !strings.Contains(m.confirm.text, "Use core xray for profile work?") {
+		t.Fatalf("confirmation text = %q", m.confirm.text)
+	}
+
+	msg = runCmd(flowUpdate(m, flowKey("y")))
+	next := flowUpdate(m, msg)
+	execCmds(next)
+
+	if len(f.Saved) != 2 {
+		t.Fatalf("saved %d documents, want 2 (calls: %v)", len(f.Saved), f.Calls)
+	}
+	switched, err := profile.Parse([]byte(f.Saved[1].YAML), "work", "saved")
+	if err != nil {
+		t.Fatalf("parse switched yaml: %v", err)
+	}
+	if switched.Core != "xray" {
+		t.Fatalf("saved core = %q, want xray", switched.Core)
+	}
+	if !f.Called("Apply") {
+		t.Fatalf("Apply not called after the core switch, calls: %v", f.Calls)
+	}
+}

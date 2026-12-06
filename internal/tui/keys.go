@@ -1,13 +1,30 @@
 package tui
 
 import (
+	"fmt"
+	"net"
+	"sort"
+	"strconv"
+	"strings"
+
 	tea "github.com/charmbracelet/bubbletea"
 
 	"forklient/internal/api"
+	"forklient/internal/profile"
+	"forklient/internal/routing"
 )
 
 // handleKey dispatches a key that is not consumed by a text input.
 func (m *Model) handleKey(k string) tea.Cmd {
+	if m.help {
+		switch k {
+		case "?", "esc":
+			m.help = false
+		case "q", "ctrl+c":
+			return tea.Quit
+		}
+		return nil
+	}
 	if m.confirm != nil {
 		return m.handleConfirm(k)
 	}
@@ -16,6 +33,11 @@ func (m *Model) handleKey(k string) tea.Cmd {
 	}
 
 	switch k {
+	case "?":
+		m.help = true
+		return nil
+	case ",":
+		return m.cmdOpenSettings()
 	case "ctrl+c", "q":
 		return tea.Quit
 	case "[":
@@ -29,13 +51,8 @@ func (m *Model) handleKey(k string) tea.Cmd {
 		return nil
 	}
 
-	if len(k) == 1 && k[0] >= '1' && k[0] <= '7' {
-		n := int(k[0] - '1')
-		if m.tab == tabLogs && n < 4 {
-			m.setLogSource(n)
-			return nil
-		}
-		return m.setTab(n)
+	if len(k) == 1 && k[0] >= '1' && k[0] <= '8' {
+		return m.setTab(int(k[0] - '1'))
 	}
 
 	switch m.tab {
@@ -47,6 +64,8 @@ func (m *Model) handleKey(k string) tea.Cmd {
 		return m.handleGroupKeys(k)
 	case tabProfiles:
 		return m.handleProfileKeys(k)
+	case tabSubscriptions:
+		return m.handleSubKeys(k)
 	case tabCores:
 		return m.handleCoreKeys(k)
 	case tabLogs:
@@ -96,19 +115,34 @@ func (m *Model) setLogSource(n int) {
 	m.refreshLogs()
 }
 
+// cycleLogSource walks all, daemon, core and api in order.
+func (m *Model) cycleLogSource() {
+	order := []string{"", api.SourceDaemon, api.SourceCore, api.SourceAPI}
+	i := 0
+	for j, s := range order {
+		if s == m.logSource {
+			i = j
+		}
+	}
+	m.logSource = order[(i+1)%len(order)]
+	m.refreshLogs()
+}
+
 func (m *Model) handleStatusKeys(k string) tea.Cmd {
 	switch k {
-	case "a", "A":
-		m.confirm = &confirmState{kind: "apply", text: "Применить конфигурацию и перезапустить VPN?"}
-	case "s", "S":
-		return m.cmdDown()
-	case "r", "R":
-		return m.cmdRestart()
-	case "u", "U":
+	case "a":
+		m.confirm = &confirmState{kind: "apply", text: "Apply the active profile now? The core restarts."}
+	case "s":
+		m.confirm = &confirmState{kind: "disconnect", text: "Disconnect and stop the core?"}
+	case "r":
+		m.confirm = &confirmState{kind: "restart", text: "Restart the core now?"}
+	case "u":
 		return func() tea.Msg {
 			v, err := m.api.Up(m.ctx)
 			return apiMsg{"up", v, err}
 		}
+	case "e":
+		return m.cmdOpenSettings()
 	}
 	return nil
 }
@@ -121,15 +155,23 @@ func (m *Model) handleNodeKeys(k string) tea.Cmd {
 	case "k", "up":
 		m.cursorNodes = clamp(m.cursorNodes-1, 0, len(m.nodeRows())-1)
 		m.nodeTable.SetCursor(m.cursorNodes)
+	case "enter":
+		if n, ok := m.selectedNode(); ok && n.Group != "" {
+			return m.cmdSelect(n.Group, n.Tag)
+		}
 	case "/":
 		m.filtering = true
 		m.filterIn.Focus()
-	case "s":
+	case "o":
 		m.sortByDelay = !m.sortByDelay
 		if m.sortByDelay {
 			m.sortNodes()
+		} else {
+			sort.SliceStable(m.nodes, func(i, j int) bool { return m.nodes[i].Tag < m.nodes[j].Tag })
 		}
 		m.rebuildNodeTable()
+	case "a":
+		m.openAddNodeForm()
 	case "t":
 		if n, ok := m.selectedNode(); ok {
 			return m.cmdTest([]string{n.Tag})
@@ -188,11 +230,53 @@ func (m *Model) handleProfileKeys(k string) tea.Cmd {
 	case "enter":
 		if len(m.profiles.Items) > 0 {
 			name := m.profiles.Items[m.cursorProfiles].Name
-			text := "Активировать профиль «" + name + "»?"
-			if m.status.State == "running" || m.status.State == "degraded" {
-				text += " VPN будет перезапущен."
+			return m.cmdActivate(name)
+		}
+	case "n":
+		m.openNewProfileForm()
+	case "e":
+		return m.cmdOpenSettings()
+	case "c":
+		if len(m.profiles.Items) > 0 {
+			m.openCloneProfileForm(m.profiles.Items[m.cursorProfiles].Name)
+		}
+	case "x":
+		if len(m.profiles.Items) > 0 {
+			p := m.profiles.Items[m.cursorProfiles]
+			if p.Active {
+				m.flash(fmt.Sprintf("Profile %s is active; it cannot be deleted.", p.Name))
+				return nil
 			}
-			m.confirm = &confirmState{kind: "activate", text: text, arg: name}
+			m.confirm = &confirmState{
+				kind: "deleteprofile",
+				text: "Delete profile " + p.Name + "?",
+				arg:  p.Name,
+			}
+		}
+	}
+	return nil
+}
+
+func (m *Model) handleSubKeys(k string) tea.Cmd {
+	switch k {
+	case "j", "down":
+		m.cursorSubs = clamp(m.cursorSubs+1, 0, len(m.subs)-1)
+	case "k", "up":
+		m.cursorSubs = clamp(m.cursorSubs-1, 0, len(m.subs)-1)
+	case "a":
+		m.openAddSubForm()
+	case "u":
+		if len(m.subs) > 0 {
+			return m.cmdUpdateSub(m.subs[m.cursorSubs].ID)
+		}
+	case "x":
+		if len(m.subs) > 0 {
+			id := m.subs[m.cursorSubs].ID
+			m.confirm = &confirmState{
+				kind: "delsub",
+				text: "Remove subscription " + id + "?",
+				arg:  id,
+			}
 		}
 	}
 	return nil
@@ -208,13 +292,36 @@ func (m *Model) handleCoreKeys(k string) tea.Cmd {
 		m.cursorCores = clamp(m.cursorCores+1, 0, len(m.cores.Items)-1)
 	case "k", "up":
 		m.cursorCores = clamp(m.cursorCores-1, 0, len(m.cores.Items)-1)
-	case "i", "I":
+	case "enter":
+		if len(c.Installed) == 0 {
+			m.flash(fmt.Sprintf("Core %s is not installed; press i to install.", c.Name))
+			return nil
+		}
+		active := m.activeProfileName()
+		if active == "" {
+			m.flash("No active profile to switch the core for.")
+			return nil
+		}
+		if m.activeProfileCore(active) == c.Name {
+			m.flash(fmt.Sprintf("Profile %s already uses core %s.", active, c.Name))
+			return nil
+		}
+		m.confirm = &confirmState{
+			kind: "usecore",
+			text: fmt.Sprintf("Use core %s for profile %s? The core restarts.", c.Name, active),
+			arg:  c.Name,
+		}
+	case "i":
 		return m.cmdInstall(c.Name)
-	case "u", "U":
+	case "u":
 		return m.cmdUpdate(c.Name)
-	case "d", "D":
-		return m.cmdSetDefaultCore(c.Name)
-	case "x", "X":
+	case "d":
+		m.confirm = &confirmState{
+			kind: "defaultcore",
+			text: fmt.Sprintf("Use core %s as the default for new profiles?", c.Name),
+			arg:  c.Name,
+		}
+	case "x":
 		version := c.Current
 		if version == "" && len(c.Installed) > 0 {
 			version = c.Installed[len(c.Installed)-1]
@@ -222,7 +329,7 @@ func (m *Model) handleCoreKeys(k string) tea.Cmd {
 		if version != "" {
 			m.confirm = &confirmState{
 				kind: "removecore",
-				text: "Удалить версию " + version + " ядра «" + c.Name + "»?",
+				text: fmt.Sprintf("Remove core %s version %s?", c.Name, version),
 				arg:  c.Name, arg2: version,
 			}
 		}
@@ -249,6 +356,8 @@ func (m *Model) handleLogKeys(k string) tea.Cmd {
 		if m.logFollow {
 			m.logVP.GotoBottom()
 		}
+	case "l":
+		m.cycleLogSource()
 	case "/":
 		m.searching = true
 		m.searchIn.Focus()
@@ -262,12 +371,12 @@ func (m *Model) handleConnectionKeys(k string) tea.Cmd {
 		m.cursorConnections = clamp(m.cursorConnections+1, 0, len(m.connections)-1)
 	case "k", "up":
 		m.cursorConnections = clamp(m.cursorConnections-1, 0, len(m.connections)-1)
-	case "x", "X":
+	case "x":
 		if len(m.connections) > 0 {
 			c := m.connections[m.cursorConnections]
 			m.confirm = &confirmState{
 				kind: "closeconn",
-				text: "Закрыть соединение к " + c.Host + "?",
+				text: "Close connection " + c.ID + "?",
 				arg:  c.ID,
 			}
 		}
@@ -289,11 +398,500 @@ func (m *Model) handleConfirm(k string) tea.Cmd {
 			return m.cmdRemoveCore(c.arg, c.arg2)
 		case "closeconn":
 			return m.cmdCloseConn(c.arg)
+		case "deleteprofile":
+			return m.cmdDeleteProfile(c.arg)
+		case "delsub":
+			return m.cmdDeleteSub(c.arg)
+		case "usecore":
+			return m.cmdUseCore(c.arg)
+		case "defaultcore":
+			return m.cmdSetDefaultCore(c.arg)
+		case "restart":
+			return m.cmdRestart()
+		case "disconnect":
+			return m.cmdDown()
 		}
 	case "n", "N", "esc":
 		m.confirm = nil
 	}
 	return nil
+}
+
+// activeProfileName is the name of the active profile as the lists know it.
+func (m *Model) activeProfileName() string {
+	if m.profiles.Active != "" {
+		return m.profiles.Active
+	}
+	if m.status.ActiveProfile != "" {
+		return m.status.ActiveProfile
+	}
+	for _, p := range m.profiles.Items {
+		if p.Active {
+			return p.Name
+		}
+	}
+	return ""
+}
+
+// activeProfileCore is the core the named profile is configured with.
+func (m *Model) activeProfileCore(name string) string {
+	for _, p := range m.profiles.Items {
+		if p.Name == name {
+			return p.Core
+		}
+	}
+	return ""
+}
+
+// Commands behind the editing flows.
+
+func (m *Model) cmdOpenSettings() tea.Cmd {
+	return func() tea.Msg {
+		v, err := m.api.ActiveProfileDoc(m.ctx)
+		return apiMsg{"settingsopen", v, err}
+	}
+}
+
+func (m *Model) cmdReloadSettings() tea.Cmd {
+	return func() tea.Msg {
+		v, err := m.api.ActiveProfileDoc(m.ctx)
+		return apiMsg{"settingsreload", v, err}
+	}
+}
+
+func (m *Model) cmdSaveSettings(name, yamlText, ifMatch string) tea.Cmd {
+	return func() tea.Msg {
+		res, err := m.api.ValidateProfile(m.ctx, yamlText)
+		if err != nil {
+			return apiMsg{"settingsave", nil, err}
+		}
+		if len(res.Errors) > 0 {
+			return apiMsg{"settingsave", formSaveResult{name: name, errors: res.Errors, warnings: res.Warnings}, nil}
+		}
+		if _, err := m.api.SaveProfile(m.ctx, name, yamlText, ifMatch); err != nil {
+			return apiMsg{"settingsave", nil, err}
+		}
+		return apiMsg{"settingsave", formSaveResult{name: name, warnings: res.Warnings}, nil}
+	}
+}
+
+func (m *Model) cmdCreateProfile(name, clone string) tea.Cmd {
+	return func() tea.Msg {
+		v, err := m.api.CreateProfile(m.ctx, name, clone)
+		return apiMsg{"profilecreated", v, err}
+	}
+}
+
+func (m *Model) cmdDeleteProfile(name string) tea.Cmd {
+	return func() tea.Msg {
+		err := m.api.DeleteProfile(m.ctx, name)
+		return apiMsg{"profiledelete", name, err}
+	}
+}
+
+func (m *Model) cmdAddNode(name, uri string) tea.Cmd {
+	return func() tea.Msg {
+		doc, err := m.api.ActiveProfileDoc(m.ctx)
+		if err != nil {
+			return apiMsg{"nodeadd", nil, err}
+		}
+		p, err := profile.Parse([]byte(doc.YAML), doc.Name, doc.Name)
+		if err != nil {
+			return apiMsg{"nodeadd", nil, err}
+		}
+		replaced := false
+		for i := range p.Nodes {
+			if p.Nodes[i].Name == name {
+				p.Nodes[i].URI = uri
+				replaced = true
+			}
+		}
+		if !replaced {
+			p.Nodes = append(p.Nodes, profile.ManualNode{Name: name, URI: uri})
+		}
+		p, res, yamlText, err := m.prepareProfile(p)
+		if err != nil {
+			return apiMsg{"nodeadd", nil, err}
+		}
+		if len(res.Errors) > 0 {
+			return apiMsg{"nodeadd", formSaveResult{name: name, profile: p.Name, errors: res.Errors, warnings: res.Warnings}, nil}
+		}
+		if _, err := m.api.SaveProfile(m.ctx, doc.Name, yamlText, doc.ETag); err != nil {
+			return apiMsg{"nodeadd", nil, err}
+		}
+		return apiMsg{"nodeadd", formSaveResult{name: name, profile: p.Name, warnings: res.Warnings}, nil}
+	}
+}
+
+func (m *Model) cmdUseCore(core string) tea.Cmd {
+	return func() tea.Msg {
+		doc, err := m.api.ActiveProfileDoc(m.ctx)
+		if err != nil {
+			return apiMsg{"coreused", "", err}
+		}
+		p, err := profile.Parse([]byte(doc.YAML), doc.Name, doc.Name)
+		if err != nil {
+			return apiMsg{"coreused", "", err}
+		}
+		p.Core = core
+		p, res, yamlText, err := m.prepareProfile(p)
+		if err != nil {
+			return apiMsg{"coreused", "", err}
+		}
+		if len(res.Errors) > 0 {
+			return apiMsg{"coreused", "", fmt.Errorf("%s", strings.Join(res.Errors, "; "))}
+		}
+		if _, err := m.api.SaveProfile(m.ctx, doc.Name, yamlText, doc.ETag); err != nil {
+			return apiMsg{"coreused", "", err}
+		}
+		return apiMsg{"coreused", core, nil}
+	}
+}
+
+// prepareProfile normalizes, canonicalizes and validates a profile before a
+// save, so every editing flow shares the same checks.
+func (m *Model) prepareProfile(p *profile.Profile) (*profile.Profile, api.ValidateResult, string, error) {
+	profile.Normalize(p)
+	data, err := profile.Canonical(p)
+	if err != nil {
+		return p, api.ValidateResult{}, "", err
+	}
+	yamlText := string(data)
+	res, err := m.api.ValidateProfile(m.ctx, yamlText)
+	if err != nil {
+		return p, api.ValidateResult{}, "", err
+	}
+	return p, res, yamlText, nil
+}
+
+func (m *Model) cmdAddSub(url, id string) tea.Cmd {
+	return func() tea.Msg {
+		_, err := m.api.AddSubscription(m.ctx, url, id)
+		return apiMsg{"subadd", nil, err}
+	}
+}
+
+func (m *Model) cmdUpdateSub(id string) tea.Cmd {
+	return func() tea.Msg {
+		_, err := m.api.UpdateSubscription(m.ctx, id)
+		return apiMsg{"subupdate", id, err}
+	}
+}
+
+func (m *Model) cmdDeleteSub(id string) tea.Cmd {
+	return func() tea.Msg {
+		err := m.api.DeleteSubscription(m.ctx, id)
+		return apiMsg{"subdelete", id, err}
+	}
+}
+
+// formSaveResult is what the settings and node flows report: validation
+// errors keep the form open, a clean result closes it.
+type formSaveResult struct {
+	name     string
+	profile  string
+	errors   []string
+	warnings []string
+}
+
+// Settings form.
+
+func (m *Model) openSettingsForm(doc api.ProfileDoc) {
+	p, err := profile.Parse([]byte(doc.YAML), doc.Name, doc.Name)
+	if err != nil {
+		m.setErrText(err.Error())
+		return
+	}
+	name := doc.Name
+	if name == "" {
+		name = p.Name
+	}
+
+	coreOpts := make([]string, 0, len(m.cores.Items)+1)
+	hasCore := false
+	for _, c := range m.cores.Items {
+		coreOpts = append(coreOpts, c.Name)
+		if c.Name == p.Core {
+			hasCore = true
+		}
+	}
+	if p.Core != "" && !hasCore {
+		coreOpts = append([]string{p.Core}, coreOpts...)
+	}
+	if len(coreOpts) == 0 {
+		coreOpts = []string{p.Core}
+	}
+
+	fields := []field{
+		{Kind: fInfo, Label: "Profile"},
+		{Kind: fInfo, Label: "Name", Value: p.Name},
+		{Kind: fText, Label: "Description", Value: p.Description},
+		{Kind: fInfo, Label: "Core"},
+		{Kind: fSelect, Label: "Core", Value: p.Core, Options: coreOpts},
+		{Kind: fInfo, Label: "Engine"},
+		{Kind: fSelect, Label: "Mode", Value: string(p.Engine.Mode), Options: []string{"tun", "proxy"}},
+		{Kind: fSelect, Label: "Log level", Value: p.Engine.LogLevel, Options: []string{"trace", "debug", "info", "warn", "error"}},
+		{Kind: fInfo, Label: "Inbounds"},
+		{Kind: fToggle, Label: "TUN enabled", Value: yesNo(p.Inbounds.TUN.Enabled)},
+		{Kind: fText, Label: "TUN MTU", Value: strconv.Itoa(p.Inbounds.TUN.MTU)},
+		{Kind: fSelect, Label: "TUN stack", Value: p.Inbounds.TUN.Stack, Options: []string{"mixed", "system", "gvisor"}},
+		{Kind: fToggle, Label: "TUN auto route", Value: yesNo(p.Inbounds.TUN.AutoRoute)},
+		{Kind: fText, Label: "Mixed port", Value: portValue(p.Inbounds.Mixed)},
+		{Kind: fText, Label: "HTTP port", Value: portValue(p.Inbounds.HTTP)},
+		{Kind: fText, Label: "SOCKS port", Value: portValue(p.Inbounds.Socks)},
+		{Kind: fInfo, Label: "DNS"},
+	}
+
+	remoteIdx, directIdx := dnsIndexes(p)
+	remoteAddr, directAddr := "", ""
+	if remoteIdx >= 0 {
+		remoteAddr = dnsAddress(p.DNS.Servers[remoteIdx])
+	}
+	if directIdx >= 0 {
+		directAddr = dnsAddress(p.DNS.Servers[directIdx])
+	}
+	fields = append(fields,
+		field{Kind: fText, Label: "Remote server", Value: remoteAddr, Note: "through the proxy"},
+		field{Kind: fText, Label: "Direct server", Value: directAddr},
+		field{Kind: fInfo, Label: "Routing"},
+		field{Kind: fSelect, Label: "Default route", Value: string(p.Routing.Final), Options: []string{"proxy", "direct"}},
+	)
+	if len(p.Groups) > 0 {
+		fields = append(fields, field{Kind: fInfo, Label: "Groups"})
+	}
+	for _, g := range p.Groups {
+		strategy := string(g.Strategy)
+		if strategy == "" {
+			strategy = string(profile.Fastest)
+		}
+		fields = append(fields, field{
+			Kind: fSelect, Label: "Group " + g.Tag, Value: strategy,
+			Options: []string{"fastest", "round-robin", "sticky", "failover"},
+		})
+	}
+	fields = append(fields,
+		field{Kind: fAction, Label: "Manual nodes...", OnEnter: func(m *Model) tea.Cmd {
+			m.form = nil
+			m.tab = tabNodes
+			m.openAddNodeForm()
+			return m.cmdNodes()
+		}},
+		field{Kind: fAction, Label: "Subscriptions...", OnEnter: func(m *Model) tea.Cmd {
+			m.form = nil
+			return m.setTab(tabSubscriptions)
+		}},
+	)
+
+	f := newForm("Settings: "+name, fields)
+	f.Save = func(_ *Model) tea.Cmd {
+		p.Description = f.value("Description")
+		if core := f.value("Core"); core != "" {
+			p.Core = core
+		}
+		p.Engine.Mode = profile.Mode(f.value("Mode"))
+		p.Engine.LogLevel = f.value("Log level")
+		p.Inbounds.TUN.Enabled = f.value("TUN enabled") == "yes"
+		p.Inbounds.TUN.MTU = atoiOr(f.value("TUN MTU"), p.Inbounds.TUN.MTU)
+		p.Inbounds.TUN.Stack = f.value("TUN stack")
+		p.Inbounds.TUN.AutoRoute = f.value("TUN auto route") == "yes"
+		setPort(&p.Inbounds.Mixed, f.value("Mixed port"))
+		setPort(&p.Inbounds.HTTP, f.value("HTTP port"))
+		setPort(&p.Inbounds.Socks, f.value("SOCKS port"))
+		if remoteIdx >= 0 {
+			setDNSAddress(&p.DNS.Servers[remoteIdx], f.value("Remote server"))
+		}
+		if directIdx >= 0 {
+			setDNSAddress(&p.DNS.Servers[directIdx], f.value("Direct server"))
+		}
+		p.Routing.Final = routing.Target(f.value("Default route"))
+		for i := range p.Groups {
+			p.Groups[i].Strategy = profile.Strategy(f.value("Group " + p.Groups[i].Tag))
+		}
+		label := name
+		if label == "" {
+			label = p.Name
+		}
+		profile.Normalize(p)
+		data, err := profile.Canonical(p)
+		if err != nil {
+			f.errText = err.Error()
+			return nil
+		}
+		return m.cmdSaveSettings(label, string(data), doc.ETag)
+	}
+	f.Reload = func(m *Model) tea.Cmd {
+		return m.cmdReloadSettings()
+	}
+	m.form = f
+}
+
+func dnsIndexes(p *profile.Profile) (remote, direct int) {
+	remote, direct = -1, -1
+	for i, s := range p.DNS.Servers {
+		switch {
+		case remote < 0 && (s.Detour == "proxy" || s.Tag == "proxy-dns"):
+			remote = i
+		case direct < 0 && (s.Tag == "direct-dns" || (s.Detour == "" && s.Tag != "proxy-dns")):
+			direct = i
+		}
+	}
+	return remote, direct
+}
+
+func dnsAddress(s profile.DNSServer) string {
+	if s.ServerPort > 0 {
+		return net.JoinHostPort(s.Server, strconv.Itoa(s.ServerPort))
+	}
+	return s.Server
+}
+
+func setDNSAddress(s *profile.DNSServer, text string) {
+	text = strings.TrimSpace(text)
+	if text == "" {
+		return
+	}
+	if host, port, err := net.SplitHostPort(text); err == nil {
+		s.Server = host
+		if n, err := strconv.Atoi(port); err == nil {
+			s.ServerPort = n
+		}
+		return
+	}
+	if i := strings.LastIndex(text, ":"); i > 0 && strings.Count(text, ":") == 1 {
+		if n, err := strconv.Atoi(text[i+1:]); err == nil {
+			s.Server = text[:i]
+			s.ServerPort = n
+			return
+		}
+	}
+	s.Server = text
+}
+
+func portValue(in profile.PortInbound) string {
+	if in.Port > 0 {
+		return strconv.Itoa(in.Port)
+	}
+	return "0"
+}
+
+// setPort maps the text to a port; zero disables the inbound.
+func setPort(in *profile.PortInbound, text string) {
+	n, err := strconv.Atoi(strings.TrimSpace(text))
+	if err != nil || n < 0 {
+		n = 0
+	}
+	in.Port = n
+	in.Enabled = n > 0
+}
+
+func atoiOr(text string, fallback int) int {
+	n, err := strconv.Atoi(strings.TrimSpace(text))
+	if err != nil {
+		return fallback
+	}
+	return n
+}
+
+func yesNo(b bool) string {
+	if b {
+		return "yes"
+	}
+	return "no"
+}
+
+// New profile and clone forms.
+
+func (m *Model) profileNames() []string {
+	names := make([]string, 0, len(m.profiles.Items))
+	for _, p := range m.profiles.Items {
+		names = append(names, p.Name)
+	}
+	return names
+}
+
+func (m *Model) openNewProfileForm() {
+	cloneOpts := append([]string{"empty"}, m.profileNames()...)
+	f := newForm("New profile", []field{
+		{Kind: fText, Label: "Name"},
+		{Kind: fSelect, Label: "Clone from", Value: "empty", Options: cloneOpts},
+		{Kind: fText, Label: "Description"},
+	})
+	f.Save = func(_ *Model) tea.Cmd {
+		name := strings.TrimSpace(f.value("Name"))
+		if err := profile.ValidateName(name); err != nil {
+			f.errText = err.Error()
+			return nil
+		}
+		clone := f.value("Clone from")
+		if clone == "empty" || clone == name {
+			clone = ""
+		}
+		return m.cmdCreateProfile(name, clone)
+	}
+	m.form = f
+}
+
+func (m *Model) openCloneProfileForm(src string) {
+	opts := m.profileNames()
+	if len(opts) == 0 {
+		opts = []string{src}
+	}
+	f := newForm("Clone profile", []field{
+		{Kind: fText, Label: "Name", Value: src + "-copy"},
+		{Kind: fSelect, Label: "Clone from", Value: src, Options: opts},
+	})
+	f.Save = func(_ *Model) tea.Cmd {
+		name := strings.TrimSpace(f.value("Name"))
+		if err := profile.ValidateName(name); err != nil {
+			f.errText = err.Error()
+			return nil
+		}
+		clone := f.value("Clone from")
+		if clone == "" || clone == name {
+			clone = ""
+		}
+		return m.cmdCreateProfile(name, clone)
+	}
+	m.form = f
+}
+
+// Subscription and node forms.
+
+func (m *Model) openAddSubForm() {
+	f := newForm("Add subscription", []field{
+		{Kind: fText, Label: "URL"},
+		{Kind: fText, Label: "ID", Note: "optional"},
+	})
+	f.Save = func(_ *Model) tea.Cmd {
+		url := strings.TrimSpace(f.value("URL"))
+		if url == "" {
+			f.errText = "URL is required."
+			return nil
+		}
+		return m.cmdAddSub(url, strings.TrimSpace(f.value("ID")))
+	}
+	m.form = f
+}
+
+func (m *Model) openAddNodeForm() {
+	f := newForm("Add manual node", []field{
+		{Kind: fText, Label: "Name"},
+		{Kind: fText, Label: "URI", Note: "share link"},
+	})
+	f.Save = func(_ *Model) tea.Cmd {
+		name := strings.TrimSpace(f.value("Name"))
+		if name == "" {
+			f.errText = "Name is required."
+			return nil
+		}
+		uri := strings.TrimSpace(f.value("URI"))
+		if uri == "" {
+			f.errText = "URI is required."
+			return nil
+		}
+		return m.cmdAddNode(name, uri)
+	}
+	m.form = f
 }
 
 // selectedNode returns the node under the nodes table cursor.

@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"strings"
 	"time"
 
 	"github.com/charmbracelet/bubbles/progress"
@@ -267,8 +269,8 @@ func (m *Model) cmdRestart() tea.Cmd {
 
 func (m *Model) cmdActivate(name string) tea.Cmd {
 	return func() tea.Msg {
-		v, err := m.api.ActivateProfile(m.ctx, name)
-		return apiMsg{"activate", v, err}
+		_, err := m.api.ActivateProfile(m.ctx, name)
+		return apiMsg{"activate", name, err}
 	}
 }
 
@@ -377,10 +379,23 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, nil
 
 	case tea.KeyMsg:
+		if m.help {
+			switch msg.String() {
+			case "?", "esc":
+				m.help = false
+			case "q", "ctrl+c":
+				return m, tea.Quit
+			}
+			return m, nil
+		}
 		if m.form != nil {
 			return m, m.formUpdate(msg)
 		}
 		k := msg.String()
+		if k == "?" {
+			m.help = true
+			return m, nil
+		}
 		if m.filtering {
 			switch k {
 			case "enter":
@@ -520,6 +535,69 @@ func (m *Model) resize() {
 
 // applyAPI folds a request response into the model.
 func (m *Model) applyAPI(msg apiMsg) tea.Cmd {
+	// The editing flows decide themselves what an error means (a validation
+	// failure or a save conflict stays inside the open form).
+	switch msg.key {
+	case "settingsopen", "settingsreload":
+		if msg.err != nil {
+			return m.setErr(msg.err)
+		}
+		if v, ok := msg.val.(api.ProfileDoc); ok {
+			m.openSettingsForm(v)
+		}
+		return nil
+	case "settingsave":
+		return m.applySettingsSave(msg)
+	case "nodeadd":
+		return m.applyNodeAdd(msg)
+	case "profilecreated":
+		if msg.err != nil {
+			return m.setErr(msg.err)
+		}
+		if v, ok := msg.val.(api.ProfileDoc); ok {
+			m.openSettingsForm(v)
+			return m.cmdProfiles()
+		}
+		return nil
+	case "profiledelete":
+		if msg.err != nil {
+			return m.setErr(msg.err)
+		}
+		name, _ := msg.val.(string)
+		m.flash(fmt.Sprintf("Profile %s deleted.", name))
+		return m.cmdProfiles()
+	case "subadd":
+		if msg.err != nil {
+			return m.setErr(msg.err)
+		}
+		if m.form != nil {
+			m.form = nil
+		}
+		m.flash("Subscription added; its nodes appear after the next Apply.")
+		return m.cmdSubs()
+	case "subupdate":
+		if msg.err != nil {
+			return m.setErr(msg.err)
+		}
+		id, _ := msg.val.(string)
+		m.flash(fmt.Sprintf("Subscription %s updated.", id))
+		return m.cmdSubs()
+	case "subdelete":
+		if msg.err != nil {
+			return m.setErr(msg.err)
+		}
+		id, _ := msg.val.(string)
+		m.flash(fmt.Sprintf("Subscription %s removed.", id))
+		return m.cmdSubs()
+	case "coreused":
+		if msg.err != nil {
+			return m.setErr(msg.err)
+		}
+		core, _ := msg.val.(string)
+		m.flash(fmt.Sprintf("Profile %s now uses core %s.", m.activeProfileName(), core))
+		return tea.Batch(m.cmdProfiles(), m.cmdStatus(), m.cmdApply())
+	}
+
 	if msg.err != nil {
 		return m.setErr(msg.err)
 	}
@@ -576,8 +654,10 @@ func (m *Model) applyAPI(msg apiMsg) tea.Cmd {
 		}
 		return tea.Batch(m.cmdStatus(), m.cmdNodes())
 	case "activate":
-		m.setInfo("activate")
-		return tea.Batch(m.cmdStatus(), m.cmdProfiles(), m.cmdGroups(), m.cmdSubs(), m.infoClearCmd())
+		name, _ := msg.val.(string)
+		m.infoText = fmt.Sprintf("Profile %s is active; it is applied when the core runs.", name)
+		m.infoSeq++
+		return tea.Batch(m.cmdStatus(), m.cmdProfiles(), m.cmdGroups(), m.cmdSubs())
 	case "select":
 		return tea.Batch(m.cmdGroups(), m.cmdNodes())
 	case "test":
@@ -675,6 +755,66 @@ func (m *Model) setErr(err error) tea.Cmd {
 }
 
 func (m *Model) setErrText(s string) { m.errText = s }
+
+// flash replaces the info line without scheduling its own fade: the next
+// action or the regular info timer owns the clearing.
+func (m *Model) flash(text string) {
+	m.infoText = text
+	m.infoSeq++
+}
+
+// applySettingsSave handles the result of a settings save: validation errors
+// and a revision conflict stay inside the form, success closes it and offers
+// to apply the saved profile.
+func (m *Model) applySettingsSave(msg apiMsg) tea.Cmd {
+	if msg.err != nil {
+		var ae *api.APIError
+		if errors.As(msg.err, &ae) && ae.Status == 409 && m.form != nil {
+			m.form.errText = "The profile changed on disk; press r to reload."
+			m.form.canReload = true
+			return nil
+		}
+		return m.setErr(msg.err)
+	}
+	r, _ := msg.val.(formSaveResult)
+	if len(r.errors) > 0 {
+		if m.form != nil {
+			m.form.errText = strings.Join(r.errors, "; ")
+		}
+		return nil
+	}
+	if m.form != nil {
+		m.form = nil
+	}
+	name := r.name
+	if name == "" {
+		name = m.activeProfileName()
+	}
+	m.infoText = fmt.Sprintf("Profile %s saved.", name)
+	m.infoSeq++
+	m.confirm = &confirmState{kind: "apply", text: "Apply the saved profile now? The core restarts."}
+	return m.cmdProfiles()
+}
+
+// applyNodeAdd handles the manual node save; validation errors keep the form
+// open.
+func (m *Model) applyNodeAdd(msg apiMsg) tea.Cmd {
+	if msg.err != nil {
+		return m.setErr(msg.err)
+	}
+	r, _ := msg.val.(formSaveResult)
+	if len(r.errors) > 0 {
+		if m.form != nil {
+			m.form.errText = strings.Join(r.errors, "; ")
+		}
+		return nil
+	}
+	if m.form != nil {
+		m.form = nil
+	}
+	m.flash(fmt.Sprintf("Node %s added to profile %s; apply to use it.", r.name, r.profile))
+	return tea.Batch(m.cmdProfiles(), m.cmdNodes())
+}
 
 // setInfo shows a short confirmation above the action bar; it fades after
 // infoLifetime.
