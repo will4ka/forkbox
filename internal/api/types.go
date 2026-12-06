@@ -36,6 +36,8 @@ const (
 	PathRuntimeConfig   = "/v1/config/runtime"
 	PathSnapshot        = "/v1/debug/snapshot"
 	PathCores           = "/v1/cores"
+	PathCoresCustom     = "/v1/cores/custom"
+	PathCoreCustom      = "/v1/cores/custom/%s"
 	PathCoreInstall     = "/v1/cores/%s/install"
 	PathCoreUpdate      = "/v1/cores/%s/update"
 	PathCoreDefault     = "/v1/cores/%s/default"
@@ -159,7 +161,9 @@ type SubscriptionInfo struct {
 	Error         string                `json:"error,omitempty"`
 }
 
-// CoreInfo describes an installable core, see architecture §4.1.
+// CoreInfo describes an installable core, see architecture §4.1. Custom cores
+// are defined by the user; they carry the renderer adapter, the source kind
+// (path or url) and the configured path or download URL.
 type CoreInfo struct {
 	Name            string   `json:"name"`
 	Title           string   `json:"title"`
@@ -172,6 +176,26 @@ type CoreInfo struct {
 	Installed       []string `json:"installed,omitempty"`
 	Current         string   `json:"current"`
 	UpdateAvailable bool     `json:"update_available"`
+	Custom          bool     `json:"custom"`
+	Renderer        string   `json:"renderer,omitempty"`
+	Source          string   `json:"source,omitempty"`
+	Path            string   `json:"path,omitempty"`
+	URL             string   `json:"url,omitempty"`
+}
+
+// CustomCoreDef is the PUT /v1/cores/custom body and one entry of the
+// custom-cores.yaml file in the daemon data dir. Source is "path" (Path points
+// at an existing executable) or "url" (the daemon downloads URL, verifying the
+// optional SHA256). VersionArgs defaults to ["-v"].
+type CustomCoreDef struct {
+	Name        string   `json:"name"`
+	Title       string   `json:"title"`
+	Renderer    string   `json:"renderer"`
+	Source      string   `json:"source"`
+	Path        string   `json:"path,omitempty"`
+	URL         string   `json:"url,omitempty"`
+	SHA256      string   `json:"sha256,omitempty"`
+	VersionArgs []string `json:"version_args,omitempty"`
 }
 
 // CoresList is the GET /v1/cores response.

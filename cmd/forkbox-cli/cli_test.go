@@ -88,6 +88,7 @@ func TestRenderCores(t *testing.T) {
 		{Name: "sing-box-lx", Title: "sing-box LX", Version: "1.12.0-lx1", Installed: []string{"1.12.0-lx1", "1.11.0-lx1"}, Current: "1.12.0-lx1", Recommended: true},
 		{Name: "sing-box", Title: "sing-box upstream", Version: "1.12.0", Installed: []string{"1.12.0"}, Current: "1.12.0", UpdateAvailable: true},
 		{Name: "Xray-core", Title: "Xray", Version: "25.9.11", Experimental: true},
+		{Name: "mybox", Title: "My Box", Version: "2.3.4", Installed: []string{"2.3.4"}, Custom: true, Renderer: "sing-box", Source: "path", Path: "/usr/local/bin/mybox"},
 	}}
 	checkGolden(t, "cores.txt", renderCores(list))
 }

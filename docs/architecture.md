@@ -163,6 +163,8 @@ type Adapter interface {
 ```
 /var/lib/forkbox/cores/<name>/<version>/<bin>   # скачанные ядра
 /var/lib/forkbox/cores/<name>/current -> ...    # активная версия
+/var/lib/forkbox/cores/custom/<name>/<name>     # бинарь пользовательского url-ядра
+/var/lib/forkbox/custom-cores.yaml              # определения пользовательских ядер (0600)
 /run/forkbox/cores/<name>/config.json           # конфиг запущенного ядра (0600)
 ```
 
@@ -170,15 +172,29 @@ type Adapter interface {
 подтверждением в TUI, если трафик идёт). Автообновление — только по кнопке
 (политика в настройках), потому что это скачивание и запуск кода от root.
 
+Пользовательское ядро (`custom-cores.yaml`) — определение с полями `name`
+(строчные буквы, цифры, дефис; не совпадает с id манифеста), `title`,
+`renderer` (id существующего адаптера: `sing-box`, `sing-box-lx`,
+`hiddify-sing-box`, `xray`), `source` (`path` или `url`), `path` (абсолютный
+путь к исполняемому файлу) либо `url` (http/https) с необязательным `sha256`,
+и `version_args` (по умолчанию `-v`). Ядро ведёт себя как ядро манифеста: его
+можно выбрать в профиле и сделать основным, версия читается запуском бинаря с
+`version_args`. `path`-ядро доступно, когда файл существует и исполняем, и не
+требует установки; `url`-ядро ставится через `/v1/cores/{name}/install`
+(скачивание в `cores/custom/<name>/`, проверка sha256, chmod 0755), обновление
+перекачивает файл, а для `path`-ядра install/update отвечают 409.
+
 API для UI (добавляется к §6):
 
 | Метод | Путь | Назначение |
 |---|---|---|
-| GET | `/v1/cores` | установленные + доступные в манифесте, версии, фичи, рекомендуемое |
-| POST | `/v1/cores/{name}/install` | скачать/поставить (прогресс в SSE) |
-| POST | `/v1/cores/{name}/update` | обновить до версии из манифеста |
+| GET | `/v1/cores` | установленные + доступные в манифесте и пользовательские, версии, фичи, рекомендуемое |
+| POST | `/v1/cores/{name}/install` | скачать/поставить ядро манифеста или url-ядро (прогресс в SSE) |
+| POST | `/v1/cores/{name}/update` | обновить до версии из манифеста или перекачать url-ядро |
 | PUT | `/v1/cores/{name}/default` | ядро по умолчанию для новых профилей (активное берётся из профиля) |
 | DELETE | `/v1/cores/{name}/{version}` | удалить версию (кроме current) |
+| PUT | `/v1/cores/custom` | сохранить определение пользовательского ядра (`CustomCoreDef`) |
+| DELETE | `/v1/cores/custom/{name}` | удалить определение и скачанный бинарь |
 
 Экран TUI «Ядра»: карточки с бейджами (рекомендуемое / установлено / экспериментальное),
 версия, размер, чипы возможностей, кнопки Скачать / Обновить / Сделать основным /
@@ -390,7 +406,7 @@ Unix-сокет `/run/forkbox/control.sock`, `root:forkbox 0660`, HTTP/1.1 + JSO
 | GET | `/v1/config/runtime` | сгенерированный конфиг без секретов |
 | GET | `/v1/debug/snapshot` | профиль + состояние + конфиг одним JSON для багрепорта |
 | GET | `/v1/cores` | §4.1 |
-| POST/DELETE/PUT | `/v1/cores/...` | установка, удаление, выбор |
+| POST/DELETE/PUT | `/v1/cores/...` | установка, удаление, выбор, пользовательские ядра (§4.1) |
 | GET | `/v1/connections` | активные соединения (нода, хост, трафик) |
 | GET | `/v1/events` | SSE: трафик, задержки, состояние, прогресс установки |
 | GET | `/v1/logs?follow=1&source=daemon,core,api` | три потока логов (ring buffer + стрим) |
@@ -452,7 +468,8 @@ MVP — Linux x86_64 (Arch/deb/rpm), статический демон (`CGO_ENA
 |---|---|
 | `/etc/forkbox/profiles/<name>.yaml` | профили (0640 root:forkbox) |
 | `/var/lib/forkbox/state.yaml` | активный профиль, применённая ревизия, ядро |
-| `/var/lib/forkbox/cores/` | скачанные ядра по версиям + `current` |
+| `/var/lib/forkbox/cores/` | скачанные ядра по версиям + `current`; `custom/<name>/<name>` — url-ядра |
+| `/var/lib/forkbox/custom-cores.yaml` | определения пользовательских ядер (0600) |
 | `/var/lib/forkbox/cache/` | тела подписок (последний удачный ответ), `last-good.json` |
 | `/var/lib/forkbox/rule-sets/` | скачанные SRS: `<id>.srs`, общие для профилей |
 | `/run/forkbox/control.sock` | Control API |

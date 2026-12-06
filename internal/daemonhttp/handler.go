@@ -88,6 +88,8 @@ func (h *handler) routes(mux *http.ServeMux) {
 	mux.HandleFunc(pattern("DELETE", api.PathRuleSet, "id"), h.deleteRuleSet)
 
 	mux.HandleFunc(pattern("GET", api.PathCores), h.cores)
+	mux.HandleFunc(pattern("PUT", api.PathCoresCustom), h.putCustomCore)
+	mux.HandleFunc(pattern("DELETE", api.PathCoreCustom, "name"), h.deleteCustomCore)
 	mux.HandleFunc(pattern("POST", api.PathCoreInstall, "name"), h.installCore)
 	mux.HandleFunc(pattern("POST", api.PathCoreUpdate, "name"), h.updateCore)
 	mux.HandleFunc(pattern("PUT", api.PathCoreDefault, "name"), h.setDefaultCore)
@@ -488,6 +490,27 @@ func (h *handler) cores(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.respond(w, http.StatusOK, v)
+}
+
+func (h *handler) putCustomCore(w http.ResponseWriter, r *http.Request) {
+	var def api.CustomCoreDef
+	if !h.decodeJSON(w, r, &def, maxJSONBody) {
+		return
+	}
+	info, err := h.svc.PutCustomCore(r.Context(), def)
+	if err != nil {
+		h.fail(w, err)
+		return
+	}
+	h.respond(w, http.StatusOK, info)
+}
+
+func (h *handler) deleteCustomCore(w http.ResponseWriter, r *http.Request) {
+	if err := h.svc.DeleteCustomCore(r.Context(), r.PathValue("name")); err != nil {
+		h.fail(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (h *handler) installCore(w http.ResponseWriter, r *http.Request) {

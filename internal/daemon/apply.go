@@ -92,7 +92,7 @@ func (d *Daemon) applyLocked(ctx context.Context, p *profile.Profile) (api.Apply
 		d.publishState()
 		return api.ApplyResult{Error: err.Error()}, err
 	}
-	ad, ok := d.adapters[p.Core]
+	ad, ok := d.adapterFor(p.Core)
 	if !ok {
 		err := api.Fail(api.CodeUnsupported, nil, "unsupported core %s has no adapter yet", p.Core)
 		return api.ApplyResult{Error: err.Error()}, err
@@ -160,7 +160,7 @@ func (d *Daemon) Up(ctx context.Context) (api.ApplyResult, error) {
 	rev := d.revision(p)
 	if coreName != "" && rev != "" && rev == applied {
 		if _, err := os.Stat(d.configPath(coreName)); err == nil {
-			ad, ok := d.adapters[coreName]
+			ad, ok := d.adapterFor(coreName)
 			if !ok {
 				return api.ApplyResult{}, api.Fail(api.CodeUnsupported, nil,
 					"unsupported core %s has no adapter yet", coreName)
@@ -215,7 +215,7 @@ func (d *Daemon) Restart(ctx context.Context) (api.ApplyResult, error) {
 	d.mu.Unlock()
 	if coreName != "" {
 		if _, err := os.Stat(d.configPath(coreName)); err == nil {
-			ad, ok := d.adapters[coreName]
+			ad, ok := d.adapterFor(coreName)
 			if !ok {
 				return api.ApplyResult{}, api.Fail(api.CodeUnsupported, nil,
 					"unsupported core %s has no adapter yet", coreName)
