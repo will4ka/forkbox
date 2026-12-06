@@ -47,7 +47,13 @@ groupdel "$OLD" 2>/dev/null || true
 
 if [ -n "${SUDO_USER:-}" ]; then
     usermod -aG "$NEW" "$SUDO_USER"
-    echo "==> пользователь $SUDO_USER добавлен в группу $NEW (перелогиньтесь, чтобы группа применилась)"
+    if loginctl show-user "$SUDO_USER" -p Linger --value 2>/dev/null | grep -q yes; then
+        echo "==> у $SUDO_USER включён linger: графическая сессия не обновит группы сама."
+        echo "    Выполните одно из двух (сессия будет закрыта — сохраните работу):"
+        echo "      sudo systemctl restart user@$(id -u "$SUDO_USER").service   # или просто перезагрузка"
+    else
+        echo "==> пользователь $SUDO_USER добавлен в группу $NEW (выйдите из сеанса и войдите снова)"
+    fi
 fi
 
 echo "==> запускаю $NEW"
