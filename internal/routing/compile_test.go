@@ -35,22 +35,23 @@ func TestCompileBasics(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Compile: %v", err)
 	}
-	if len(c.RouteRules) != 3 {
-		t.Fatalf("route rules = %d, want 3", len(c.RouteRules))
+	// resolve, private, reject, suffix
+	if len(c.RouteRules) != 4 || c.RouteRules[0]["action"] != "resolve" {
+		t.Fatalf("route rules = %v", c.RouteRules)
 	}
-	if c.RouteRules[0]["ip_is_private"] != true || c.RouteRules[0]["outbound"] != "direct" {
-		t.Errorf("private rule = %v", c.RouteRules[0])
+	if c.RouteRules[1]["ip_is_private"] != true || c.RouteRules[1]["outbound"] != "direct" {
+		t.Errorf("private rule = %v", c.RouteRules[1])
 	}
-	if c.RouteRules[1]["action"] != "reject" {
-		t.Errorf("block rule must use action reject: %v", c.RouteRules[1])
+	if c.RouteRules[2]["action"] != "reject" {
+		t.Errorf("block rule must use action reject: %v", c.RouteRules[2])
 	}
-	if _, ok := c.RouteRules[1]["outbound"]; ok {
+	if _, ok := c.RouteRules[2]["outbound"]; ok {
 		t.Error("block rule must not carry outbound")
 	}
-	if got := c.RouteRules[2]["domain_suffix"]; !reflect.DeepEqual(got, []string{"example.com"}) {
+	if got := c.RouteRules[3]["domain_suffix"]; !reflect.DeepEqual(got, []string{"example.com"}) {
 		t.Errorf("suffix = %v", got)
 	}
-	if got := c.RouteRules[2]["outbound"]; got != "proxy" {
+	if got := c.RouteRules[3]["outbound"]; got != "proxy" {
 		t.Errorf("outbound = %v", got)
 	}
 	if len(c.DNSRules) != 2 {
@@ -101,11 +102,15 @@ func TestCompileGeo(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Compile: %v", err)
 	}
-	ru := c.RouteRules[0]
+	// The ips kind needs the destination resolved before the rule.
+	if len(c.RouteRules) != 3 || c.RouteRules[0]["action"] != "resolve" {
+		t.Fatalf("route rules = %v", c.RouteRules)
+	}
+	ru := c.RouteRules[1]
 	if got := ru["rule_set"]; !reflect.DeepEqual(got, []string{"geosite-category-ru", "geoip-ru"}) {
 		t.Errorf("ru rule_set = %v", got)
 	}
-	fr := c.RouteRules[1]
+	fr := c.RouteRules[2]
 	if got := fr["domain_suffix"]; !reflect.DeepEqual(got, []string{".fr"}) {
 		t.Errorf("fr tld suffix = %v", got)
 	}
@@ -124,8 +129,41 @@ func TestCompileGeo(t *testing.T) {
 	if got := c.DNSRules[0]["rule_suffix"]; got != nil {
 		t.Errorf("unexpected key: %v", got)
 	}
+	// The ips kind resolves the country TLD through the rule's resolver.
+	if got := c.DNSRules[0]["domain_suffix"]; !reflect.DeepEqual(got, []string{".ru"}) {
+		t.Errorf("dns domain_suffix = %v, want .ru", got)
+	}
 	if dnsCalls != 2 {
 		t.Errorf("DNSTag calls = %d, want 2", dnsCalls)
+	}
+}
+
+func TestCompileIPRuleSetResolvesCountryTLD(t *testing.T) {
+	c, err := Compile([]Rule{
+		{ID: "ru", Target: Direct, RuleSet: []string{"geoip-ru"}},
+		{ID: "cn", Target: Block, RuleSet: []string{"geosite-category-ads-all"}},
+	}, CompileOptions{
+		Catalog: testCatalog(t),
+		DNSTag:  func(Rule) (string, error) { return "direct-dns", nil },
+	})
+	if err != nil {
+		t.Fatalf("Compile: %v", err)
+	}
+	if len(c.DNSRules) != 2 {
+		t.Fatalf("dns rules = %v", c.DNSRules)
+	}
+	if got := c.DNSRules[0]; !reflect.DeepEqual(got["domain_suffix"], []string{".ru"}) || got["server"] != "direct-dns" {
+		t.Errorf("geoip-ru dns rule = %v", got)
+	}
+	if len(c.RouteRules) != 3 || c.RouteRules[0]["action"] != "resolve" ||
+		!reflect.DeepEqual(c.RouteRules[1]["rule_set"], []string{"geoip-ru"}) || c.RouteRules[1]["domain_suffix"] != nil {
+		t.Errorf("route rules = %v", c.RouteRules)
+	}
+	if got := c.DNSRules[1]; got["domain_suffix"] != nil || !reflect.DeepEqual(got["rule_set"], []string{"geosite-category-ads-all"}) {
+		t.Errorf("ads dns rule = %v", got)
+	}
+	if _, ok := c.RouteRules[1]["domain_suffix"]; ok {
+		t.Errorf("the TLD is for DNS only: %v", c.RouteRules[1])
 	}
 }
 

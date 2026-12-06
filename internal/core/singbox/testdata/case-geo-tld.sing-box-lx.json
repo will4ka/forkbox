@@ -9,6 +9,7 @@
       },
       {
         "domain_suffix": [
+          ".de",
           ".de"
         ],
         "server": "direct-dns"
@@ -129,6 +130,9 @@
         "protocol": [
           "dns"
         ]
+      },
+      {
+        "action": "resolve"
       },
       {
         "domain_suffix": [

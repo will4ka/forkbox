@@ -182,9 +182,19 @@ func TestCreateProfileAndETag(t *testing.T) {
 	if _, err := d.SaveProfile(ctx, "fresh", yamlText, doc.ETag); api.CodeOf(err) != api.CodeConflict {
 		t.Fatalf("stale if-match: %v", err)
 	}
+	// The file is the identity: a document naming another profile is saved
+	// under this name with the name field rewritten.
 	other := testProfile("other", 1080)
-	if _, err := d.SaveProfile(ctx, "fresh", marshalProfile(t, other), doc2.ETag); api.CodeOf(err) != api.CodeInvalid {
-		t.Fatalf("name mismatch: %v", err)
+	doc3, err := d.SaveProfile(ctx, "fresh", marshalProfile(t, other), doc2.ETag)
+	if err != nil || doc3.Name != "fresh" {
+		t.Fatalf("save with foreign name: %v %+v", err, doc3)
+	}
+	if doc3.YAML == "" || doc3.ETag == "" {
+		t.Fatalf("unexpected doc: %+v", doc3)
+	}
+	loaded, err := d.Profile(ctx, "fresh")
+	if err != nil || loaded.Name != "fresh" || !strings.Contains(loaded.YAML, "name: fresh") {
+		t.Fatalf("loaded: %v %+v", err, loaded)
 	}
 }
 

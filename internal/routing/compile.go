@@ -2,6 +2,7 @@ package routing
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 
@@ -39,7 +40,7 @@ func Compile(rules []Rule, o CompileOptions) (Compiled, error) {
 			return Compiled{}, fmt.Errorf("routing: rule %q has empty target", r.ID)
 		}
 		route := make(map[string]any, 8)
-		var suffix, setsDomain []string
+		var suffix, dnsSuffix, setsDomain []string
 		suffix = append(suffix, r.DomainSuffix...)
 		if len(r.DomainSuffix) > 0 {
 			route["domain_suffix"] = append([]string(nil), r.DomainSuffix...)
@@ -64,6 +65,9 @@ func Compile(rules []Rule, o CompileOptions) (Compiled, error) {
 			setsRoute = append(setsRoute, id)
 			setsDomain = append(setsDomain, id)
 			out.addSet(sets, id, o)
+			if tld := o.ipSetTLD(id); tld != "" {
+				dnsSuffix = append(dnsSuffix, tld)
+			}
 		}
 		if r.Geo != nil {
 			code := strings.ToLower(strings.TrimSpace(r.Geo.Code))
@@ -96,6 +100,9 @@ func Compile(rules []Rule, o CompileOptions) (Compiled, error) {
 				case "ips":
 					setsRoute = append(setsRoute, country.IPs.ID)
 					out.addSet(sets, country.IPs.ID, o)
+					if tld := tldSuffix(country); tld != "" {
+						dnsSuffix = append(dnsSuffix, tld)
+					}
 				default:
 					return Compiled{}, fmt.Errorf("routing: rule %q: unknown geo kind %q", r.ID, kind)
 				}
@@ -113,19 +120,29 @@ func Compile(rules []Rule, o CompileOptions) (Compiled, error) {
 			route["outbound"] = string(r.Target)
 		}
 
-		// DNS rules only make sense for domain matchers.
-		if len(suffix) > 0 || len(r.DomainKeyword) > 0 || len(r.DomainRegex) > 0 ||
-			len(setsDomain) > 0 {
+		// DNS rules only make sense for domain matchers. An IP-only rule still
+		// needs one: the core resolves the domain to match the rule, and a
+		// resolver behind the proxy may not know the country's domains.
+		hasDNS := len(suffix) > 0 || len(dnsSuffix) > 0 || len(r.DomainKeyword) > 0 || len(r.DomainRegex) > 0 ||
+			len(setsDomain) > 0
+		needsResolve := ruleMatchesIPOnly(route) && (len(out.RouteRules) == 0 || !isResolve(out.RouteRules[len(out.RouteRules)-1]))
+		var tag string
+		if hasDNS || needsResolve {
 			if o.DNSTag == nil {
-				return Compiled{}, fmt.Errorf("routing: rule %q has domain matchers but no DNSTag", r.ID)
+				if hasDNS {
+					return Compiled{}, fmt.Errorf("routing: rule %q has domain matchers but no DNSTag", r.ID)
+				}
+			} else {
+				var err error
+				if tag, err = o.DNSTag(r); err != nil {
+					return Compiled{}, fmt.Errorf("routing: dns tag for rule %q: %w", r.ID, err)
+				}
 			}
-			tag, err := o.DNSTag(r)
-			if err != nil {
-				return Compiled{}, fmt.Errorf("routing: dns tag for rule %q: %w", r.ID, err)
-			}
+		}
+		if hasDNS {
 			dns := make(map[string]any, 5)
-			if len(suffix) > 0 {
-				dns["domain_suffix"] = suffix
+			if all := slices.Concat(suffix, dnsSuffix); len(all) > 0 {
+				dns["domain_suffix"] = all
 			}
 			if len(r.DomainKeyword) > 0 {
 				dns["domain_keyword"] = append([]string(nil), r.DomainKeyword...)
@@ -143,6 +160,13 @@ func Compile(rules []Rule, o CompileOptions) (Compiled, error) {
 				out.DNSRules = append(out.DNSRules, dns)
 			}
 		}
+		// sing-box 1.12+ no longer resolves domains to match IP rules: an
+		// explicit resolve action before the rule makes geoip and CIDR rules
+		// see the address. It routes through the DNS rules, so matched domains
+		// keep their own resolver.
+		if needsResolve && tag != "" {
+			out.RouteRules = append(out.RouteRules, map[string]any{"action": "resolve"})
+		}
 		out.RouteRules = append(out.RouteRules, route)
 	}
 	for id := range sets {
@@ -150,6 +174,51 @@ func Compile(rules []Rule, o CompileOptions) (Compiled, error) {
 	}
 	sort.Strings(out.RuleSets)
 	return out, nil
+}
+
+// ruleMatchesIPOnly reports whether a rendered rule matches on addresses:
+// ip_cidr, private addresses or an IP rule-set. Only such a rule needs the
+// destination resolved to match.
+func ruleMatchesIPOnly(route map[string]any) bool {
+	if route["ip_cidr"] != nil || route["ip_is_private"] != nil {
+		return true
+	}
+	sets, _ := route["rule_set"].([]string)
+	for _, id := range sets {
+		if strings.HasPrefix(id, "geoip-") {
+			return true
+		}
+	}
+	return false
+}
+
+func isResolve(rule map[string]any) bool {
+	return rule["action"] == "resolve"
+}
+
+// tldSuffix is the country-code TLD of a country, without the dot.
+func tldSuffix(c geo.Country) string {
+	if c.Domains.TLD != "" {
+		return "." + c.Domains.TLD
+	}
+	if c.TLD != "" {
+		return "." + c.TLD
+	}
+	return ""
+}
+
+// ipSetTLD is the TLD suffix of the country whose IP rule-set is id, empty
+// for any other id.
+func (o CompileOptions) ipSetTLD(id string) string {
+	if o.Catalog == nil || !strings.HasPrefix(id, "geoip-") {
+		return ""
+	}
+	for _, c := range o.Catalog.Countries {
+		if c.IPs.ID == id {
+			return tldSuffix(c)
+		}
+	}
+	return ""
 }
 
 // domainSets drops IP rule-sets from a DNS rule.
