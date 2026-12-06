@@ -19,8 +19,8 @@ import (
 const (
 	testClash    = "127.0.0.1:2090"
 	testSecret   = "test-secret"
-	testCache    = "/var/lib/lxbox/cache/cache.db"
-	testRuleSets = "/var/lib/lxbox/rule-sets"
+	testCache    = "/var/lib/forklient/cache/cache.db"
+	testRuleSets = "/var/lib/forklient/rule-sets"
 )
 
 type goldenCase struct {

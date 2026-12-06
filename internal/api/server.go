@@ -18,7 +18,7 @@ import (
 
 // ServerOptions configures the unix-socket Control API server.
 type ServerOptions struct {
-	// SocketPath is the unix socket path, e.g. /run/lxbox/control.sock.
+	// SocketPath is the unix socket path, e.g. /run/forklient/control.sock.
 	SocketPath string
 	// Group optionally owns the socket (chown).
 	Group string

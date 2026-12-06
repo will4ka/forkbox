@@ -1,8 +1,8 @@
-// Package daemon is the lxboxd service: profiles, subscriptions, rule sets,
+// Package daemon is the forklientd service: profiles, subscriptions, rule sets,
 // cores, the engine lifecycle and the business logic behind the Control API.
 //
 // daemon.go is the fixed skeleton of the package: the constructor and the
-// process-level methods keep their signatures because cmd/lxboxd is written
+// process-level methods keep their signatures because cmd/forklientd is written
 // against them in parallel. Implementation files add fields and methods.
 package daemon
 

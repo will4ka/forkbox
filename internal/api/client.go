@@ -13,7 +13,7 @@ import (
 
 // BaseURL is the logical origin of the Control API; the transport always
 // dials the unix socket.
-const BaseURL = "http://lxbox"
+const BaseURL = "http://forklient"
 
 // APIError is a non-2xx response of the Control API.
 type APIError struct {

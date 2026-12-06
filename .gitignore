@@ -1,8 +1,8 @@
 /build/
 /dist/
-/lxbox
-/lxbox-cli
-/lxboxd
+/forklient
+/forklient-cli
+/forklientd
 *.test
 *.out
 /tmp/

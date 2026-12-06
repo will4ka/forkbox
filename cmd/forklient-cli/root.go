@@ -1,4 +1,4 @@
-// Command lxbox-cli is the scripting front-end of FORKLIENT. It talks to the
+// Command forklient-cli is the scripting front-end of FORKLIENT. It talks to the
 // daemon over the Control API unix socket and never reads daemon state files;
 // the only offline command is "config gen".
 package main
@@ -32,9 +32,9 @@ var (
 var jobPollInterval = 500 * time.Millisecond
 
 var rootCmd = &cobra.Command{
-	Use:           "lxbox-cli",
+	Use:           "forklient-cli",
 	Short:         "Управление VPN-клиентом FORKLIENT через Control API",
-	Long:          "lxbox-cli управляет демоном lxboxd по unix-сокету: статус, профили,\nподписки, маршрутизация, geo-наборы, ядра и логи. Офлайн доступна только\nкоманда config gen.",
+	Long:          "forklient-cli управляет демоном forklientd по unix-сокету: статус, профили,\nподписки, маршрутизация, geo-наборы, ядра и логи. Офлайн доступна только\nкоманда config gen.",
 	SilenceErrors: true,
 	SilenceUsage:  true,
 	RunE: func(cmd *cobra.Command, args []string) error {
@@ -43,7 +43,7 @@ var rootCmd = &cobra.Command{
 }
 
 func init() {
-	rootCmd.PersistentFlags().StringVar(&flagSocket, "socket", "", "путь к unix-сокету Control API (по умолчанию $LXBOX_SOCKET или "+paths.Default().SocketPath()+")")
+	rootCmd.PersistentFlags().StringVar(&flagSocket, "socket", "", "путь к unix-сокету Control API (по умолчанию $FORKLIENT_SOCKET или "+paths.Default().SocketPath()+")")
 	rootCmd.PersistentFlags().BoolVar(&flagJSON, "json", false, "печатать JSON ответа вместо таблицы")
 	rootCmd.PersistentFlags().DurationVar(&flagTimeout, "timeout", 30*time.Second, "таймаут обычного запроса")
 	rootCmd.PersistentFlags().DurationVar(&flagWaitTimeout, "wait-timeout", 10*time.Minute, "таймаут ожидания асинхронного задания")
@@ -82,7 +82,7 @@ func socketPath() string {
 	if flagSocket != "" {
 		return flagSocket
 	}
-	if v := os.Getenv("LXBOX_SOCKET"); v != "" {
+	if v := os.Getenv("FORKLIENT_SOCKET"); v != "" {
 		return v
 	}
 	return paths.Default().SocketPath()

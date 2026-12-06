@@ -171,7 +171,7 @@ func srsIDs(p *profile.Profile) []string {
 }
 
 func init() {
-	configGenCmd.Flags().StringVar(&genProfile, "profile", "", "имя профиля из /etc/lxbox/profiles")
+	configGenCmd.Flags().StringVar(&genProfile, "profile", "", "имя профиля из /etc/forklient/profiles")
 	configGenCmd.Flags().StringVar(&genFile, "file", "", "файл YAML (\"-\" — stdin)")
 	configGenCmd.Flags().StringVar(&genCore, "core", "", "ядро (переопределяет профиль)")
 	configGenCmd.Flags().StringVar(&genOut, "out", "", "записать конфиг в файл")

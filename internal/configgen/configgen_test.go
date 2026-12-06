@@ -280,7 +280,7 @@ func TestBuild(t *testing.T) {
 	b, err := Build(p, map[string][]subscription.Node{"sub1": {node("x")}}, Options{
 		Adapter:     ad,
 		ClashListen: "127.0.0.1:2090",
-		RunDir:      "/run/lxbox/cores/sing-box",
+		RunDir:      "/run/forklient/cores/sing-box",
 	})
 	if err != nil {
 		t.Fatalf("Build: %v", err)

@@ -51,8 +51,8 @@ func (c Caps) Supports(s profile.Strategy) Support {
 type RenderInput struct {
 	Profile    *profile.Profile
 	Nodes      []subscription.Node
-	RunDir     string // /run/lxbox/cores/<name>: config.json lives here
-	RuleSetDir string // /var/lib/lxbox/rule-sets: local SRS files
+	RunDir     string // /run/forklient/cores/<name>: config.json lives here
+	RuleSetDir string // /var/lib/forklient/rule-sets: local SRS files
 	// ClashListen is the clash API listen address ("127.0.0.1:2090"). Empty
 	// disables the clash API. ClashSecret is mandatory when set.
 	ClashListen string

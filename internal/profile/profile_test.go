@@ -292,7 +292,7 @@ func TestRedacted(t *testing.T) {
 	p.DNS.Servers[0].Headers = map[string]string{
 		"Authorization": "Bearer topsecret",
 		"X-Api-Key":     "keyvalue",
-		"User-Agent":    "lxbox",
+		"User-Agent":    "forklient",
 	}
 	out, err := json.Marshal(profile.Redacted(p))
 	if err != nil {
@@ -310,7 +310,7 @@ func TestRedacted(t *testing.T) {
 	if !strings.Contains(s, "vless://example.com:443/") {
 		t.Fatalf("node host must remain: %s", s)
 	}
-	if !strings.Contains(s, `"User-Agent":"lxbox"`) {
+	if !strings.Contains(s, `"User-Agent":"forklient"`) {
 		t.Fatalf("benign header must remain: %s", s)
 	}
 	if p.Nodes[0].URI == "" || !strings.Contains(p.Nodes[0].URI, uuid) {

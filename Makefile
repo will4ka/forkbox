@@ -16,9 +16,9 @@ all: build
 
 build:
 	mkdir -p $(BUILD_DIR)
-	CGO_ENABLED=0 $(GO) build -trimpath -ldflags '$(LDFLAGS)' -o $(BUILD_DIR)/lxboxd ./cmd/lxboxd
-	CGO_ENABLED=0 $(GO) build -trimpath -ldflags '$(LDFLAGS)' -o $(BUILD_DIR)/lxbox-cli ./cmd/lxbox-cli
-	CGO_ENABLED=0 $(GO) build -trimpath -ldflags '$(LDFLAGS)' -o $(BUILD_DIR)/lxbox ./cmd/lxbox
+	CGO_ENABLED=0 $(GO) build -trimpath -ldflags '$(LDFLAGS)' -o $(BUILD_DIR)/forklientd ./cmd/forklientd
+	CGO_ENABLED=0 $(GO) build -trimpath -ldflags '$(LDFLAGS)' -o $(BUILD_DIR)/forklient-cli ./cmd/forklient-cli
+	CGO_ENABLED=0 $(GO) build -trimpath -ldflags '$(LDFLAGS)' -o $(BUILD_DIR)/forklient ./cmd/forklient
 
 test:
 	$(GO) test ./...
@@ -36,19 +36,19 @@ fmt-check:
 	fi
 
 install: build
-	install -Dm755 $(BUILD_DIR)/lxboxd $(DESTDIR)$(PREFIX)/bin/lxboxd
-	install -Dm755 $(BUILD_DIR)/lxbox-cli $(DESTDIR)$(PREFIX)/bin/lxbox-cli
-	install -Dm755 $(BUILD_DIR)/lxbox $(DESTDIR)$(PREFIX)/bin/lxbox
-	install -Dm644 contrib/systemd/lxbox.service $(DESTDIR)$(PREFIX)/lib/systemd/system/lxbox.service
-	install -Dm644 contrib/sysusers.d/lxbox.conf $(DESTDIR)$(PREFIX)/lib/sysusers.d/lxbox.conf
-	install -Dm644 docs/architecture.md $(DESTDIR)$(PREFIX)/share/doc/lxbox/architecture.md
-	install -Dm644 README.md $(DESTDIR)$(PREFIX)/share/doc/lxbox/README.md
-	# Create the lxbox system group (access to the control socket); skipped for
+	install -Dm755 $(BUILD_DIR)/forklientd $(DESTDIR)$(PREFIX)/bin/forklientd
+	install -Dm755 $(BUILD_DIR)/forklient-cli $(DESTDIR)$(PREFIX)/bin/forklient-cli
+	install -Dm755 $(BUILD_DIR)/forklient $(DESTDIR)$(PREFIX)/bin/forklient
+	install -Dm644 contrib/systemd/forklient.service $(DESTDIR)$(PREFIX)/lib/systemd/system/forklient.service
+	install -Dm644 contrib/sysusers.d/forklient.conf $(DESTDIR)$(PREFIX)/lib/sysusers.d/forklient.conf
+	install -Dm644 docs/architecture.md $(DESTDIR)$(PREFIX)/share/doc/forklient/architecture.md
+	install -Dm644 README.md $(DESTDIR)$(PREFIX)/share/doc/forklient/README.md
+	# Create the forklient system group (access to the control socket); skipped for
 	# staged installs, where the host must not be touched.
 ifneq ($(DESTDIR),)
 	@:
 else
-	-@systemd-sysusers $(PREFIX)/lib/sysusers.d/lxbox.conf
+	-@systemd-sysusers $(PREFIX)/lib/sysusers.d/forklient.conf
 endif
 
 clean:

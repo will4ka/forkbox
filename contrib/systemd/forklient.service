@@ -1,18 +1,18 @@
 [Unit]
-Description=FORKLIENT VPN daemon (lxboxd)
-Documentation=file:///usr/share/doc/lxbox/architecture.md
+Description=FORKLIENT VPN daemon (forklientd)
+Documentation=file:///usr/share/doc/forklient/architecture.md
 After=network-online.target
 Wants=network-online.target
 
-# Control API lives on /run/lxbox/control.sock (root:lxbox, 0660).
-# Members of the "lxbox" group may talk to the daemon; the daemon creates the
+# Control API lives on /run/forklient/control.sock (root:forklient, 0660).
+# Members of the "forklient" group may talk to the daemon; the daemon creates the
 # socket and sets its group. Create the group once with:
-#   sudo groupadd -r lxbox && sudo usermod -aG lxbox "$USER"
-# or install contrib/sysusers.d/lxbox.conf and run: sudo systemd-sysusers
+#   sudo groupadd -r forklient && sudo usermod -aG forklient "$USER"
+# or install contrib/sysusers.d/forklient.conf and run: sudo systemd-sysusers
 
 [Service]
 Type=notify
-ExecStart=/usr/bin/lxboxd
+ExecStart=/usr/bin/forklientd
 Restart=on-failure
 RestartSec=2
 
@@ -24,19 +24,19 @@ Group=root
 AmbientCapabilities=
 
 # Hardening: the whole filesystem is read-only except the paths below.
-# Profiles are written to /etc/lxbox/profiles, so /etc/lxbox must stay writable.
+# Profiles are written to /etc/forklient/profiles, so /etc/forklient must stay writable.
 NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=yes
 PrivateTmp=yes
-ReadWritePaths=/run/lxbox /var/lib/lxbox /etc/lxbox
+ReadWritePaths=/run/forklient /var/lib/forklient /etc/forklient
 LimitNOFILE=65535
 
-RuntimeDirectory=lxbox
+RuntimeDirectory=forklient
 RuntimeDirectoryMode=0750
-StateDirectory=lxbox
+StateDirectory=forklient
 StateDirectoryMode=0750
-ConfigurationDirectory=lxbox
+ConfigurationDirectory=forklient
 ConfigurationDirectoryMode=0750
 
 # Stop the core together with the daemon, but let it terminate gracefully.

@@ -1,14 +1,14 @@
 # Packaging: systemd, Makefile, README, CI
 
 Собрано в M0 как «упаковочный» слой. Кода cmd/ ещё нет — Makefile ссылается на
-`./cmd/lxboxd`, `./cmd/lxbox-cli`, `./cmd/lxbox`; это контракт имён бинарей.
+`./cmd/forklientd`, `./cmd/forklient-cli`, `./cmd/forklient`; это контракт имён бинарей.
 
 ## Файлы
 
 | Путь | Что |
 |---|---|
-| `contrib/systemd/lxbox.service` | unit демона, Type=notify, root, hardening |
-| `contrib/sysusers.d/lxbox.conf` | `g lxbox - -` — системная группа для сокета |
+| `contrib/systemd/forklient.service` | unit демона, Type=notify, root, hardening |
+| `contrib/sysusers.d/forklient.conf` | `g forklient - -` — системная группа для сокета |
 | `Makefile` | build/test/race/vet/fmt-check/install/clean, VERSION из git |
 | `README.md` | русский, сборка/установка/быстрый старт CLI |
 | `THIRD_PARTY_NOTICES.md` | MIT клиента, GPL/MPL ядра, лицензии rule-sets |
@@ -17,18 +17,18 @@
 ## Решения
 
 - **unit**: `ProtectSystem=strict` делает `/etc` read-only, поэтому в
-  `ReadWritePaths` добавлен `/etc/lxbox` (демон пишет `/etc/lxbox/profiles`).
+  `ReadWritePaths` добавлен `/etc/forklient` (демон пишет `/etc/forklient/profiles`).
   `RuntimeDirectory`/`StateDirectory`/`ConfigurationDirectory` создают
-  `/run/lxbox`, `/var/lib/lxbox`, `/etc/lxbox` с режимом 0750.
+  `/run/forklient`, `/var/lib/forklient`, `/etc/forklient` с режимом 0750.
   `AmbientCapabilities=` пуст: TUN требует root, capabilities-режим — post-MVP.
-- **root:root на каталогах, root:lxbox на сокете**: mode 0750 у `/run/lxbox`
-  закрывает доступ группе lxbox на уровне каталога. Демон должен либо
-  выставлять `chgrp lxbox` + 0750 на `/run/lxbox` при старте, либо нужен
-  tmpfiles-rule (`d /run/lxbox 0750 root lxbox`). В unit значения оставлены по
-  §8; при реализации сокета это проверить (иначе CLI под группой lxbox получит
+- **root:root на каталогах, root:forklient на сокете**: mode 0750 у `/run/forklient`
+  закрывает доступ группе forklient на уровне каталога. Демон должен либо
+  выставлять `chgrp forklient` + 0750 на `/run/forklient` при старте, либо нужен
+  tmpfiles-rule (`d /run/forklient 0750 root forklient`). В unit значения оставлены по
+  §8; при реализации сокета это проверить (иначе CLI под группой forklient получит
   EACCES на connect).
-- **install layout**: `/usr/bin/{lxboxd,lxbox-cli,lxbox}`,
-  `/usr/lib/systemd/system/lxbox.service`, `/usr/lib/sysusers.d/lxbox.conf`;
+- **install layout**: `/usr/bin/{forklientd,forklient-cli,forklient}`,
+  `/usr/lib/systemd/system/forklient.service`, `/usr/lib/sysusers.d/forklient.conf`;
   поддерживаются `PREFIX` и `DESTDIR`.
 - **VERSION**: `git describe --tags --always` с fallback `0.1.0`; ldflags
   `-X forklient/internal/version.Version=$(VERSION)`, `-s -w`, `-trimpath`,
@@ -58,4 +58,4 @@
 
 `make -n build`, `make -n install` — синтаксис; реальный build/install
 запускать после появления `cmd/`. `systemd-analyze verify` — после установки
-unit (требует существования `/usr/bin/lxboxd`).
+unit (требует существования `/usr/bin/forklientd`).

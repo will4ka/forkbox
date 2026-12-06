@@ -1,4 +1,4 @@
-// Command lxbox is the FORKLIENT terminal UI. It talks to lxboxd over the
+// Command forklient is the FORKLIENT terminal UI. It talks to forklientd over the
 // Control API unix socket and never reads state files itself.
 package main
 
@@ -23,7 +23,7 @@ func main() {
 	flag.Parse()
 
 	if *showVersion {
-		fmt.Println("lxbox " + version.Version)
+		fmt.Println("forklient " + version.Version)
 		return
 	}
 
@@ -32,13 +32,13 @@ func main() {
 	_, err := api.Get[api.Status](ctx, client, api.PathStatus)
 	cancel()
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "lxbox: lxboxd does not answer on socket %s; start it with: systemctl start lxbox\n", *socket)
+		fmt.Fprintf(os.Stderr, "forklient: forklientd does not answer on socket %s; start it with: systemctl start forklient\n", *socket)
 		os.Exit(1)
 	}
 
 	p := tea.NewProgram(tui.New(tui.NewClientAPI(client), tui.Options{}), tea.WithAltScreen())
 	if _, err := p.Run(); err != nil {
-		fmt.Fprintf(os.Stderr, "lxbox: %v\n", err)
+		fmt.Fprintf(os.Stderr, "forklient: %v\n", err)
 		os.Exit(1)
 	}
 }

@@ -7,7 +7,7 @@ package paths
 import "path/filepath"
 
 // Paths is the three writable roots of the client. Default returns the system
-// layout (/etc/lxbox, /var/lib/lxbox, /run/lxbox).
+// layout (/etc/forklient, /var/lib/forklient, /run/forklient).
 type Paths struct {
 	ConfigDir string // profiles live under profiles/ here
 	DataDir   string // state, cores, caches, rule-sets
@@ -16,7 +16,7 @@ type Paths struct {
 
 // Default returns the production layout.
 func Default() Paths {
-	return Paths{ConfigDir: "/etc/lxbox", DataDir: "/var/lib/lxbox", RunDir: "/run/lxbox"}
+	return Paths{ConfigDir: "/etc/forklient", DataDir: "/var/lib/forklient", RunDir: "/run/forklient"}
 }
 
 // ProfilesDir is where profile YAML files are stored.
