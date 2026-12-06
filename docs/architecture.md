@@ -111,6 +111,37 @@ AmneziaWG, XHTTP, mieru, DNSTT и др.), DNS-группы и отдельный
 TUN, роутер, DNS, clash API — родные sing-box. Берём, когда нужны именно его
 протоколы или consistent-hashing.
 
+### mihomo (Clash.Meta)
+
+Конфиг YAML вместо sing-box JSON: `mixed-port`/`port`/`socks-port`, `tun`
+(`stack: mixed`, `auto-route`, `auto-detect-interface`, `dns-hijack: [any:53]`,
+`strict-route`), `external-controller` на `127.0.0.1` с тем же секретом, что и
+clash API семейства sing-box, `dns` с `enhanced-mode: redir-host` (fake-ip
+выключен, ответы остаются настоящими адресами), `proxy-groups` и строки
+`rules`. Системный резолвер не трогается: mihomo перехватывает DNS только
+внутри TUN. Проверка конфига — `mihomo -t -f config`, запуск —
+`mihomo -d <run-dir> -f config`, где `-d` указывает на writable home ядра
+(туда же mihomo скачивает `geodata-mode`/`geo-auto-update` базы).
+
+Группы зеркалят структуру sing-box: `select` на профильную группу (первым
+идёт авто-подгруппа `<tag>-auto`), авто-подгруппа — `url-test` (fastest,
+tolerance), `fallback` (failover) или `load-balance` со стратегией
+`round-robin`/`consistent-hashing` (sticky), `interval: 300`, url
+`https://www.gstatic.com/generate_204`. Правила транслируются по порядку:
+`DOMAIN-SUFFIX/KEYWORD/REGEX`, `IP-CIDR`/`IP-CIDR6` (+`no-resolve`, когда
+sing-box не просит резолвить), `GEOIP,xx` из `geoip-xx` и `GEOSITE,...` из
+`geosite-...`, финал — `MATCH,<target>`.
+
+Чего нет: `.srs` rule-set'ов (mihomo читает только `.dat` geodata, `Caps.GeoSRS
+= false`), rule-set'ов вида `tld-*` и произвольных локальных наборов (правило
+пропускается с предупреждением), матчинга по sniffed-протоколам в правилах,
+AmneziaWG-обфускации (такая нода рендерится обычным WireGuard, параметры
+обфускации теряются с предупреждением), hysteria2 port hopping. Неизвестные
+типы нод (не vless/vmess/trojan/ss/hysteria2/tuic/wireguard/socks/http)
+выкидываются из proxies и групп с предупреждением. Стратегия `sticky` приблизительна:
+`load-balance` с `consistent-hashing` привязывает ключ к узлу, но пул живых нод
+не ведёт (аналога `pool`/`pool_tolerance` нет).
+
 ### Xray-core — экспериментальное
 
 Своя модель конфига (не sing-box JSON), нативный `tun` inbound (Linux/macOS/
@@ -142,6 +173,7 @@ type Adapter interface {
 | sing-box | ✓ | ✓ | urltest | — | — | — | clash API |
 | sing-box-lx | ✓ | ✓ | `fastest` | `balancer` + `none` | `balancer` + hash | `failover` | clash API |
 | hiddify-sing-box | ✓ | ✓ | `lowest-delay` | `round-robin` | `sticky-sessions` | не заявлен | clash API |
+| mihomo | ✓ | ✓ | `url-test` | `load-balance` round-robin | `load-balance` consistent-hashing | `fallback` | clash API |
 | xray | ✓ (tun inbound) | ✓ | `leastPing` | `random` (приближение) | — | `fallbackTag` (не то же) | gRPC |
 
 Манифест рекомендуемых ядер вшит в клиент (`internal/core/manifest.yaml`):

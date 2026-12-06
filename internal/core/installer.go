@@ -3,6 +3,7 @@ package core
 import (
 	"archive/tar"
 	"archive/zip"
+	"bufio"
 	"compress/gzip"
 	"context"
 	"crypto/sha256"
@@ -247,9 +248,30 @@ func (in *Installer) extract(file, dir, binary string) error {
 		return extractZip(file, dir, binary)
 	}
 	if isGz || strings.HasSuffix(file, ".tar.gz") || strings.HasSuffix(file, ".tgz") {
-		return extractTarGz(f, dir, binary)
+		return extractGzOrTar(f, file, dir, binary)
 	}
 	return fmt.Errorf("unsupported archive format for %s", filepath.Base(file))
+}
+
+// extractGzOrTar handles both a .tar.gz and a single gzipped binary, which is
+// how mihomo ships: the decompressed stream becomes the binary when it is not
+// a tar archive.
+func extractGzOrTar(r io.Reader, file, dir, binary string) error {
+	if strings.HasSuffix(file, ".tar.gz") || strings.HasSuffix(file, ".tgz") {
+		return extractTarGz(r, dir, binary)
+	}
+	zr, err := gzip.NewReader(r)
+	if err != nil {
+		return err
+	}
+	defer zr.Close()
+	br := bufio.NewReader(zr)
+	hdr, _ := br.Peek(512)
+	if len(hdr) == 512 && string(hdr[257:262]) == "ustar" {
+		// Peek did not consume, so the tar reader starts at the header.
+		return extractTar(br, dir, binary)
+	}
+	return writeEntry(filepath.Join(dir, binary), br)
 }
 
 func safeEntryName(name string) (string, error) {
@@ -266,7 +288,12 @@ func extractTarGz(r io.Reader, dir, binary string) error {
 		return err
 	}
 	defer zr.Close()
-	tr := tar.NewReader(zr)
+	return extractTar(zr, dir, binary)
+}
+
+// extractTar unpacks an uncompressed tar stream, keeping only the binary.
+func extractTar(r io.Reader, dir, binary string) error {
+	tr := tar.NewReader(r)
 	found := false
 	for {
 		hdr, err := tr.Next()
@@ -461,7 +488,7 @@ func (in *Installer) InstallFile(ctx context.Context, name, file string) (*Insta
 	n, _ := io.ReadFull(src, magic[:])
 	src.Seek(0, io.SeekStart)
 	if n >= 2 && magic[0] == 0x1f && magic[1] == 0x8b {
-		if err := extractTarGz(src, stage, binary); err != nil {
+		if err := extractGzOrTar(src, file, stage, binary); err != nil {
 			os.RemoveAll(stage)
 			return nil, err
 		}

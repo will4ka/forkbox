@@ -10,6 +10,7 @@ import (
 
 	"forkbox/internal/configgen"
 	"forkbox/internal/core"
+	"forkbox/internal/core/mihomo"
 	"forkbox/internal/core/singbox"
 	"forkbox/internal/paths"
 	"forkbox/internal/profile"
@@ -120,6 +121,11 @@ func pickAdapter(p *profile.Profile) (core.Adapter, error) {
 		name = genCore
 	}
 	for _, a := range singbox.Adapters() {
+		if a.Name() == name {
+			return a, nil
+		}
+	}
+	for _, a := range mihomo.Adapters() {
 		if a.Name() == name {
 			return a, nil
 		}

@@ -62,6 +62,26 @@ cores:
         sha256: e0335de55ccdcc1b5ca19282e63e06353baa90a2ecd5c72f3d398a0b50b919ee
         size: 25888112
 
+  - name: mihomo
+    title: Mihomo (Clash.Meta)
+    repo: MetaCubeX/mihomo
+    version: v1.19.34
+    license: GPL-3.0
+    recommended: false
+    experimental: false
+    features: [tun, http, socks, fastest, round-robin, sticky, failover, clash-api]
+    binary: mihomo
+    version_args: [-v]
+    platforms:
+      linux-amd64:
+        asset: mihomo-linux-amd64-v3-v1.19.34.gz
+        sha256: a97b21d7afe5939398b5be2901c30923e8a3f1b112a4733ced5a721630a09b67
+        size: 22731322
+      linux-arm64:
+        asset: mihomo-linux-arm64-v1.19.34.gz
+        sha256: daaf78a6240a282cdfd75bcbf98fe321f6bd52765cc29e79f344191198f0b50f
+        size: 20684679
+
   - name: xray
     title: Xray-core (experimental)
     repo: XTLS/Xray-core

@@ -1,0 +1,324 @@
+package mihomo
+
+import (
+	"strings"
+	"testing"
+
+	"gopkg.in/yaml.v3"
+
+	"forkbox/internal/core"
+	"forkbox/internal/profile"
+)
+
+func TestCaps(t *testing.T) {
+	ad := Adapters()[0]
+	if ad.Name() != Core {
+		t.Fatalf("name = %q", ad.Name())
+	}
+	caps := ad.Capabilities()
+	if !caps.TUN || !caps.Mixed || !caps.DelayTest {
+		t.Fatalf("caps: %+v", caps)
+	}
+	if caps.Stats != core.StatsClash {
+		t.Fatalf("stats = %q", caps.Stats)
+	}
+	if caps.GeoSRS {
+		t.Fatal("mihomo reads .dat geodata, not SRS files")
+	}
+	for _, s := range []profile.Strategy{profile.Fastest, profile.Failover, profile.RoundRobin, profile.Sticky} {
+		if got := caps.Supports(s); got != core.Exact {
+			t.Fatalf("strategy %s = %v", s, got)
+		}
+	}
+}
+
+func TestArgs(t *testing.T) {
+	ad := Adapters()[0]
+	run := strings.Join(ad.Args("/run/forkbox/cores/mihomo/config.json"), " ")
+	if run != "-d /run/forkbox/cores/mihomo -f /run/forkbox/cores/mihomo/config.json" {
+		t.Fatalf("args = %q", run)
+	}
+	check := strings.Join(ad.CheckArgs("/run/forkbox/cores/mihomo/config.json"), " ")
+	if check != "-t -f /run/forkbox/cores/mihomo/config.json" {
+		t.Fatalf("check args = %q", check)
+	}
+}
+
+// TestGroups maps every strategy to its proxy-group type.
+func TestGroups(t *testing.T) {
+	cases := []struct {
+		name     string
+		typ      string
+		strategy string
+		lazy     bool
+	}{
+		{"fastest", "url-test", "", false},
+		{"failover", "fallback", "", false},
+		{"round-robin", "load-balance", "round-robin", true},
+		{"sticky", "load-balance", "consistent-hashing", true},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			cfg, _ := renderCase(t, c.name)
+			var doc config
+			if err := yaml.Unmarshal(cfg, &doc); err != nil {
+				t.Fatalf("decode: %v", err)
+			}
+			if len(doc.ProxyGroups) != 2 {
+				t.Fatalf("groups = %+v", doc.ProxyGroups)
+			}
+			sel, auto := doc.ProxyGroups[0], doc.ProxyGroups[1]
+			if sel.Type != "select" || sel.Name != "proxy" || sel.Proxies[0] != "proxy-auto" {
+				t.Fatalf("select group = %+v", sel)
+			}
+			if auto.Name != "proxy-auto" || auto.Type != c.typ || auto.Strategy != c.strategy || auto.Lazy != c.lazy {
+				t.Fatalf("auto group = %+v", auto)
+			}
+			if auto.Interval != 300 || auto.URL != "https://www.gstatic.com/generate_204" {
+				t.Fatalf("auto test = %+v", auto)
+			}
+			// Every member must exist as a proxy.
+			names := map[string]bool{}
+			for _, p := range doc.Proxies {
+				names[p["name"].(string)] = true
+			}
+			for _, m := range auto.Proxies {
+				if !names[m] {
+					t.Fatalf("group member %q has no proxy", m)
+				}
+			}
+		})
+	}
+}
+
+// TestTunAndPorts checks the TUN capture and the local listeners.
+func TestTunAndPorts(t *testing.T) {
+	cfg, _ := renderCase(t, "default")
+	var doc config
+	if err := yaml.Unmarshal(cfg, &doc); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if doc.MixedPort != 7890 || doc.Port != 7891 || doc.SocksPort != 7892 {
+		t.Fatalf("ports: mixed=%d http=%d socks=%d", doc.MixedPort, doc.Port, doc.SocksPort)
+	}
+	if doc.ExternalController != testClash || doc.Secret != testSecret {
+		t.Fatalf("clash api: %q %q", doc.ExternalController, doc.Secret)
+	}
+	tun := doc.TUN
+	if tun == nil || !tun.Enable || tun.Stack != "mixed" || !tun.AutoRoute || !tun.AutoDetectInterface || !tun.StrictRoute {
+		t.Fatalf("tun = %+v", tun)
+	}
+	if len(tun.DNSHijack) != 1 || tun.DNSHijack[0] != "any:53" {
+		t.Fatalf("dns-hijack = %v", tun.DNSHijack)
+	}
+	dns := doc.DNS
+	if dns == nil || !dns.Enable || dns.EnhancedMode != "redir-host" {
+		t.Fatalf("dns = %+v", dns)
+	}
+	joined := strings.Join(dns.NameServer, " ")
+	if !strings.Contains(joined, "https://1.1.1.1:443#proxy") || !strings.Contains(joined, "8.8.8.8") {
+		t.Fatalf("nameserver = %v", dns.NameServer)
+	}
+	if len(dns.DefaultNameServer) != 1 || dns.DefaultNameServer[0] != "8.8.8.8" {
+		t.Fatalf("default-nameserver = %v", dns.DefaultNameServer)
+	}
+	if got := strings.Join(dns.NameServerPolicy["+.corp.example"], " "); got != "8.8.8.8" {
+		t.Fatalf("nameserver-policy = %v", dns.NameServerPolicy)
+	}
+}
+
+func TestProxyModeHasNoTun(t *testing.T) {
+	p, err := profile.Load(casePath("default"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	p.Engine.Mode = "proxy"
+	p.Inbounds.TUN.Enabled = false
+	cfg, _, err := Adapters()[0].Render(core.RenderInput{Profile: p, Nodes: loadNodes(t, casePath("default"))})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc config
+	if err := yaml.Unmarshal(cfg, &doc); err != nil {
+		t.Fatal(err)
+	}
+	if doc.TUN != nil {
+		t.Fatalf("proxy mode rendered a tun block: %+v", doc.TUN)
+	}
+	if doc.MixedPort != 7890 {
+		t.Fatalf("mixed-port = %d", doc.MixedPort)
+	}
+}
+
+// TestProtocols covers the node conversion matrix.
+func TestProtocols(t *testing.T) {
+	cfg, _ := renderCase(t, "protocols")
+	var doc config
+	if err := yaml.Unmarshal(cfg, &doc); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	byName := map[string]map[string]any{}
+	for _, p := range doc.Proxies {
+		byName[p["name"].(string)] = p
+	}
+	if len(byName) != 7 {
+		t.Fatalf("proxies = %d", len(byName))
+	}
+	reality := byName["reality"]
+	if reality["type"] != "vless" || reality["flow"] != "xtls-rprx-vision" || reality["tls"] != true {
+		t.Fatalf("reality = %+v", reality)
+	}
+	ro, _ := reality["reality-opts"].(map[string]any)
+	if ro["public-key"] != "PUBLICKEYPUBLICKEYPUBLICKEYPUBLICKEYPUB" || ro["short-id"] != "0123abcd" {
+		t.Fatalf("reality-opts = %+v", ro)
+	}
+	if reality["client-fingerprint"] != "chrome" || reality["network"] != "tcp" {
+		t.Fatalf("reality extras = %+v", reality)
+	}
+	vm := byName["vmess-ws"]
+	if vm["type"] != "vmess" || vm["cipher"] != "auto" || vm["alterId"] != 2 || vm["network"] != "ws" {
+		t.Fatalf("vmess = %+v", vm)
+	}
+	ws, _ := vm["ws-opts"].(map[string]any)
+	if ws["path"] != "/vm" {
+		t.Fatalf("ws-opts = %+v", ws)
+	}
+	tj := byName["trojan-grpc"]
+	if tj["type"] != "trojan" || tj["network"] != "grpc" || tj["skip-cert-verify"] != true {
+		t.Fatalf("trojan = %+v", tj)
+	}
+	if gr, _ := tj["grpc-opts"].(map[string]any); gr["grpc-service-name"] != "gs" {
+		t.Fatalf("grpc-opts = %+v", tj["grpc-opts"])
+	}
+	if ss := byName["ss"]; ss["type"] != "ss" || ss["cipher"] != "chacha20-ietf-poly1305" {
+		t.Fatalf("ss = %+v", ss)
+	}
+	hy := byName["hy2"]
+	if hy["type"] != "hysteria2" || hy["obfs"] != "salamander" || hy["obfs-password"] != "obfs-pass" || hy["up"] != 100 || hy["down"] != 200 {
+		t.Fatalf("hysteria2 = %+v", hy)
+	}
+	tu := byName["tuic"]
+	if tu["type"] != "tuic" || tu["congestion-controller"] != "bbr" || tu["udp-relay-mode"] != "native" {
+		t.Fatalf("tuic = %+v", tu)
+	}
+	wg := byName["wg"]
+	if wg["type"] != "wireguard" || wg["server"] != "192.0.2.26" || wg["port"] != 51820 || wg["private-key"] == "" {
+		t.Fatalf("wireguard = %+v", wg)
+	}
+	if wg["ip"] != "10.0.0.2/32" {
+		t.Fatalf("wireguard ip = %+v", wg["ip"])
+	}
+}
+
+// TestUnsupportedNodeSkipped keeps unsupported nodes out of proxies and
+// groups, with a warning instead of silent loss.
+func TestUnsupportedNodeSkipped(t *testing.T) {
+	cfg, warns := renderCase(t, "unsupported")
+	var doc config
+	if err := yaml.Unmarshal(cfg, &doc); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	names := map[string]map[string]any{}
+	for _, p := range doc.Proxies {
+		names[p["name"].(string)] = p
+	}
+	if _, ok := names["mieru"]; ok {
+		t.Fatal("unsupported node type must be dropped")
+	}
+	for _, g := range doc.ProxyGroups {
+		for _, m := range g.Proxies {
+			if m == "mieru" {
+				t.Fatalf("group %s references a dropped node", g.Name)
+			}
+		}
+	}
+	awg := names["awg"]
+	if awg == nil || awg["type"] != "wireguard" {
+		t.Fatalf("AmneziaWG node must degrade to plain wireguard: %+v", awg)
+	}
+	var awgWarn, mieruWarn bool
+	for _, w := range warns {
+		if strings.Contains(w, "AmneziaWG") {
+			awgWarn = true
+		}
+		if strings.Contains(w, "mieru") {
+			mieruWarn = true
+		}
+	}
+	if !awgWarn || !mieruWarn {
+		t.Fatalf("warnings = %v", warns)
+	}
+}
+
+// TestRules covers ordering, geo mapping and the final rule.
+func TestRules(t *testing.T) {
+	cfg, _ := renderCase(t, "final-block")
+	var doc config
+	if err := yaml.Unmarshal(cfg, &doc); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	want := []string{
+		"OR,((DOMAIN-SUFFIX,ads.example),(DOMAIN-SUFFIX,tracker.example)),REJECT",
+		"GEOIP,LAN,DIRECT",
+		"IP-CIDR,203.0.113.0/24,proxy",
+		"MATCH,REJECT",
+	}
+	if strings.Join(doc.Rules, "\n") != strings.Join(want, "\n") {
+		t.Fatalf("rules:\n%s", strings.Join(doc.Rules, "\n"))
+	}
+
+	geo, warns := renderCase(t, "geo")
+	if err := yaml.Unmarshal(geo, &doc); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	joined := strings.Join(doc.Rules, "\n")
+	for _, frag := range []string{"GEOSITE,category-ru", "GEOIP,RU", "GEOIP,DE", "MATCH,proxy"} {
+		if !strings.Contains(joined, frag) {
+			t.Fatalf("geo rules missing %q:\n%s", frag, joined)
+		}
+	}
+	if !doc.GeodataMode || !doc.GeoAutoUpdate {
+		t.Fatal("GEOSITE/GEOIP need geodata-mode and geo-auto-update")
+	}
+	var tldWarn bool
+	for _, w := range warns {
+		if strings.Contains(w, "tld-zw") {
+			tldWarn = true
+		}
+	}
+	if !tldWarn {
+		t.Fatalf("no tld warning in %v", warns)
+	}
+}
+
+// TestNoClashSecret rejects an API listen without a secret.
+func TestNoClashSecret(t *testing.T) {
+	p, err := profile.Load(casePath("default"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _, err = Adapters()[0].Render(core.RenderInput{Profile: p, ClashListen: "127.0.0.1:2090"})
+	if err == nil {
+		t.Fatal("expected an error without a secret")
+	}
+}
+
+// TestEmptyGroupError reports a group whose every member was dropped.
+func TestEmptyGroupError(t *testing.T) {
+	p, err := profile.Load(casePath("unsupported"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	nodes := loadNodes(t, casePath("unsupported"))
+	// Keep only the unsupported node: the group loses every member.
+	p.Groups[0].Members = []string{"manual:mieru"}
+	filtered := nodes[:0]
+	for _, n := range nodes {
+		if n.Tag == "mieru" {
+			filtered = append(filtered, n)
+		}
+	}
+	if _, _, err := Adapters()[0].Render(core.RenderInput{Profile: p, Nodes: filtered}); err == nil {
+		t.Fatal("expected an error for a group with no supported members")
+	}
+}
