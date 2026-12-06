@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"
 
 	"forklient/internal/api"
@@ -42,6 +43,11 @@ type routingModel struct {
 	status  string
 	catalog api.GeoCatalog
 	sets    []api.RuleSetInfo
+	// geoSearch narrows the catalog list of the Geo pane to the entries
+	// matching it; installed rule-sets are never filtered.
+	geoSearch    string
+	geoSearching bool
+	geoSearchIn  textinput.Model
 }
 
 // routingLoad is the payload of a finished Routing tab load.
@@ -290,7 +296,44 @@ func (r *routingModel) load(doc api.ProfileDoc, catalog api.GeoCatalog, sets []a
 
 func (r *routingModel) clampCursors() {
 	r.cursor = clamp(r.cursor, 0, len(r.rules())-1)
-	r.geoCursor = clamp(r.geoCursor, 0, len(r.geoRows())-1)
+	r.geoCursor = clamp(r.geoCursor, 0, len(r.geoVisibleRows())-1)
+}
+
+// startGeoSearch opens the inline catalog search input.
+func (r *routingModel) startGeoSearch() {
+	if r.geoSearchIn.Placeholder == "" {
+		r.geoSearchIn = textinput.New()
+		r.geoSearchIn.Placeholder = "search rule-sets"
+		r.geoSearchIn.Prompt = ""
+	}
+	r.geoSearching = true
+	r.geoSearchIn.Focus()
+}
+
+// geoSearchKey handles a key while the catalog search input is open. enter
+// keeps the filter with the cursor on the first match, esc clears it and
+// restores the full catalog, every other key edits the query and moves the
+// cursor onto the first match.
+func (r *routingModel) geoSearchKey(msg tea.KeyMsg, k string) tea.Cmd {
+	switch k {
+	case "enter":
+		r.geoSearching = false
+		r.geoSearchIn.Blur()
+		return nil
+	case "esc":
+		r.geoSearching = false
+		r.geoSearchIn.Blur()
+		r.geoSearchIn.SetValue("")
+		r.geoSearch = ""
+		r.clampCursors()
+		return nil
+	}
+	var cmd tea.Cmd
+	r.geoSearchIn, cmd = r.geoSearchIn.Update(msg)
+	r.geoSearch = r.geoSearchIn.Value()
+	r.geoCursor = len(r.sets) // the first catalog match
+	r.clampCursors()
+	return cmd
 }
 
 func (r *routingModel) rules() []routing.Rule {
@@ -456,7 +499,7 @@ func (m *Model) handleRoutingRulePaneKeys(k string) tea.Cmd {
 
 func (m *Model) handleRoutingGeoKeys(k string) tea.Cmd {
 	r := &m.routing
-	rows := r.geoRows()
+	rows := r.geoVisibleRows()
 	switch k {
 	case "j", "down":
 		r.geoCursor = clamp(r.geoCursor+1, 0, len(rows)-1)
@@ -466,6 +509,8 @@ func (m *Model) handleRoutingGeoKeys(k string) tea.Cmd {
 		r.geoCursor = 0
 	case "G":
 		r.geoCursor = clamp(len(rows)-1, 0, len(rows)-1)
+	case "/":
+		r.startGeoSearch()
 	case "enter":
 		row, ok := r.geoRow()
 		if !ok {

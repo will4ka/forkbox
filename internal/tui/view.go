@@ -379,7 +379,13 @@ func (m *Model) groupDetailContent(w, h int) []string {
 	}
 	lines = append(lines, styleDim.Render("Strategy: "+orDash(g.Strategy)+" · members: "+fmt.Sprint(len(g.Outbounds))))
 	lines = append(lines, "")
-	lines = append(lines, textTable([]string{"Tag", "Name", "Delay", "Alive", "Selected"}, widths, rows, m.cursorDetail, w-4)...)
+	// renderBox keeps h-2 inner lines; the two lines above take the rest.
+	tableH := h - 2 - len(lines)
+	if tableH < 2 {
+		tableH = 2
+	}
+	table, _ := textTableWindow([]string{"Tag", "Name", "Delay", "Alive", "Selected"}, widths, rows, m.cursorDetail, w-4, tableH)
+	lines = append(lines, table...)
 	return splitLines(renderBox("Group "+g.Tag, w, h, lines))
 }
 
@@ -733,19 +739,93 @@ func fieldLine(label, value string) string {
 	return styleDim.Render(label) + strings.Repeat(" ", max(1, 10-ansi.StringWidth(label))) + value
 }
 
-// textTable renders a header and rows; the selected row is accented.
+// textTable renders a header and every row; the selected row is accented.
 func textTable(headers []string, widths []int, rows [][]string, selected, w int) []string {
-	widths = fitWidths(widths, w)
-	out := make([]string, 0, len(rows)+1)
-	out = append(out, styleBold.Render(fitWidth(cells(headers, widths), w)))
-	for i, r := range rows {
-		line := cells(r, widths)
-		if i == selected {
-			line = styleOK.Render(line)
-		}
-		out = append(out, line)
+	lines, _ := textTableWindow(headers, widths, rows, selected, w, len(rows)+1)
+	return lines
+}
+
+// textTableWindow renders at most height lines of a table: the header, the
+// window of rows that keeps selected visible with one row of context above
+// and below when possible, and "more above"/"more below" counts where rows
+// are cut off. It returns the lines and the index of the first visible row.
+// A selected index outside the rows shows them from the top, unaccented.
+func textTableWindow(headers []string, widths []int, rows [][]string, selected, w, height int) ([]string, int) {
+	if height < 2 {
+		height = 2
 	}
-	return out
+	widths = fitWidths(widths, w)
+	head := styleBold.Render(fitWidth(cells(headers, widths), w))
+	n := len(rows)
+	body := height - 1 // the header takes one line
+	if body < 1 {
+		body = 1
+	}
+	if n <= body {
+		out := make([]string, 0, n+1)
+		out = append(out, head)
+		for i, r := range rows {
+			out = append(out, tableRow(r, widths, i == selected))
+		}
+		return out, 0
+	}
+
+	sel := clamp(selected, 0, n-1)
+	// Shrink the row window until it plus its indicator lines fits the
+	// body; the cursor keeps one row of context above when there is room.
+	visible, start := body, 0
+	for pass := 0; pass < 4; pass++ {
+		room := body
+		if start > 0 {
+			room--
+		}
+		if start+visible < n {
+			room--
+		}
+		if room < 1 {
+			room = 1
+		}
+		if room == visible {
+			break
+		}
+		visible = room
+		start = sel - 1
+		if start+visible > n {
+			start = n - visible
+		}
+		if start < 0 {
+			start = 0
+		}
+		if sel < start {
+			start = sel
+		}
+	}
+	end := start + visible
+	if end > n {
+		end = n
+	}
+
+	out := make([]string, 0, height)
+	out = append(out, head)
+	if start > 0 {
+		out = append(out, styleDim.Render(fmt.Sprintf("▲ %d more above", start)))
+	}
+	for i := start; i < end; i++ {
+		out = append(out, tableRow(rows[i], widths, i == selected))
+	}
+	if end < n {
+		out = append(out, styleDim.Render(fmt.Sprintf("▼ %d more below", n-end)))
+	}
+	return out, start
+}
+
+// tableRow renders one row of a table, accented when it is the selected one.
+func tableRow(r []string, widths []int, selected bool) string {
+	line := cells(r, widths)
+	if selected {
+		line = styleOK.Render(line)
+	}
+	return line
 }
 
 // cells joins padded cells with two spaces between them.

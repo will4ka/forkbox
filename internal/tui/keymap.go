@@ -36,7 +36,7 @@ var tabHints = map[int][]keyHint{
 	tabRouting: {
 		{"←/→", "Pane"}, {"↑/↓", "Select"}, {"a", "Add rule"}, {"enter", "Edit"},
 		{"d", "Delete"}, {"J/K", "Move rule"}, {"f", "Cycle final"}, {"s", "Save profile"},
-		{"u", "Update rule-sets"}, {"D", "Geo pane"}, {"r", "Reload"},
+		{"/", "Search"}, {"u", "Update rule-sets"}, {"D", "Geo pane"}, {"r", "Reload"},
 	},
 }
 

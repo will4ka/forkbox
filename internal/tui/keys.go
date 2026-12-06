@@ -743,6 +743,7 @@ func (m *Model) openSettingsForm(doc api.ProfileDoc) {
 	)
 
 	f := newForm("Settings: "+name, fields)
+	f.searchable = true // '/' filters the field list by label
 	f.Save = func(_ *Model) tea.Cmd {
 		p.Description = f.value("Description")
 		if core := f.value("Core"); core != "" {

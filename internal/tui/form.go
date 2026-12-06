@@ -5,6 +5,7 @@ import (
 
 	"github.com/charmbracelet/bubbles/cursor"
 	"github.com/charmbracelet/bubbles/textarea"
+	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
@@ -46,12 +47,23 @@ type form struct {
 	// while canReload is set.
 	Reload    func(m *Model) tea.Cmd
 	canReload bool
+	// Searchable forms (Settings) take '/' as a field filter: shown holds the
+	// indices of the visible fields, nil when every field is shown, and the
+	// field values stay in f.fields so a filter never loses an edit.
+	searchable  bool
+	searching   bool
+	searchIn    textinput.Model
+	searchQ     string
+	shown       []int
+	savedCursor int
 }
 
 func newForm(title string, fields []field) *form {
-	f := &form{title: title, fields: fields, textIn: newTextArea(), textIdle: newTextArea()}
+	f := &form{title: title, fields: fields, textIn: newTextArea(), textIdle: newTextArea(), searchIn: textinput.New()}
 	f.textIn.Cursor.SetMode(cursor.CursorStatic) // a steady block, no blink phase in tests
 	f.textIdle.Blur()
+	f.searchIn.Placeholder = "filter fields"
+	f.searchIn.Prompt = ""
 	f.cursor = -1
 	f.focus(0)
 	return f
@@ -86,15 +98,88 @@ func (f *form) syncText() {
 	}
 }
 
-// move steps by delta over the focusable fields and stops at the ends.
+// move steps by delta over the shown, focusable fields and stops at the ends.
 func (f *form) move(delta int) {
 	f.syncText()
-	for i := f.cursor + delta; i >= 0 && i < len(f.fields); i += delta {
-		if f.fields[i].focusable() {
-			f.focus(i)
+	vis := f.shownFields()
+	pos := -1
+	for j, i := range vis {
+		if i == f.cursor {
+			pos = j
+			break
+		}
+	}
+	for j := pos + delta; j >= 0 && j < len(vis); j += delta {
+		if f.fields[vis[j]].focusable() {
+			f.focus(vis[j])
 			return
 		}
 	}
+}
+
+// shownFields lists the indices of the fields the filter leaves visible, in
+// form order; every field is visible without a filter.
+func (f *form) shownFields() []int {
+	if f.shown != nil {
+		return f.shown
+	}
+	all := make([]int, len(f.fields))
+	for i := range all {
+		all[i] = i
+	}
+	return all
+}
+
+// startSearch opens the inline field filter and remembers the cursor so esc
+// can return to the field that was selected before.
+func (f *form) startSearch() {
+	f.savedCursor = f.cursor
+	f.searching = true
+	f.searchIn.Focus()
+}
+
+// applyFilter narrows the shown fields to the ones whose label contains the
+// query, case-insensitively, and puts the cursor on the first match.
+func (f *form) applyFilter(q string) {
+	f.syncText()
+	f.searchQ = q
+	q = lower(strings.TrimSpace(q))
+	if q == "" {
+		f.shown = nil
+		if f.cursor < 0 || f.cursor >= len(f.fields) {
+			f.focus(0)
+		} else {
+			f.focus(f.cursor)
+		}
+		return
+	}
+	shown := make([]int, 0, len(f.fields))
+	for i := range f.fields {
+		if f.fields[i].focusable() && contains(lower(f.fields[i].Label), q) {
+			shown = append(shown, i)
+		}
+	}
+	f.shown = shown
+	if len(shown) == 0 {
+		f.textIn.Blur()
+		f.cursor = -1
+		return
+	}
+	f.focus(shown[0])
+}
+
+// clearFilter shows every field again and returns the cursor to the field
+// that was selected before the search started.
+func (f *form) clearFilter() {
+	f.syncText()
+	f.shown = nil
+	f.searchQ = ""
+	f.searchIn.SetValue("")
+	if f.savedCursor >= 0 && f.savedCursor < len(f.fields) {
+		f.focus(f.savedCursor)
+		return
+	}
+	f.focus(0)
 }
 
 // cycle moves the value of the focused select or toggle by delta.
@@ -151,6 +236,30 @@ func (f *form) set(label, value string) {
 func (m *Model) formUpdate(msg tea.KeyMsg) tea.Cmd {
 	f := m.form
 	k := msg.String()
+	// The field filter takes every key while it is open.
+	if f.searching {
+		switch k {
+		case "enter":
+			f.searching = false
+			f.searchIn.Blur()
+			return nil
+		case "esc":
+			f.searching = false
+			f.searchIn.Blur()
+			f.clearFilter()
+			return nil
+		}
+		var cmd tea.Cmd
+		f.searchIn, cmd = f.searchIn.Update(msg)
+		f.applyFilter(f.searchIn.Value())
+		return cmd
+	}
+	// Settings fields never hold a slash, so '/' filters the list instead of
+	// reaching the editor.
+	if f.searchable && k == "/" {
+		f.startSearch()
+		return nil
+	}
 	// Inside a text editor every key edits text except the form keys.
 	if f.cursor >= 0 && f.fields[f.cursor].Kind == fText && k != "esc" && k != "ctrl+s" && k != "tab" && k != "shift+tab" {
 		var cmd tea.Cmd
@@ -263,28 +372,38 @@ func (m *Model) formView(width int) string {
 		return ""
 	}
 	w := min(width, formWidth)
+	order := f.shownFields()
 	labelW := 0
-	for _, fl := range f.fields {
-		if fl.Kind != fText {
-			labelW = max(labelW, ansi.StringWidth(fl.Label))
+	for _, i := range order {
+		if f.fields[i].Kind != fText {
+			labelW = max(labelW, ansi.StringWidth(f.fields[i].Label))
 		}
 	}
 	labelW += 2
 
-	// Each field becomes one or more screen lines; firstLine maps a field to
-	// its first line so the window can keep the cursor inside.
+	// Each shown field becomes one or more screen lines; firstLine maps a
+	// field to its first line so the window can keep the cursor inside.
 	var lines []string
 	firstLine := make([]int, len(f.fields))
-	for i := range f.fields {
+	for i := range firstLine {
+		firstLine[i] = -1
+	}
+	for _, i := range order {
 		firstLine[i] = len(lines)
 		for _, l := range strings.Split(f.row(i, w-6, labelW), "\n") {
 			lines = append(lines, l)
 		}
 	}
+	if len(lines) == 0 {
+		lines = []string{styleDim.Render("No field matches the filter.")}
+	}
 	// The window of lines: as many as fit, keeping the cursor inside.
 	maxRows := max(4, m.height-9)
+	if f.searching {
+		maxRows--
+	}
 	start, end := 0, len(lines)
-	if f.cursor >= 0 {
+	if f.cursor >= 0 && firstLine[f.cursor] >= 0 {
 		cur := firstLine[f.cursor]
 		if cur >= maxRows {
 			start = cur - maxRows/2
@@ -319,6 +438,11 @@ func (m *Model) formView(width int) string {
 		b.WriteString("\n")
 	}
 	b.WriteString("\n")
+	if f.searching {
+		b.WriteString("Search: " + f.searchIn.View() + "\n")
+	} else if f.shown != nil {
+		b.WriteString(styleDim.Render("Filter: "+f.searchQ+" · esc clears") + "\n")
+	}
 	b.WriteString(wrapHints(w-6, f.hints()))
 	if f.errText != "" {
 		b.WriteString("\n")
@@ -335,12 +459,18 @@ var (
 
 // hints picks the key list matching the kinds of fields the form has.
 func (f *form) hints() []keyHint {
+	hints := choiceHints
 	for i := range f.fields {
 		if f.fields[i].Kind == fText {
-			return formHints
+			hints = formHints
+			break
 		}
 	}
-	return choiceHints
+	if !f.searchable {
+		return hints
+	}
+	out := append([]keyHint{}, hints...)
+	return append(out, keyHint{"/", "Search"})
 }
 
 // row renders one field. The square marker shows the focused row; selects

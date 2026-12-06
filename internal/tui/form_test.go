@@ -7,6 +7,8 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	tea "github.com/charmbracelet/bubbletea"
+
+	"forklient/internal/api"
 )
 
 func testForm() (*Model, *form) {
@@ -99,5 +101,85 @@ func TestFormView(t *testing.T) {
 	}
 	if strings.ContainsAny(v, "╭╮╰╯") {
 		t.Fatal("rounded corners in the form")
+	}
+}
+
+// TestSettingsSearchFiltersFields types a query into the Settings form, checks
+// only matching labels stay, the cursor sits on the first match, and that esc
+// restores every field with the cursor where it was, values intact.
+func TestSettingsSearchFiltersFields(t *testing.T) {
+	m := flowModel(&Fake{})
+	m.openSettingsForm(api.ProfileDoc{Name: "work", YAML: settingsYAML()})
+	if m.form == nil {
+		t.Fatal("the settings form did not open")
+	}
+	f := m.form
+	if !f.searchable {
+		t.Fatal("the settings form is not searchable")
+	}
+
+	// Select Mode and change it, then edit a text field: filtering must not
+	// lose either edit.
+	for i := range f.fields {
+		if f.fields[i].Label == "Mode" {
+			f.focus(i)
+		}
+	}
+	m.formKey("enter") // tun -> proxy
+	if got := f.value("Mode"); got != "proxy" {
+		t.Fatalf("Mode = %q, want proxy", got)
+	}
+	f.set("Description", "edited")
+	before := f.cursor
+
+	m.formKey("/")
+	if !f.searching {
+		t.Fatal("'/' did not open the field filter")
+	}
+	for _, r := range "port" {
+		m.formKey(string(r))
+	}
+	if f.searchQ != "port" {
+		t.Fatalf("filter = %q, want port", f.searchQ)
+	}
+	want := 0
+	for i := range f.fields {
+		if f.fields[i].focusable() && contains(lower(f.fields[i].Label), "port") {
+			want++
+		}
+	}
+	if want == 0 || len(f.shown) != want {
+		t.Fatalf("shown fields = %d, want %d", len(f.shown), want)
+	}
+	if got := f.fields[f.cursor].Label; got != "Mixed proxy port" {
+		t.Fatalf("cursor on %q, want the first match", got)
+	}
+	if got := f.value("Mode"); got != "proxy" {
+		t.Fatalf("Mode while filtered = %q, want proxy", got)
+	}
+
+	view := ansi.Strip(m.formView(120))
+	if strings.Contains(view, "Log level") {
+		t.Fatalf("a non-matching field is still drawn:\n%s", view)
+	}
+	if !strings.Contains(view, "Mixed proxy port") {
+		t.Fatalf("the matching field is not drawn:\n%s", view)
+	}
+
+	m.formKey("esc")
+	if f.searching || f.shown != nil || f.searchQ != "" {
+		t.Fatalf("esc did not clear the filter: searching=%v shown=%v q=%q", f.searching, f.shown, f.searchQ)
+	}
+	if f.cursor != before {
+		t.Fatalf("after esc cursor = %d, want %d", f.cursor, before)
+	}
+	if got := f.value("Mode"); got != "proxy" {
+		t.Fatalf("esc lost the Mode edit: %q", got)
+	}
+	if got := f.value("Description"); got != "edited" {
+		t.Fatalf("esc lost the Description edit: %q", got)
+	}
+	if !strings.Contains(ansi.Strip(m.formView(120)), "Log level") {
+		t.Fatal("esc did not restore every field")
 	}
 }

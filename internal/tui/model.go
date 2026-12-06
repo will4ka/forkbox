@@ -399,6 +399,9 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.help = true
 			return m, nil
 		}
+		if m.routing.geoSearching {
+			return m, m.routing.geoSearchKey(msg, k)
+		}
 		if m.filtering {
 			switch k {
 			case "enter":
@@ -493,6 +496,11 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	if m.searching {
 		var cmd tea.Cmd
 		m.searchIn, cmd = m.searchIn.Update(msg)
+		return m, cmd
+	}
+	if m.routing.geoSearching {
+		var cmd tea.Cmd
+		m.routing.geoSearchIn, cmd = m.routing.geoSearchIn.Update(msg)
 		return m, cmd
 	}
 	if m.tab == tabLogs {
