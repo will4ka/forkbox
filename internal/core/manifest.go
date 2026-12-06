@@ -109,6 +109,10 @@ func ParseCoreVersion(output string) (string, error) {
 }
 
 func looksLikeVersion(s string) bool {
+	// mihomo prints "Mihomo Meta v1.19.34 ..."; the tag keeps its prefix.
+	if strings.HasPrefix(s, "v") || strings.HasPrefix(s, "V") {
+		s = s[1:]
+	}
 	i := strings.IndexByte(s, '.')
 	if i <= 0 || i == len(s)-1 {
 		return false

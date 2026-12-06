@@ -191,6 +191,39 @@ func TestInstallHappyPath(t *testing.T) {
 	}
 }
 
+func gzipFile(t *testing.T, body string) []byte {
+	t.Helper()
+	var buf bytes.Buffer
+	zw := gzip.NewWriter(&buf)
+	if _, err := zw.Write([]byte(body)); err != nil {
+		t.Fatal(err)
+	}
+	if err := zw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	return buf.Bytes()
+}
+
+// TestInstallSingleGz covers cores that ship a bare gzipped binary (mihomo):
+// the decompressed stream is the binary itself, not a tar archive.
+func TestInstallSingleGz(t *testing.T) {
+	f := newFixture(t, "1.2.3", "mihomo-linux-amd64-v3.gz", gzipFile(t, script("1.2.3")))
+	got, err := f.installer.Install(context.Background(), "test-core", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Version != "1.2.3" || !got.Current {
+		t.Fatalf("unexpected installed %+v", got)
+	}
+	body, err := os.ReadFile(got.Path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(body) != script("1.2.3") {
+		t.Fatalf("binary body = %q", body)
+	}
+}
+
 func TestInstallSHA256Mismatch(t *testing.T) {
 	f := newFixture(t, "1.2.3", "test.tar.gz", tarGz(t, entry{name: "sing-box", body: script("1.2.3")}))
 	p := f.installer.Manifest.Cores[0].Platforms[mustKey(t)]
