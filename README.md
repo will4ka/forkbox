@@ -38,6 +38,8 @@ make fmt-check    # проверка gofmt
 sudo make install            # binaries, unit and the forkbox system group
 sudo usermod -aG forkbox "$USER"   # перелогиниться, чтобы группа применилась
 sudo systemctl enable --now forkbox
+# при обновлении со старого имени (forklient) — один раз вместо команд выше:
+sudo ./contrib/migrate-to-forkbox.sh
 ```
 
 `make install` кладёт бинари в `/usr/bin`, unit — в
