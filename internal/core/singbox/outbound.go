@@ -48,6 +48,12 @@ func (r *renderer) outbounds() (outs []any, eps []any, err error) {
 		r.checkTransport(n, ob)
 		tags[n.Tag] = true
 		if ob["type"] == "wireguard" {
+			// The core resolves peer hostnames through the default
+			// resolver; name one without a detour so an endpoint never
+			// waits for the outbound it is supposed to provide.
+			if res := r.defaultResolver(); res != "" {
+				ob["domain_resolver"] = res
+			}
 			eps = append(eps, ob)
 			continue
 		}

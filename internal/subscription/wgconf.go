@@ -19,10 +19,29 @@ var wgAWGKeys = []struct{ key, conf string }{
 	{"jmax", "jmax"},
 	{"s1", "s1"},
 	{"s2", "s2"},
+	{"s3", "s3"},
+	{"s4", "s4"},
 	{"h1", "h1"},
 	{"h2", "h2"},
 	{"h3", "h3"},
 	{"h4", "h4"},
+}
+
+// wgAWGNum and wgAWGBool are the AmneziaWG behaviour options the core takes
+// as a number or a flag, by their wg-quick spelling.
+var (
+	wgAWGNum  = map[string]string{"rejectaftertime": "reject_after_time", "keepalivetimeout": "keepalive_timeout", "maxhandshakeattempts": "max_handshake_attempts"}
+	wgAWGBool = map[string]string{"randomtrailers": "random_trailers", "disablecookies": "disable_cookies"}
+)
+
+// wgRangeMax reads a wg-quick value that is a number or a "lo-hi" range and
+// returns the upper bound.
+func wgRangeMax(s string) (int, bool) {
+	if i := strings.IndexByte(s, '-'); i > 0 {
+		s = s[i+1:]
+	}
+	n, err := strconv.Atoi(strings.TrimSpace(s))
+	return n, err == nil && n > 0
 }
 
 // IsWGConf reports whether text looks like a wg-quick config, i.e. contains a
@@ -202,6 +221,21 @@ func ParseWGConf(text string) (Node, error) {
 	}
 
 	ob := wgOutbound(priv, addresses, endpoint, pub, peer.values["presharedkey"], nil, mtu, awg, allowed)
+	// AmneziaWG extras the core takes verbatim; wg-quick ranges like
+	// "150-180" are passed as their upper bound, "on" means true.
+	if v := iface.values["headerprotectionkey"]; v != "" {
+		ob["header_protection_key"] = v
+	}
+	for conf, key := range wgAWGNum {
+		if n, ok := wgRangeMax(iface.values[conf]); ok {
+			ob[key] = n
+		}
+	}
+	for conf, key := range wgAWGBool {
+		if v := strings.ToLower(iface.values[conf]); v == "on" || v == "yes" || v == "true" {
+			ob[key] = true
+		}
+	}
 	name := WGConfName(block, endpoint)
 	if name == "" {
 		name = endpoint

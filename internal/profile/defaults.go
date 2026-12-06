@@ -1,6 +1,7 @@
 package profile
 
 import (
+	"strings"
 	"time"
 
 	"forklient/internal/routing"
@@ -74,10 +75,20 @@ func Default(name string) *Profile {
 // whose groups all have members is left alone: the user owns that layout.
 // It reports whether the profile changed.
 func AttachSource(p *Profile, member string) bool {
+	// A group takes the source when it is empty; a manual node also joins
+	// the first group when no group lists it, so it can be picked by hand.
 	for i := range p.Groups {
 		if len(p.Groups[i].Members) == 0 {
 			p.Groups[i].Members = []string{member}
 			return true
+		}
+	}
+	if strings.HasPrefix(member, "manual:") {
+		for i := range p.Groups {
+			if len(p.Groups[i].Members) > 0 {
+				p.Groups[i].Members = append(p.Groups[i].Members, member)
+				return true
+			}
 		}
 	}
 	return false

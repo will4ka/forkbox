@@ -104,6 +104,10 @@ func TestAddSourcePasteWGConf(t *testing.T) {
 	if len(p.Groups[0].Members) != 1 || p.Groups[0].Members[0] != "manual:NL-Amsterdam" {
 		t.Fatalf("group members = %+v", p.Groups[0].Members)
 	}
+	// A pasted manual node joins the filled group so it can be picked.
+	if !profile.AttachSource(p, "manual:nl-1") || len(p.Groups[0].Members) != 2 {
+		t.Fatalf("manual node must join a filled group: %+v", p.Groups[0].Members)
+	}
 }
 
 func typeText(m *Model, s string) {

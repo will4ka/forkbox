@@ -23,6 +23,7 @@
       "address": [
         "10.0.0.2/32"
       ],
+      "domain_resolver": "direct-dns",
       "jc": 4,
       "jmax": 70,
       "jmin": 40,

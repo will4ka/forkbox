@@ -83,8 +83,13 @@ func TestDefaultValues(t *testing.T) {
 	if !profile.AttachSource(p, "sub:s1") || len(p.Groups[0].Members) != 1 || p.Groups[0].Members[0] != "sub:s1" {
 		t.Fatalf("attach first source: %+v", p.Groups[0].Members)
 	}
-	if profile.AttachSource(p, "manual:home") {
-		t.Fatal("a group with members must not be changed")
+	// A subscription does not push itself into a filled group, a manual
+	// node does, so it can be picked by hand from the main screen.
+	if profile.AttachSource(p, "sub:s2") {
+		t.Fatal("a group with members must not take another subscription")
+	}
+	if !profile.AttachSource(p, "manual:home") || len(p.Groups[0].Members) != 2 || p.Groups[0].Members[1] != "manual:home" {
+		t.Fatalf("attach manual node: %+v", p.Groups[0].Members)
 	}
 	for name, slice := range map[string]bool{
 		"groups.members": p.Groups[0].Members != nil,
