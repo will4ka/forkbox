@@ -1,6 +1,5 @@
 FORKBOX 0.1.0                                         profile default                                          ■ RUNNING
- [1 Status]    [2 Groups]    [3 Profiles]    [4 Subscriptions]    [5 Cores]    [6 Logs]    [7 Connections]              
- [8 Routing]                                                                                                            
+ [1 Status]    [2 Routing]    [3 Logs]    [4 Connections]    [5 Settings]                                               
 ┌─ Status ─────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
 │ ■ RUNNING                                                                                                            │
 │ Core      sing-box-lx 1.14.7-lx.48                                                                                   │
@@ -27,8 +26,9 @@ FORKBOX 0.1.0                                         profile default           
 │ nl-1                    Amsterdam               vless       manual        42 ms      yes    ■                        │
 │ us-3                    New York                trojan      manual        —          no                              │
 │                                                                                                                      │
+│                                                                                                                      │
 └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
                                                                                                                         
 [↑/↓] Select    [enter] Use proxy    [b] Balancer    [t] Test node    [T] Test all    [/] Filter    [o] Sort            
 [n] Add source    [x] Delete node    [space] Disconnect    [A] Apply & restart    [r] Restart core    [e] Settings      
-[g] Groups    [1-7] Tab    [[ ]] Prev/next tab    [?] Help    [,] Settings    [q] Quit                                  
+[g] Groups    [1-5] Tab    [[ ]] Prev/next tab    [?] Help    [,] Settings    [q] Quit                                  

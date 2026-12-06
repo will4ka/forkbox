@@ -1,10 +1,11 @@
 FORKBOX 0.1.0                                         profile default                                          ■ RUNNING
- [1 Status]    [2 Groups]    [3 Profiles]    [4 Subscriptions]    [5 Cores]    [6 Logs]    [7 Connections]              
- [8 Routing]                                                                                                            
-┌─ Subscriptions ──────────────────────────────────────────────────────────────────────────────────────────────────────┐
-│ No subscriptions.                                                                                                    │
+ [1 Status]    [2 Routing]    [3 Logs]    [4 Connections]    [5 Settings]                                               
+┌─ Connections ────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│ Host                    Node            Network   Up          Down        Duration                                   │
+│ example.com             nl-1            tcp       4.0 KiB     200.0 KiB   5m00s                                      │
+│ api.example.org         jp-4            udp       512 B       2.0 KiB     30s                                        │
 │                                                                                                                      │
-│ Press n to add a source: a node link, a subscription URL or a pasted subscription.                                   │
+│                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
@@ -30,5 +31,4 @@ FORKBOX 0.1.0                                         profile default           
 │                                                                                                                      │
 └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
                                                                                                                         
-[↑/↓] Select    [n] Add source    [r] Update    [x] Remove    [1-7] Tab    [[ ]] Prev/next tab    [?] Help              
-[,] Settings    [q] Quit                                                                                                
+[↑/↓] Select    [x] Close    [1-5] Tab    [[ ]] Prev/next tab    [?] Help    [,] Settings    [q] Quit                   

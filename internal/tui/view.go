@@ -69,7 +69,7 @@ func (m *Model) View() string {
 	if m.help {
 		out = overlay(out, m.helpView(), w, h)
 	}
-	if m.form != nil {
+	if m.form != nil && (!m.form.inline || m.form.picker != nil) {
 		out = overlay(out, m.formView(w), w, h)
 	}
 	return normalize(out, w, h)
@@ -80,34 +80,30 @@ func (m *Model) View() string {
 func (m *Model) screenContent(w, h int) []string {
 	var lines []string
 	switch {
-	case m.tab == tabGroups && m.groupDetail:
-		lines = m.groupDetailContent(w, h)
 	case m.tab == tabStatus:
 		lines = m.statusContent(w, h)
-	case m.tab == tabGroups:
-		lines = m.groupsContent(w, h)
-	case m.tab == tabProfiles:
-		lines = m.profilesContent(w, h)
-	case m.tab == tabSubscriptions:
-		lines = m.subsContent(w, h)
-	case m.tab == tabCores:
-		lines = m.coresContent(w, h)
 	case m.tab == tabLogs:
 		lines = m.logsContent(w, h)
 	case m.tab == tabConnections:
 		lines = m.connectionsContent(w, h)
 	case m.tab == tabRouting:
 		lines = m.routingContent(w, h)
+	case m.tab == tabSettings:
+		lines = m.settingsContent(w, h)
 	}
 	return fitLines(lines, w, h)
 }
 
 func (m *Model) screenHints() []keyHint {
-	if m.tab == tabGroups && m.groupDetail {
+	if m.tab == tabSettings && m.settingsPage == settingsGroups && m.groupDetail {
 		out := append([]keyHint{}, groupDetailHints...)
 		return append(out, globalHints...)
 	}
 	out := append([]keyHint{}, tabHints[m.tab]...)
+	if m.tab == tabSettings {
+		out = []keyHint{{"←/→", "Page"}}
+		out = append(out, settingsHints[m.settingsPage]...)
+	}
 	if m.tab == tabStatus {
 		// The space hint follows the core state: the key connects when the
 		// core is stopped and disconnects when it runs.
@@ -464,38 +460,133 @@ func (m *Model) profileDetailLines(i, w int) []string {
 	return lines
 }
 
-// Subscriptions screen.
+// Settings screen: a bordered sidebar of sub-pages on the left, the selected
+// sub-page on the right. Left/right switch the page; every page keeps its own
+// cursor and loaded data.
 
-func (m *Model) subsContent(w, h int) []string {
+const settingsSidebarW = 22
+
+func (m *Model) settingsContent(w, h int) []string {
+	sideW := settingsSidebarW
+	if sideW > w/2 {
+		sideW = max(12, w/3)
+	}
+	rightW := w - sideW - 1
+	side := renderBox("Pages", sideW, h, m.settingsSidebarLines(sideW-4))
+	pageLines := m.settingsPageLines(rightW, h)
+	for i := range pageLines {
+		pageLines[i] = " " + pageLines[i]
+	}
+	return splitLines(hjoin(side, strings.Join(pageLines, "\n")))
+}
+
+// settingsSidebarLines is the page list with the square cursor marker.
+func (m *Model) settingsSidebarLines(w int) []string {
+	lines := []string{""}
+	for i, t := range settingsPageTitles {
+		marker := "  "
+		if i == m.settingsPage {
+			marker = "■ "
+		}
+		line := fitWidth(marker+t, w)
+		if i == m.settingsPage {
+			line = styleOK.Render(line)
+		} else {
+			line = styleBold.Render(line)
+		}
+		lines = append(lines, line)
+	}
+	return lines
+}
+
+// settingsPageLines renders the right side: the page title, a blank line and
+// the page body.
+func (m *Model) settingsPageLines(w, h int) []string {
+	if m.settingsPage == settingsGroups && m.groupDetail && len(m.groups) > 0 {
+		return m.groupDetailContent(w, h)
+	}
+	header := []string{styleFocused.Render(settingsPageTitles[m.settingsPage]), ""}
+	bodyH := h - len(header) - 1
+	if bodyH < 1 {
+		bodyH = 1
+	}
+	var body []string
+	switch m.settingsPage {
+	case settingsProfile:
+		body = m.inlineFormLines(w-2, bodyH)
+	case settingsSources:
+		body = m.sourcesContent(w-2, bodyH)
+	case settingsProfiles:
+		body = m.profilesContent(w-2, bodyH)
+	case settingsCores:
+		body = m.coresContent(w-2, bodyH)
+	case settingsGroups:
+		body = m.groupsContent(w-2, bodyH)
+	}
+	return fitLines(append(header, body...), w, h)
+}
+
+// Subscriptions and manual nodes on one page: subscriptions on top, the
+// manual nodes of the active profile below.
+
+func (m *Model) sourcesContent(w, h int) []string {
+	nodes := m.manualNodes()
+	room := h - 6 // two section titles, a separator and the table headers
+	if room < 4 {
+		room = 4
+	}
+	subsH := max(2, (room+1)/2)
+	manualH := max(2, room-subsH)
+
+	var lines []string
+	lines = append(lines, styleBold.Render("Subscriptions"))
 	if len(m.subs) == 0 {
-		return fitLines([]string{
-			styleDim.Render("No subscriptions."),
-			"",
-			"Press n to add a source: a node link, a subscription URL or a pasted subscription.",
-		}, w, h)
-	}
-	widths := []int{10, 36, 18, 6, 10, 16, 8}
-	rows := make([][]string, 0, len(m.subs))
-	now := m.opts.Now()
-	for _, s := range m.subs {
-		state := "ok"
-		switch {
-		case s.Error != "":
-			state = "error"
-		case s.Stale:
-			state = "stale"
+		lines = append(lines, styleDim.Render("None yet: press n to add a source."), "")
+	} else {
+		widths := []int{10, 36, 18, 6, 10, 16, 8}
+		rows := make([][]string, 0, len(m.subs))
+		for _, s := range m.subs {
+			state := "ok"
+			switch {
+			case s.Error != "":
+				state = "error"
+			case s.Stale:
+				state = "stale"
+			}
+			updated := "never"
+			if s.UpdatedAt != nil {
+				updated = s.UpdatedAt.Local().Format("02 Jan 15:04")
+			}
+			rows = append(rows, []string{
+				s.ID, s.URL, orDash(s.Host), fmt.Sprint(s.NodeCount), orDash(s.Refresh), updated, state,
+			})
 		}
-		updated := "never"
-		if s.UpdatedAt != nil {
-			updated = s.UpdatedAt.Local().Format("02 Jan 15:04")
+		sel := -1
+		if m.sourcesFocus == 0 {
+			sel = m.cursorSubs
 		}
-		rows = append(rows, []string{
-			s.ID, s.URL, orDash(s.Host), fmt.Sprint(s.NodeCount), orDash(s.Refresh), updated, state,
-		})
+		t, _ := textTableWindow([]string{"ID", "URL", "Host", "Nodes", "Refresh", "Updated", "State"},
+			widths, rows, sel, w, subsH)
+		lines = append(lines, t...)
 	}
-	_ = now
-	return fitLines(textTable([]string{"ID", "URL", "Host", "Nodes", "Refresh", "Updated", "State"},
-		widths, rows, m.cursorSubs, w), w, h)
+
+	lines = append(lines, "", styleBold.Render("Manual nodes"))
+	if len(nodes) == 0 {
+		lines = append(lines, styleDim.Render("None yet: press n to add a source."))
+	} else {
+		rows := make([][]string, 0, len(nodes))
+		for _, n := range nodes {
+			rows = append(rows, []string{orDash(n.Name), orDash(n.Protocol), n.Tag})
+		}
+		sel := -1
+		if m.sourcesFocus == 1 {
+			sel = m.cursorManual
+		}
+		t, _ := textTableWindow([]string{"Name", "Protocol", "Server"},
+			[]int{24, 12, 30}, rows, sel, w, manualH)
+		lines = append(lines, t...)
+	}
+	return fitLines(lines, w, h)
 }
 
 // Cores screen.
@@ -667,6 +758,29 @@ func (m *Model) connectionsContent(w, h int) []string {
 
 // Help and confirm overlays.
 
+// helpSection is one titled block of the help screen.
+type helpSection struct {
+	title string
+	hints []keyHint
+}
+
+// helpSections lists every screen and its keys; the Settings tab is expanded
+// into one block per sub-page.
+func (m *Model) helpSections() []helpSection {
+	out := make([]helpSection, 0, len(tabTitles)+settingsPageCount)
+	for i, t := range tabTitles {
+		if i == tabSettings {
+			for j, page := range settingsPageTitles {
+				hints := append([]keyHint{{"←/→", "Page"}}, settingsHints[j]...)
+				out = append(out, helpSection{title: "Settings · " + page, hints: hints})
+			}
+			continue
+		}
+		out = append(out, helpSection{title: t, hints: tabHints[i]})
+	}
+	return out
+}
+
 func (m *Model) helpView() string {
 	w := m.width - 4
 	if w > 90 {
@@ -687,9 +801,9 @@ func (m *Model) helpView() string {
 	tail = append(tail, wrapText("Text fields: type, enter moves to the next field, ctrl+s saves, esc cancels.", inner)...)
 	tail = append(tail, wrapText("Choice fields: enter opens the list, type to filter, enter picks, esc closes; a list of ids keeps the chosen set on esc.", inner)...)
 	var lines []string
-	for i, t := range tabTitles {
-		sec := []string{styleFocused.Render(t)}
-		sec = append(sec, splitLines(wrapHints(inner, tabHints[i]))...)
+	for _, sec0 := range m.helpSections() {
+		sec := []string{styleFocused.Render(sec0.title)}
+		sec = append(sec, splitLines(wrapHints(inner, sec0.hints))...)
 		sec = append(sec, "")
 		if len(lines)+len(sec)+len(tail) > budget {
 			break
