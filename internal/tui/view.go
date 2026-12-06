@@ -84,8 +84,6 @@ func (m *Model) screenContent(w, h int) []string {
 		lines = m.groupDetailContent(w, h)
 	case m.tab == tabStatus:
 		lines = m.statusContent(w, h)
-	case m.tab == tabNodes:
-		lines = m.nodesContent(w, h)
 	case m.tab == tabGroups:
 		lines = m.groupsContent(w, h)
 	case m.tab == tabProfiles:
@@ -177,91 +175,36 @@ func (m *Model) infoLine(w int) string {
 	return ""
 }
 
-// Status screen.
+// Status screen: a compact state block on top, the proxy list below.
 
 func (m *Model) statusContent(w, h int) []string {
-	if h < 8 || w < 30 {
-		return fitLines(m.coreLines(), w, h)
+	summary := m.statusSummaryLines(w)
+	if h < 14 || w < 40 {
+		return fitLines(summary, w, h)
 	}
-	jobs := m.jobLines(w)
-	if w >= 76 && h >= 14 {
-		need := len(m.coreLines()) + 2
-		topH := h * 2 / 5
-		if topH < need {
-			topH = need
+	// Keep ten proxy rows visible; trim the state block first.
+	if len(summary)+2+12 > h {
+		maxSummary := h - 14
+		if maxSummary < 3 {
+			maxSummary = 3
 		}
-		if topH < 10 {
-			topH = 10
+		if len(summary) > maxSummary {
+			summary = summary[:maxSummary]
 		}
-		if h-topH < 10 {
-			// No room for the explanatory box: give the whole body to the
-			// two status boxes.
-			topH = h
-		}
-		rem := h - topH
-		jobH := len(jobs)
-		if jobH > 4 {
-			jobH = 4
-		}
-		if jobH > rem-3 {
-			jobH = rem - 3
-		}
-		if jobH < 0 {
-			jobH = 0
-		}
-		whatText := m.whatLines(w - 4)
-		whatH := min(rem-jobH, len(whatText)+2)
-		lw := w / 2
-		core := renderBox("Core", lw, topH, m.coreLines())
-		traffic := splitLines(renderBox("Traffic", w-lw-1, topH, m.trafficLines()))
-		for i := range traffic {
-			traffic[i] = " " + traffic[i] // one column of air between the boxes
-		}
-		top := hjoin(core, strings.Join(traffic, "\n"))
-		out := splitLines(top)
-		if whatH >= 3 {
-			out = append(out, splitLines(renderBox("What is what", w, whatH, whatText))...)
-		}
-		return fitLines(pinBottom(out, h, jobs[:jobH]), w, h)
 	}
-
-	coreH := len(m.coreLines()) + 2
-	if coreH < 9 {
-		coreH = 9
+	listH := h - len(summary) - 2
+	if listH < 3 {
+		return fitLines(summary, w, h)
 	}
-	if coreH > h {
-		coreH = h
-	}
-	rem := h - coreH
-	trafficH := len(m.trafficLines()) + 2
-	if trafficH < 7 {
-		trafficH = 7
-	}
-	if trafficH > rem {
-		trafficH = rem
-	}
-	rem -= trafficH
-	jobH := len(jobs)
-	if jobH > 4 {
-		jobH = 4
-	}
-	if jobH > rem {
-		jobH = rem
-	}
-	whatText := m.whatLines(w - 4)
-	whatH := 0
-	if rem-jobH >= 3 {
-		whatH = min(rem-jobH, len(whatText)+2)
-	}
-	out := splitLines(renderBox("Core", w, coreH, m.coreLines()))
-	out = append(out, splitLines(renderBox("Traffic", w, trafficH, m.trafficLines()))...)
-	if whatH >= 3 {
-		out = append(out, splitLines(renderBox("What is what", w, whatH, whatText))...)
-	}
-	return fitLines(pinBottom(out, h, jobs[:jobH]), w, h)
+	lines := append([]string{}, summary...)
+	lines = append(lines, "", styleBold.Render("Proxies"))
+	lines = append(lines, m.proxyListLines(w, listH)...)
+	return fitLines(lines, w, h)
 }
 
-func (m *Model) coreLines() []string {
+// statusSummaryLines is the compact state block: core, profile, mode, local
+// listen addresses and traffic, plus the first outstanding notice.
+func (m *Model) statusSummaryLines(w int) []string {
 	s := m.status
 	var lines []string
 	if s.State == "" || s.State == "stopped" {
@@ -279,8 +222,7 @@ func (m *Model) coreLines() []string {
 	case "proxy":
 		mode = "Proxy"
 	}
-	up := shortUptime(s.UptimeSeconds)
-	if up != "—" {
+	if up := shortUptime(s.UptimeSeconds); up != "—" {
 		mode += " · uptime " + up
 	}
 	lines = append(lines, fieldLine("Mode", orDash(mode)))
@@ -302,16 +244,71 @@ func (m *Model) coreLines() []string {
 		}
 	}
 	lines = append(lines, fieldLine("Mixed", orDash(mixed)))
-	lines = append(lines, fieldLine("HTTP", orDash(httpAddr)))
-	lines = append(lines, fieldLine("SOCKS", orDash(socksAddr)))
-	lines = append(lines, fieldLine("TUN", orDash(tunAddr)))
-	if s.Dirty {
-		lines = append(lines, styleWarn.Render("Unapplied changes: press [a]."))
+	lines = append(lines, fieldLine("HTTP/SOCKS", orDash(httpAddr)+" / "+orDash(socksAddr)))
+	if tunAddr != "" {
+		lines = append(lines, fieldLine("TUN", tunAddr))
 	}
-	if s.LastError != "" {
+
+	up, down, upTotal, downTotal := "—", "—", "—", "—"
+	if t := s.Traffic; t != nil {
+		up, down = formatRate(t.Up), formatRate(t.Down)
+		upTotal, downTotal = formatBytes(t.UploadTotal), formatBytes(t.DownloadTotal)
+	}
+	lines = append(lines, fieldLine("Traffic", fmt.Sprintf("↑ %s · ↓ %s · total %s / %s", up, down, upTotal, downTotal)))
+
+	switch {
+	case s.LastError != "":
 		lines = append(lines, styleErr.Render("Error: "+s.LastError))
+	case s.Dirty:
+		lines = append(lines, styleWarn.Render("Unapplied changes: press [A] to apply."))
+	}
+	if jobs := m.jobLines(w); len(jobs) > 0 {
+		lines = append(lines, jobs[0])
 	}
 	return lines
+}
+
+// proxyListLines renders the proxy table header and the rows around the
+// cursor; section headers cost one line apiece and are never selectable.
+func (m *Model) proxyListLines(w, h int) []string {
+	widths := fitWidths([]int{16, 18, 12, 14, 9, 5, 8}, w)
+	head := styleBold.Render(fitWidth(cells([]string{"Tag", "Name", "Type", "Group", "Delay", "Alive", "Selected"}, widths), w))
+	var body []string
+	ord, cursorLine := 0, 0
+	for _, e := range m.nodeEntries() {
+		if e.Kind == nodeRowHeader {
+			if len(body) > 0 {
+				body = append(body, "") // air between group sections
+			}
+			body = append(body, styleFocused.Render(e.Text))
+			continue
+		}
+		line := cells([]string{e.Tag, e.Name, e.Type, e.Group, e.Delay, e.Alive, e.Sel}, widths)
+		if ord == m.cursorNodes {
+			cursorLine = len(body)
+			line = styleOK.Render(line)
+		}
+		ord++
+		body = append(body, line)
+	}
+	avail := h - 2 // column header and the blank line under it
+	if avail < 1 {
+		avail = 1
+	}
+	start := cursorLine - (avail-1)/2
+	if start > len(body)-avail {
+		start = len(body) - avail
+	}
+	if start < 0 {
+		start = 0
+	}
+	end := start + avail
+	if end > len(body) {
+		end = len(body)
+	}
+	out := []string{head, ""}
+	out = append(out, body[start:end]...)
+	return out
 }
 
 func listenAddr(in api.InboundStatus) string {
@@ -324,50 +321,6 @@ func listenAddr(in api.InboundStatus) string {
 	return fmt.Sprintf("%s:%d", in.Listen, in.Port)
 }
 
-func (m *Model) trafficLines() []string {
-	t := m.status.Traffic
-	up, down, upTotal, downTotal := "—", "—", "—", "—"
-	if t != nil {
-		up, down = formatRate(t.Up), formatRate(t.Down)
-		upTotal, downTotal = formatBytes(t.UploadTotal), formatBytes(t.DownloadTotal)
-	}
-	alive := 0
-	for _, n := range m.nodes {
-		if n.Alive {
-			alive++
-		}
-	}
-	return []string{
-		fieldLine("Upload", up),
-		fieldLine("Download", down),
-		fieldLine("Total up", upTotal),
-		fieldLine("Total down", downTotal),
-		fieldLine("Conns", fmt.Sprintf("%d active", len(m.connections))),
-		fieldLine("Nodes", fmt.Sprintf("%d alive of %d", alive, len(m.nodes))),
-	}
-}
-
-// whatLines are the plain-words explanation of the tabs, wrapped to w.
-func (m *Model) whatLines(w int) []string {
-	var out []string
-	for _, l := range whatIsWhatLines() {
-		out = append(out, wrapText(l, w)...)
-	}
-	return out
-}
-
-func whatIsWhatLines() []string {
-	return []string{
-		"A profile is one configuration: mode, ports, DNS, routing and nodes.",
-		"Settings (comma or e) edits the active profile.",
-		"Apply (a) restarts the core with the active profile.",
-		"Nodes lists every proxy; Groups decides how a node is picked.",
-		"Profiles, Subscriptions and Cores manage configs, sources and engines.",
-		"u starts the core, s stops it, r restarts it.",
-		"Enter opens a detail; Esc goes back. ? lists every key.",
-	}
-}
-
 func (m *Model) jobLines(w int) []string {
 	ids := m.sortedJobIDs()
 	if len(ids) == 0 {
@@ -378,33 +331,6 @@ func (m *Model) jobLines(w int) []string {
 		out = append(out, fitWidth(styleDim.Render(jobLine(m, m.jobs[id])), w))
 	}
 	return out
-}
-
-// Nodes screen.
-
-func (m *Model) nodesContent(w, h int) []string {
-	count := fmt.Sprintf("Showing %d of %d nodes · sorted by %s",
-		len(m.nodeRows()), len(m.nodes), sortLabel(m.sortByDelay))
-	hintLine := "Enter uses the highlighted node in its group; T tests every node."
-	tail := []string{"", count, hintLine}
-	if m.filtering {
-		tail = []string{"", "Filter: " + m.filterIn.View(), count, hintLine}
-	}
-	// Keep at least the header and two rows of the table.
-	for len(tail) > 0 && h-len(tail) < 3 {
-		tail = tail[1:]
-	}
-	if h-len(tail) < 3 {
-		tail = nil
-	}
-	tableH := h - len(tail)
-	if tableH < 1 {
-		tableH = 1
-	}
-	m.nodeTable.SetHeight(tableH)
-	out := splitLines(m.nodeTable.View())
-	out = append(out, tail...)
-	return fitLines(out, w, h)
 }
 
 // Groups screen.

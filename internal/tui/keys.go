@@ -53,15 +53,13 @@ func (m *Model) handleKey(k string) tea.Cmd {
 		return nil
 	}
 
-	if len(k) == 1 && k[0] >= '1' && k[0] <= '8' {
+	if len(k) == 1 && k[0] >= '1' && k[0] < '1'+byte(tabCount) {
 		return m.setTab(int(k[0] - '1'))
 	}
 
 	switch m.tab {
 	case tabStatus:
 		return m.handleStatusKeys(k)
-	case tabNodes:
-		return m.handleNodeKeys(k)
 	case tabGroups:
 		return m.handleGroupKeys(k)
 	case tabProfiles:
@@ -83,9 +81,10 @@ func (m *Model) setTab(n int) tea.Cmd {
 	m.confirm = nil
 	m.groupDetail = false
 	switch n {
-	case tabNodes:
-		// The nodes event is only published on change: pull the list on entry.
-		return m.cmdNodes()
+	case tabStatus:
+		// The nodes event is only published on change: pull both lists on
+		// entry.
+		return tea.Batch(m.cmdNodes(), m.cmdGroups())
 	case tabGroups:
 		return m.cmdGroups()
 	case tabLogs:
@@ -132,7 +131,7 @@ func (m *Model) cycleLogSource() {
 
 func (m *Model) handleStatusKeys(k string) tea.Cmd {
 	switch k {
-	case "a":
+	case "A":
 		m.confirm = &confirmState{kind: "apply", text: "Apply the active profile now? The core restarts."}
 	case "s":
 		m.confirm = &confirmState{kind: "disconnect", text: "Disconnect and stop the core?"}
@@ -145,22 +144,26 @@ func (m *Model) handleStatusKeys(k string) tea.Cmd {
 		}
 	case "e":
 		return m.cmdOpenSettings()
+	case "g":
+		return m.setTab(tabGroups)
+	case "b":
+		return m.selectBalancer()
 	}
-	return nil
+	// j/k, enter, /, o, t, T and a pick proxies on this screen too.
+	return m.handleNodeKeys(k)
 }
 
 func (m *Model) handleNodeKeys(k string) tea.Cmd {
 	switch k {
 	case "j", "down":
-		m.cursorNodes = clamp(m.cursorNodes+1, 0, len(m.nodeRows())-1)
-		m.nodeTable.SetCursor(m.cursorNodes)
+		m.cursorNodes = clamp(m.cursorNodes+1, 0, len(m.nodeIndex)-1)
 	case "k", "up":
-		m.cursorNodes = clamp(m.cursorNodes-1, 0, len(m.nodeRows())-1)
-		m.nodeTable.SetCursor(m.cursorNodes)
+		m.cursorNodes = clamp(m.cursorNodes-1, 0, len(m.nodeIndex)-1)
 	case "enter":
-		if n, ok := m.selectedNode(); ok && n.Group != "" {
-			return m.cmdSelect(n.Group, n.Tag)
-		}
+		ref, ok := m.selectedNodeRow()
+		return m.selectRow(ref, ok)
+	case "b":
+		return m.selectBalancer()
 	case "/":
 		m.filtering = true
 		m.filterIn.Focus()
@@ -171,13 +174,18 @@ func (m *Model) handleNodeKeys(k string) tea.Cmd {
 		} else {
 			sort.SliceStable(m.nodes, func(i, j int) bool { return m.nodes[i].Tag < m.nodes[j].Tag })
 		}
-		m.rebuildNodeTable()
+		m.refreshNodeRows()
 	case "a":
 		m.openAddSourceForm()
 	case "t":
-		if n, ok := m.selectedNode(); ok {
-			return m.cmdTest([]string{n.Tag})
+		ref, ok := m.selectedNodeRow()
+		if !ok {
+			return nil
 		}
+		if ref.Kind == nodeRowBalancer {
+			return m.cmdTest(m.groupMemberTags(ref.Group))
+		}
+		return m.cmdTest([]string{ref.Tag})
 	case "T":
 		tags := make([]string, 0, len(m.visibleNodes()))
 		for _, n := range m.visibleNodes() {
@@ -188,6 +196,47 @@ func (m *Model) handleNodeKeys(k string) tea.Cmd {
 		}
 	}
 	return nil
+}
+
+// selectRow picks the row under the cursor: a proxy pins its group to that
+// node, the Balancer row hands the choice back to the group strategy.
+func (m *Model) selectRow(ref nodeRowRef, ok bool) tea.Cmd {
+	if !ok {
+		return nil
+	}
+	if ref.Kind != nodeRowBalancer && ref.Group == "" {
+		m.flash(fmt.Sprintf("%s is not in a group.", m.rowName(ref.Tag)))
+		return nil
+	}
+	return m.cmdSelect(ref.Group, ref.Tag)
+}
+
+// selectBalancer picks the Balancer row of the main proxy group.
+func (m *Model) selectBalancer() tea.Cmd {
+	g, ok := m.mainProxyGroup()
+	if !ok {
+		m.flash("No group yet: start the core first.")
+		return nil
+	}
+	return m.cmdSelect(g.Tag, balancerTag(g.Tag))
+}
+
+// rowName is the node name to talk about in a message, its tag as fallback.
+func (m *Model) rowName(tag string) string {
+	if n, ok := m.nodeByTag(tag); ok && n.Name != "" {
+		return n.Name
+	}
+	return tag
+}
+
+// groupMemberTags lists the proxies of a group for a test run.
+func (m *Model) groupMemberTags(group string) []string {
+	members := m.groupMembers(group)
+	tags := make([]string, 0, len(members))
+	for _, n := range members {
+		tags = append(tags, n.Tag)
+	}
+	return tags
 }
 
 func (m *Model) handleGroupKeys(k string) tea.Cmd {
@@ -675,7 +724,7 @@ func (m *Model) openSettingsForm(doc api.ProfileDoc) {
 	fields = append(fields,
 		field{Kind: fAction, Label: "Add source...", OnEnter: func(m *Model) tea.Cmd {
 			m.form = nil
-			m.tab = tabNodes
+			m.tab = tabStatus
 			m.openAddSourceForm()
 			return m.cmdNodes()
 		}},
@@ -967,16 +1016,6 @@ func (m *Model) addSubscriptions(subs []string) error {
 		}
 	}
 	return nil
-}
-
-// selectedNode returns the node under the nodes table cursor.
-func (m *Model) selectedNode() (api.Node, bool) {
-	vis := m.visibleNodes()
-	if len(vis) == 0 {
-		return api.Node{}, false
-	}
-	i := clamp(m.cursorNodes, 0, len(vis)-1)
-	return vis[i], true
 }
 
 // visibleNodes applies the node filter to the sorted node list.

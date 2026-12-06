@@ -107,7 +107,7 @@ func TestDirtyShowsNotice(t *testing.T) {
 
 func TestTabSwitch(t *testing.T) {
 	m := fixtureModel(t)
-	update(m, key("3"))
+	update(m, key("2"))
 	if m.tab != tabGroups {
 		t.Fatalf("tab = %d, want %d", m.tab, tabGroups)
 	}
@@ -126,7 +126,7 @@ func TestConfirmApplyCallsAPI(t *testing.T) {
 	m := New(f, Options{Now: fixedNow})
 	update(m, apiMsg{key: "status", val: f.Set.Status})
 
-	update(m, key("a"))
+	update(m, key("A"))
 	if m.confirm == nil || m.confirm.kind != "apply" {
 		t.Fatalf("apply confirmation not armed")
 	}
@@ -144,7 +144,7 @@ func TestConfirmApplyCallsAPI(t *testing.T) {
 func TestGroupSelectNode(t *testing.T) {
 	m := fixtureModel(t)
 	f := m.api.(*Fake)
-	update(m, key("3"))
+	update(m, key("2"))
 	update(m, key("enter"))
 	if !m.groupDetail {
 		t.Fatalf("group detail not opened")

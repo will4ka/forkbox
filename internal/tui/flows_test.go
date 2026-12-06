@@ -73,7 +73,7 @@ func TestAddSourcePasteWGConf(t *testing.T) {
 	f := &Fake{}
 	f.Set.Doc = settingsDoc()
 	m := flowModel(f)
-	m.tab = tabNodes
+	m.tab = tabStatus
 	flowUpdate(m, flowKey("a"))
 	conf := "[Interface]\nPrivateKey = " + wgTestPriv + "\nAddress = 10.0.0.2/32\n\n# NL-Amsterdam\n[Peer]\nPublicKey = " + wgTestPub +
 		"\nEndpoint = 198.51.100.7:51820\nAllowedIPs = 0.0.0.0/0"
@@ -408,7 +408,7 @@ func TestManualNodeAndCoreSwitch(t *testing.T) {
 	f := &Fake{}
 	f.Set.Doc = settingsDoc()
 	m := flowModel(f)
-	m.tab = tabNodes
+	m.tab = tabStatus
 
 	flowUpdate(m, flowKey("a"))
 	if m.form == nil {

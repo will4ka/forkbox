@@ -1,10 +1,11 @@
 FORKLIENT 0.1.0                                        profile default                                         ■ RUNNING
- [1 Status]    [2 Nodes]    [3 Groups]    [4 Profiles]    [5 Subscriptions]    [6 Cores]    [7 Logs]    [8 Connections] 
-┌─ Logs ───────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
-│ Source: all · Follow: on                                                                                             │
-│ 09:58:00 daemon config applied, revision abcdef012345                                                                │
-│ 09:58:01 core   sing-box started, pid 4242                                                                           │
-│ 09:58:02 api    GET /v1/status 200                                                                                   │
+ [1 Status]    [2 Groups]    [3 Profiles]    [4 Subscriptions]    [5 Cores]    [6 Logs]    [7 Connections]              
+┌─ Connections ────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│ Host                    Node            Network   Up          Down        Duration                                   │
+│ example.com             nl-1            tcp       4.0 KiB     200.0 KiB   5m00s                                      │
+│ api.example.org         jp-4            udp       512 B       2.0 KiB     30s                                        │
+│                                                                                                                      │
+│                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
@@ -30,5 +31,4 @@ FORKLIENT 0.1.0                                        profile default          
 │                                                                                                                      │
 └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
                                                                                                                         
-[↑/↓] Scroll    [l] Source    [/] Search    [f] Follow    [g] Top    [G] Bottom    [1-8] Tab    [[ ]] Prev/next tab     
-[?] Help    [,] Settings    [q] Quit                                                                                    
+[↑/↓] Select    [x] Close    [1-7] Tab    [[ ]] Prev/next tab    [?] Help    [,] Settings    [q] Quit                   

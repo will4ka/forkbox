@@ -1,22 +1,22 @@
 FORKLIENT 0.1.0                                        profile default                                         ■ RUNNING
- [1 Status]    [2 Nodes]    [3 Groups]    [4 Profiles]    [5 Subscriptions]    [6 Cores]    [7 Logs]    [8 Connections] 
-┌─ Subscriptions ──────────────────────────────────────────────────────────────────────────────────────────────────────┐
-│ No subscriptions.                                                                                                    │
-│                                                                                                                      │
-│ Press a to add a source: a node link, a subscription URL or a pasted subscription.                                   │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
+ [1 Status]    [2 Groups]    [3 Profiles]    [4 Subscriptions]    [5 Cores]    [6 Logs]    [7 Connections]              
+┌─ Cores ──────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│ Name              Title                   Installed version           State                                          │
+│ sing-box-lx       sing-box-lx             1.14.7-lx.48                current                                        │
+│ sing-box          sing-box upstream       1.13.0, 1.14.7              update available                               │
+│ hiddify           hiddify-sing-box        none                        not installed                                  │
+│ ┌─ Core sing-box-lx ───────────────────────────────────────────────────────────────────────────────────────────────┐ │
+│ │ Title     sing-box-lx                                                                                            │ │
+│ │ License   GPL-3.0                                                                                                │ │
+│ │ Repo      lx/sing-box                                                                                            │ │
+│ │ Features  tun, urltest, balancer, cache                                                                          │ │
+│ │ Flags     recommended                                                                                            │ │
+│ │                                                                                                                  │ │
+│ │ Enter makes the active profile use this core and applies it.                                                     │ │
+│ │ I installs, U updates, D sets the default for new profiles, X removes a version.                                 │ │
+│ │                                                                                                                  │ │
+│ │                                                                                                                  │ │
+│ └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘ │
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
@@ -30,5 +30,5 @@ FORKLIENT 0.1.0                                        profile default          
 │                                                                                                                      │
 └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
                                                                                                                         
-[↑/↓] Select    [a] Add source    [u] Update    [x] Remove    [1-8] Tab    [[ ]] Prev/next tab    [?] Help              
-[,] Settings    [q] Quit                                                                                                
+[↑/↓] Select    [enter] Use for profile    [i] Install    [u] Update    [x] Remove version                              
+[d] Default for new profiles    [1-7] Tab    [[ ]] Prev/next tab    [?] Help    [,] Settings    [q] Quit                

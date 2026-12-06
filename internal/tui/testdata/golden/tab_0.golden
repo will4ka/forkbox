@@ -1,34 +1,34 @@
 FORKLIENT 0.1.0                                        profile default                                         ■ RUNNING
- [1 Status]    [2 Nodes]    [3 Groups]    [4 Profiles]    [5 Subscriptions]    [6 Cores]    [7 Logs]    [8 Connections] 
+ [1 Status]    [2 Groups]    [3 Profiles]    [4 Subscriptions]    [5 Cores]    [6 Logs]    [7 Connections]              
 ┌─ Status ─────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
-│ ┌─ Core ─────────────────────────────────────────────────┐ ┌─ Traffic ─────────────────────────────────────────────┐ │
-│ │ ■ RUNNING                                              │ │ Upload    1.5 KiB/s                                   │ │
-│ │ Core      sing-box-lx 1.14.7-lx.48                     │ │ Download  1.0 MiB/s                                   │ │
-│ │ Profile   default · rev abcdef01                       │ │ Total up  100.0 MiB                                   │ │
-│ │ Mode      TUN · uptime 1h 02m                          │ │ Total down 1.0 GiB                                    │ │
-│ │ Mixed     127.0.0.1:2080                               │ │ Conns     2 active                                    │ │
-│ │ HTTP      —                                            │ │ Nodes     2 alive of 4                                │ │
-│ │ SOCKS     —                                            │ │                                                       │ │
-│ │ TUN       on · 172.19.0.1/30                           │ │                                                       │ │
-│ │ Unapplied changes: press [a].                          │ │                                                       │ │
-│ └────────────────────────────────────────────────────────┘ └───────────────────────────────────────────────────────┘ │
-│ ┌─ What is what ───────────────────────────────────────────────────────────────────────────────────────────────────┐ │
-│ │ A profile is one configuration: mode, ports, DNS, routing and nodes.                                             │ │
-│ │ Settings (comma or e) edits the active profile.                                                                  │ │
-│ │ Apply (a) restarts the core with the active profile.                                                             │ │
-│ │ Nodes lists every proxy; Groups decides how a node is picked.                                                    │ │
-│ │ Profiles, Subscriptions and Cores manage configs, sources and engines.                                           │ │
-│ │ u starts the core, s stops it, r restarts it.                                                                    │ │
-│ │ Enter opens a detail; Esc goes back. ? lists every key.                                                          │ │
-│ └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘ │
+│ ■ RUNNING                                                                                                            │
+│ Core      sing-box-lx 1.14.7-lx.48                                                                                   │
+│ Profile   default · rev abcdef01                                                                                     │
+│ Mode      TUN · uptime 1h 02m                                                                                        │
+│ Mixed     127.0.0.1:2080                                                                                             │
+│ HTTP/SOCKS — / —                                                                                                     │
+│ TUN       on · 172.19.0.1/30                                                                                         │
+│ Traffic   ↑ 1.5 KiB/s · ↓ 1.0 MiB/s · total 100.0 MiB / 1.0 GiB                                                      │
+│ Unapplied changes: press [A] to apply.                                                                               │
 │                                                                                                                      │
+│ Proxies                                                                                                              │
+│ Tag               Name                Type          Group           Delay      Alive  Selected                       │
 │                                                                                                                      │
+│ ■ Group: auto (urltest)                                                                                              │
+│ auto-auto         Balancer            urltest       auto            42 ms      yes                                   │
+│ nl-1              Amsterdam           vless         auto            42 ms      yes    ■                              │
+│ de-2              Frankfurt           vmess         auto            118 ms     no                                    │
+│ jp-4              Tokyo               shadowsocks   auto            240 ms     yes                                   │
 │                                                                                                                      │
+│ ■ Group: manual (select)                                                                                             │
+│ manual-auto       Balancer            select        manual          —          no                                    │
+│ us-3              New York            trojan        manual          —          no                                    │
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
 └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
                                                                                                                         
-[a] Apply & restart    [u] Connect    [s] Disconnect    [r] Restart core    [e] Settings    [1-8] Tab                   
-[[ ]] Prev/next tab    [?] Help    [,] Settings    [q] Quit                                                             
+[↑/↓] Select    [enter] Use proxy    [b] Balancer    [t] Test node    [T] Test all    [/] Filter    [o] Sort            
+[a] Add source    [A] Apply & restart    [u] Connect    [s] Disconnect    [r] Restart core    [e] Settings    [g] Groups
+[1-7] Tab    [[ ]] Prev/next tab    [?] Help    [,] Settings    [q] Quit                                                

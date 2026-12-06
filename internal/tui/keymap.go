@@ -11,7 +11,7 @@ type keyHint struct {
 // keys.go handles exactly these keys: a listed key must never be a no-op, and
 // an unlisted key must not do anything.
 var globalHints = []keyHint{
-	{"1-8", "Tab"},
+	{"1-7", "Tab"},
 	{"[ ]", "Prev/next tab"},
 	{"?", "Help"},
 	{",", "Settings"},
@@ -21,12 +21,11 @@ var globalHints = []keyHint{
 // tabHints are the keys of one screen; esc closes a dialog or goes back.
 var tabHints = map[int][]keyHint{
 	tabStatus: {
-		{"a", "Apply & restart"}, {"u", "Connect"}, {"s", "Disconnect"},
-		{"r", "Restart core"}, {"e", "Settings"},
-	},
-	tabNodes: {
-		{"↑/↓", "Select"}, {"enter", "Use node"}, {"t", "Test node"}, {"T", "Test all"},
-		{"/", "Filter"}, {"o", "Sort"}, {"a", "Add source"},
+		{"↑/↓", "Select"}, {"enter", "Use proxy"}, {"b", "Balancer"},
+		{"t", "Test node"}, {"T", "Test all"}, {"/", "Filter"}, {"o", "Sort"},
+		{"a", "Add source"},
+		{"A", "Apply & restart"}, {"u", "Connect"}, {"s", "Disconnect"},
+		{"r", "Restart core"}, {"e", "Settings"}, {"g", "Groups"},
 	},
 	tabGroups:        {{"↑/↓", "Select"}, {"enter", "Open group"}},
 	tabProfiles:      {{"↑/↓", "Select"}, {"enter", "Activate"}, {"n", "New"}, {"e", "Edit"}, {"c", "Clone"}, {"x", "Delete"}},

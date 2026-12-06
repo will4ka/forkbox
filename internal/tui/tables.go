@@ -1,122 +1,203 @@
 package tui
 
-import (
-	"github.com/charmbracelet/bubbles/table"
+import "forklient/internal/api"
+
+// nodeRowKind tells the section headers of the proxy list apart from the
+// selectable rows: the synthetic Balancer entry and real proxies.
+type nodeRowKind int
+
+const (
+	nodeRowHeader nodeRowKind = iota
+	nodeRowBalancer
+	nodeRowProxy
 )
 
-// nodeColumnSpec is one column of the nodes table: title, ideal width and the
-// width below which the column becomes unreadable.
-type nodeColumnSpec struct {
-	Title string
-	Width int
-	Min   int
+// balancerName is the name of the synthetic row that hands the choice back to
+// the group strategy.
+const balancerName = "Balancer"
+
+// nodeRowRef is one selectable row of the proxy list: its kind and the group
+// and tag it stands for. The Balancer row of group G stands for the urltest
+// outbound "G-auto".
+type nodeRowRef struct {
+	Kind  nodeRowKind
+	Group string
+	Tag   string
 }
 
-var nodeColumnSpecs = []nodeColumnSpec{
-	{"Tag", 16, 8},
-	{"Name", 18, 8},
-	{"Protocol", 12, 6},
-	{"Group", 14, 6},
-	{"Delay", 9, 5},
-	{"Alive", 5, 4},
-	{"Selected", 8, 7},
+// nodeEntry is one rendered line of the proxy list, headers included.
+type nodeEntry struct {
+	Kind  nodeRowKind
+	Group string
+	Tag   string
+	Name  string
+	Type  string
+	Delay string
+	Alive string
+	Sel   string
+	Text  string // section header text, empty for selectable rows
 }
 
-// nodeColumns picks and sizes the columns that fit the current terminal.
-// The second result is the indices of the kept columns in a full row.
-func (m *Model) nodeColumns() ([]table.Column, []int) {
-	avail := m.width - 6
-	if avail < 20 {
-		avail = 20
-	}
-	keep := []int{0, 1, 2, 3, 4, 5, 6}
-	if avail < 58 {
-		// Too narrow for protocol and group: keep the picking columns.
-		keep = []int{0, 1, 4, 5, 6}
-	}
-	widths := make([]int, len(keep))
-	for i, k := range keep {
-		widths[i] = nodeColumnSpecs[k].Width
-	}
-	total := func() int {
-		s := 2 * (len(widths) - 1)
-		for _, x := range widths {
-			s += x
+// balancerTag is the outbound the core renders for the group strategy.
+func balancerTag(group string) string { return group + "-auto" }
+
+// proxyGroups lists the groups in core order, keeping the ones that carry a
+// strategy. A daemon that exposes groups without a strategy still gets them.
+func (m *Model) proxyGroups() []api.Group {
+	out := make([]api.Group, 0, len(m.groups))
+	for _, g := range m.groups {
+		if g.Strategy != "" {
+			out = append(out, g)
 		}
-		return s
 	}
-	for total() > avail {
-		idx := -1
-		for i := range widths {
-			if widths[i] > nodeColumnSpecs[keep[i]].Min && (idx < 0 || widths[i] > widths[idx]) {
-				idx = i
-			}
-		}
-		if idx < 0 {
-			break
-		}
-		widths[idx]--
+	if len(out) == 0 && len(m.groups) > 0 {
+		out = append(out, m.groups...)
 	}
-	cols := make([]table.Column, len(keep))
-	for i, k := range keep {
-		cols[i] = table.Column{Title: nodeColumnSpecs[k].Title, Width: widths[i]}
-	}
-	return cols, keep
+	return out
 }
 
-// rebuildNodeTable refreshes the bubbles table from the current rows.
-func (m *Model) rebuildNodeTable() {
-	cols, keep := m.nodeColumns()
-	all := m.nodeRows()
-	rows := make([]table.Row, 0, len(all))
-	for _, r := range all {
-		nr := make(table.Row, 0, len(keep))
-		for _, i := range keep {
-			if i < len(r) {
-				nr = append(nr, r[i])
-			} else {
-				nr = append(nr, "")
-			}
-		}
-		rows = append(rows, nr)
+// mainProxyGroup is the group the routing final points at; without more
+// information it is the first group with a strategy.
+func (m *Model) mainProxyGroup() (api.Group, bool) {
+	groups := m.proxyGroups()
+	if len(groups) == 0 {
+		return api.Group{}, false
 	}
-	h := m.height - 14
-	if h < 3 {
-		h = 3
-	}
-	if h > len(rows) && len(rows) > 0 {
-		h = len(rows)
-	}
-	t := table.New(
-		table.WithColumns(cols),
-		table.WithRows(rows),
-		table.WithHeight(h),
-		table.WithStyles(tableStyles()),
-	)
-	m.nodeTable = t
-	m.clampCursors()
-	m.nodeTable.SetCursor(m.cursorNodes)
+	return groups[0], true
 }
 
-func (m *Model) nodeRows() []table.Row {
-	rows := make([]table.Row, 0, len(m.nodes))
-	filter := ""
-	if m.filtering || (m.filterIn.Value() != "" && !m.filtering) {
-		filter = lower(m.filterIn.Value())
-	}
+// groupMembers returns the nodes of a group in the current list order.
+func (m *Model) groupMembers(tag string) []api.Node {
+	out := make([]api.Node, 0, 4)
 	for _, n := range m.nodes {
-		if filter != "" && !contains(lower(n.Tag), filter) && !contains(lower(n.Name), filter) {
-			continue
+		if n.Group == tag {
+			out = append(out, n)
 		}
-		alive := "no"
-		if n.Alive {
-			alive = "yes"
+	}
+	return out
+}
+
+// groupFastestDelay is the delay of the group's quickest member, zero when no
+// member has a measurement yet.
+func (m *Model) groupFastestDelay(tag string) int {
+	best := 0
+	for _, n := range m.groupMembers(tag) {
+		if n.Delay > 0 && (best == 0 || n.Delay < best) {
+			best = n.Delay
 		}
-		sel := ""
-		if n.Selected {
+	}
+	return best
+}
+
+// nodeFilter is the lowercased filter text, empty when nothing is filtered.
+func (m *Model) nodeFilter() string {
+	if m.filterIn.Value() == "" {
+		return ""
+	}
+	return lower(m.filterIn.Value())
+}
+
+func (m *Model) nodeMatches(n api.Node) bool {
+	f := m.nodeFilter()
+	if f == "" {
+		return true
+	}
+	return contains(lower(n.Tag), f) || contains(lower(n.Name), f)
+}
+
+// nodeEntries builds the proxy list: one section per group headed by its
+// Balancer row, then the group's proxies; proxies outside every known group
+// come last. A single group needs no header.
+func (m *Model) nodeEntries() []nodeEntry {
+	groups := m.proxyGroups()
+	var out []nodeEntry
+	known := make(map[string]bool, len(groups))
+	for _, g := range groups {
+		known[g.Tag] = true
+		members := make([]api.Node, 0, 4)
+		for _, n := range m.groupMembers(g.Tag) {
+			if m.nodeMatches(n) {
+				members = append(members, n)
+			}
+		}
+		if len(groups) > 1 {
+			out = append(out, nodeEntry{
+				Kind:  nodeRowHeader,
+				Group: g.Tag,
+				Text:  "■ Group: " + g.Tag + " (" + orDash(g.Strategy) + ")",
+			})
+		}
+		sel, alive := "", "no"
+		if g.Selected == balancerTag(g.Tag) {
 			sel = "■"
 		}
-		rows = append(rows, table.Row{n.Tag, n.Name, n.Protocol, n.Group, delayText(n.Delay), alive, sel})
+		for _, n := range m.groupMembers(g.Tag) {
+			if n.Alive {
+				alive = "yes"
+			}
+		}
+		out = append(out, nodeEntry{
+			Kind:  nodeRowBalancer,
+			Group: g.Tag,
+			Tag:   balancerTag(g.Tag),
+			Name:  balancerName,
+			Type:  orDash(g.Strategy),
+			Delay: delayText(m.groupFastestDelay(g.Tag)),
+			Alive: alive,
+			Sel:   sel,
+		})
+		for _, n := range members {
+			out = append(out, m.nodeEntry(n))
+		}
 	}
-	return rows
+	for _, n := range m.nodes {
+		if known[n.Group] || !m.nodeMatches(n) {
+			continue
+		}
+		out = append(out, m.nodeEntry(n))
+	}
+	return out
+}
+
+// nodeEntry renders one proxy as a list entry.
+func (m *Model) nodeEntry(n api.Node) nodeEntry {
+	alive, sel := "no", ""
+	if n.Alive {
+		alive = "yes"
+	}
+	if n.Selected {
+		sel = "■"
+	}
+	return nodeEntry{
+		Kind:  nodeRowProxy,
+		Group: n.Group,
+		Tag:   n.Tag,
+		Name:  n.Name,
+		Type:  n.Protocol,
+		Delay: delayText(n.Delay),
+		Alive: alive,
+		Sel:   sel,
+	}
+}
+
+// refreshNodeRows rebuilds the row index the cursor walks and keeps it in
+// range.
+func (m *Model) refreshNodeRows() {
+	idx := make([]nodeRowRef, 0, len(m.nodes)+2)
+	for _, e := range m.nodeEntries() {
+		if e.Kind == nodeRowHeader {
+			continue
+		}
+		idx = append(idx, nodeRowRef{Kind: e.Kind, Group: e.Group, Tag: e.Tag})
+	}
+	m.nodeIndex = idx
+	m.cursorNodes = clamp(m.cursorNodes, 0, len(idx)-1)
+}
+
+// selectedNodeRow is the selectable row under the cursor.
+func (m *Model) selectedNodeRow() (nodeRowRef, bool) {
+	if len(m.nodeIndex) == 0 {
+		return nodeRowRef{}, false
+	}
+	return m.nodeIndex[clamp(m.cursorNodes, 0, len(m.nodeIndex)-1)], true
 }

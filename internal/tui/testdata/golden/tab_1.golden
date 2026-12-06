@@ -1,11 +1,9 @@
 FORKLIENT 0.1.0                                        profile default                                         ■ RUNNING
- [1 Status]    [2 Nodes]    [3 Groups]    [4 Profiles]    [5 Subscriptions]    [6 Cores]    [7 Logs]    [8 Connections] 
-┌─ Nodes ──────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
-│  Tag               Name                Protocol      Group           Delay      Alive  Selected                      │
-│  nl-1              Amsterdam           vless         auto            42 ms      yes    ■                             │
-│  de-2              Frankfurt           vmess         auto            118 ms     no                                   │
-│  jp-4              Tokyo               shadowsocks   auto            240 ms     yes                                  │
-│  us-3              New York            trojan        manual          —          no                                   │
+ [1 Status]    [2 Groups]    [3 Profiles]    [4 Subscriptions]    [5 Cores]    [6 Logs]    [7 Connections]              
+┌─ Groups ─────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│ Tag                 Strategy        Selected node           Alive                                                    │
+│ auto                urltest         nl-1                    2/4                                                      │
+│ manual              select          us-3                    1/2                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
@@ -26,9 +24,11 @@ FORKLIENT 0.1.0                                        profile default          
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
-│ Showing 4 of 4 nodes · sorted by delay                                                                               │
-│ Enter uses the highlighted node in its group; T tests every node.                                                    │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
 └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
                                                                                                                         
-[↑/↓] Select    [enter] Use node    [t] Test node    [T] Test all    [/] Filter    [o] Sort    [a] Add source           
-[1-8] Tab    [[ ]] Prev/next tab    [?] Help    [,] Settings    [q] Quit                                                
+[↑/↓] Select    [enter] Open group    [1-7] Tab    [[ ]] Prev/next tab    [?] Help    [,] Settings    [q] Quit          

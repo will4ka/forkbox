@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"github.com/charmbracelet/bubbles/progress"
-	"github.com/charmbracelet/bubbles/table"
 	"github.com/charmbracelet/bubbles/textinput"
 	"github.com/charmbracelet/bubbles/viewport"
 	tea "github.com/charmbracelet/bubbletea"
@@ -20,7 +19,6 @@ import (
 // Tabs, in header order; the tab number in the header is the index plus one.
 const (
 	tabStatus = iota
-	tabNodes
 	tabGroups
 	tabProfiles
 	tabSubscriptions
@@ -31,7 +29,7 @@ const (
 )
 
 // tabTitles are the tab names in tab order.
-var tabTitles = []string{"Status", "Nodes", "Groups", "Profiles", "Subscriptions", "Cores", "Logs", "Connections"}
+var tabTitles = []string{"Status", "Groups", "Profiles", "Subscriptions", "Cores", "Logs", "Connections"}
 
 const (
 	maxLogLines  = 1000
@@ -87,7 +85,7 @@ type Model struct {
 	pending           []tea.Cmd
 
 	groupDetail bool
-	nodeTable   table.Model
+	nodeIndex   []nodeRowRef // selectable proxy-list rows, top to bottom
 	sortByDelay bool
 
 	filtering bool
@@ -171,7 +169,7 @@ func New(c API, opts Options) *Model {
 	m.searchIn.Placeholder = "search in logs"
 	m.filterIn.Prompt = ""
 	m.searchIn.Prompt = ""
-	m.rebuildNodeTable()
+	m.refreshNodeRows()
 	m.refreshLogs()
 	return m
 }
@@ -403,18 +401,18 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			case "enter":
 				m.filtering = false
 				m.filterIn.Blur()
-				m.rebuildNodeTable()
+				m.refreshNodeRows()
 				return m, nil
 			case "esc":
 				m.filtering = false
 				m.filterIn.SetValue("")
 				m.filterIn.Blur()
-				m.rebuildNodeTable()
+				m.refreshNodeRows()
 				return m, nil
 			}
 			var cmd tea.Cmd
 			m.filterIn, cmd = m.filterIn.Update(msg)
-			m.rebuildNodeTable()
+			m.refreshNodeRows()
 			return m, cmd
 		}
 		if m.searching {
@@ -531,7 +529,7 @@ func (m *Model) resize() {
 	}
 	m.logVP.Width = m.width - 10
 	m.logVP.Height = h
-	m.rebuildNodeTable()
+	m.refreshNodeRows()
 	m.refreshLogs()
 }
 
@@ -630,11 +628,12 @@ func (m *Model) applyAPI(msg apiMsg) tea.Cmd {
 		if v, ok := msg.val.([]api.Node); ok {
 			m.nodes = v
 			m.sortNodes()
-			m.rebuildNodeTable()
+			m.refreshNodeRows()
 		}
 	case "groups":
 		if v, ok := msg.val.([]api.Group); ok {
 			m.groups = v
+			m.refreshNodeRows()
 			m.clampCursors()
 		}
 	case "profiles":
@@ -719,12 +718,13 @@ func (m *Model) applyEvent(ev api.Event) {
 		if json.Unmarshal(ev.Data, &v) == nil {
 			m.nodes = v
 			m.sortNodes()
-			m.rebuildNodeTable()
+			m.refreshNodeRows()
 		}
 	case api.EventGroups:
 		var v []api.Group
 		if json.Unmarshal(ev.Data, &v) == nil {
 			m.groups = v
+			m.refreshNodeRows()
 		}
 	case api.EventProgress:
 		var v api.JobProgress
@@ -861,7 +861,7 @@ func infoMessage(key string) string {
 	case "up":
 		return "Core started."
 	case "activate":
-		return "Profile is now active; press [a] to apply it."
+		return "Profile is now active; press [A] to apply it."
 	}
 	return ""
 }
