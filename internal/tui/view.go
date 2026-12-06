@@ -212,10 +212,12 @@ func (m *Model) statusContent(w, h int) []string {
 		whatText := m.whatLines(w - 4)
 		whatH := min(rem-jobH, len(whatText)+2)
 		lw := w / 2
-		top := hjoin(
-			renderBox("Core", lw, topH, m.coreLines()),
-			renderBox("Traffic", w-lw, topH, m.trafficLines()),
-		)
+		core := renderBox("Core", lw, topH, m.coreLines())
+		traffic := splitLines(renderBox("Traffic", w-lw-1, topH, m.trafficLines()))
+		for i := range traffic {
+			traffic[i] = " " + traffic[i] // one column of air between the boxes
+		}
+		top := hjoin(core, strings.Join(traffic, "\n"))
 		out := splitLines(top)
 		if whatH >= 3 {
 			out = append(out, splitLines(renderBox("What is what", w, whatH, whatText))...)

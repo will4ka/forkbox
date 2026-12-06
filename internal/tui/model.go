@@ -169,6 +169,8 @@ func New(c API, opts Options) *Model {
 	}
 	m.filterIn.Placeholder = "filter by tag or name"
 	m.searchIn.Placeholder = "search in logs"
+	m.filterIn.Prompt = ""
+	m.searchIn.Prompt = ""
 	m.rebuildNodeTable()
 	m.refreshLogs()
 	return m

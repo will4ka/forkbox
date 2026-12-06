@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"regexp"
 	"strings"
 
 	"github.com/charmbracelet/bubbles/table"
@@ -175,7 +176,20 @@ func stateBadge(state string) string {
 
 // overlay centers the dialog box over the base screen. Base lines that the
 // dialog covers are replaced; the rest stay visible.
+var sgrRe = regexp.MustCompile("\x1b\\[[0-9;]*m")
+
+// dimBackground strips colours from the covered screen and makes it faint, so
+// a dialog reads as the only live layer.
+func dimBackground(base string) string {
+	lines := strings.Split(base, "\n")
+	for i, l := range lines {
+		lines[i] = "\x1b[2m" + sgrRe.ReplaceAllString(l, "") + "\x1b[22m"
+	}
+	return strings.Join(lines, "\n")
+}
+
 func overlay(base, dlg string, width, height int) string {
+	base = dimBackground(base)
 	dlg = strings.TrimRight(dlg, "\n")
 	dl := strings.Split(dlg, "\n")
 	dh := len(dl)
