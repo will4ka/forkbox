@@ -108,16 +108,16 @@ func TestDirtyShowsNotice(t *testing.T) {
 func TestTabSwitch(t *testing.T) {
 	m := fixtureModel(t)
 	update(m, key("2"))
-	if m.tab != tabGroups {
-		t.Fatalf("tab = %d, want %d", m.tab, tabGroups)
+	if m.tab != tabRouting {
+		t.Fatalf("tab = %d, want %d", m.tab, tabRouting)
 	}
 	update(m, key("]"))
-	if m.tab != tabProfiles {
-		t.Fatalf("tab = %d, want %d", m.tab, tabProfiles)
+	if m.tab != tabLogs {
+		t.Fatalf("tab = %d, want %d", m.tab, tabLogs)
 	}
 	update(m, key("["))
-	if m.tab != tabGroups {
-		t.Fatalf("tab = %d, want %d", m.tab, tabGroups)
+	if m.tab != tabRouting {
+		t.Fatalf("tab = %d, want %d", m.tab, tabRouting)
 	}
 }
 
@@ -144,7 +144,8 @@ func TestConfirmApplyCallsAPI(t *testing.T) {
 func TestGroupSelectNode(t *testing.T) {
 	m := fixtureModel(t)
 	f := m.api.(*Fake)
-	update(m, key("2"))
+	m.tab = tabSettings
+	m.settingsPage = settingsGroups
 	update(m, key("enter"))
 	if !m.groupDetail {
 		t.Fatalf("group detail not opened")
@@ -160,7 +161,8 @@ func TestGroupSelectNode(t *testing.T) {
 
 func TestProgressAndJobEvents(t *testing.T) {
 	m := fixtureModel(t)
-	m.tab = tabCores
+	m.tab = tabSettings
+	m.settingsPage = settingsCores
 	prog, _ := json.Marshal(api.JobProgress{
 		JobID:    "job-1",
 		Progress: api.Progress{ID: "sing-box-lx", Stage: "download", Downloaded: 5, Total: 10},

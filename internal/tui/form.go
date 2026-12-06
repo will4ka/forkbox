@@ -72,6 +72,8 @@ type form struct {
 	savedCursor int
 	// picker is the open option list of the focused select or multi field.
 	picker *picker
+	// inline forms live in the Settings sidebar instead of a dialog overlay.
+	inline bool
 }
 
 // picker is the modal list of a fSelect or fMulti field. Items are the field
@@ -561,6 +563,16 @@ func (m *Model) formUpdate(msg tea.KeyMsg) tea.Cmd {
 		f.textIn, cmd = f.textIn.Update(msg)
 		return cmd
 	}
+	// In the Settings sidebar left/right belong to the page switcher, so a
+	// select is cycled with enter and the option list instead.
+	if f.inline && (k == "left" || k == "right") {
+		delta := 1
+		if k == "left" {
+			delta = settingsPageCount - 1
+		}
+		m.form.syncText()
+		return m.setSettingsPage((m.settingsPage + delta) % settingsPageCount)
+	}
 	switch k {
 	case "esc":
 		f.syncText()
@@ -568,6 +580,9 @@ func (m *Model) formUpdate(msg tea.KeyMsg) tea.Cmd {
 			return f.Cancel(m)
 		}
 		m.form = nil
+		if f.inline {
+			return m.setTab(tabStatus)
+		}
 		return nil
 	case "ctrl+s":
 		f.syncText()
@@ -576,7 +591,7 @@ func (m *Model) formUpdate(msg tea.KeyMsg) tea.Cmd {
 		}
 		return nil
 	case "ctrl+r":
-		if f.canReload && f.Reload != nil {
+		if f.Reload != nil && (f.canReload || f.inline) {
 			return f.Reload(m)
 		}
 	case "up", "shift+tab":
@@ -679,6 +694,70 @@ func (m *Model) formView(width int) string {
 		return f.pickerView(width)
 	}
 	w := min(width, formWidth)
+	maxRows := max(4, m.height-9)
+	if f.searching {
+		maxRows--
+	}
+	rows := f.body(w-6, maxRows)
+
+	var b strings.Builder
+	for _, l := range rows {
+		// Editor rows are already exactly the dialog width and carry SGR
+		// sequences; truncating them again miscounts wide runs.
+		if s := ansi.Strip(l); !strings.Contains(s, "│") && !strings.HasPrefix(s, "┌") && !strings.HasPrefix(s, "└") {
+			l = fitWidth(l, w-6)
+		}
+		b.WriteString(l)
+		b.WriteString("\n")
+	}
+	b.WriteString("\n")
+	if f.searching {
+		b.WriteString("Search: " + f.searchIn.View() + "\n")
+	} else if f.shown != nil {
+		b.WriteString(styleDim.Render("Filter: "+f.searchQ+" · esc clears") + "\n")
+	}
+	b.WriteString(wrapHints(w-6, f.hints()))
+	if f.errText != "" {
+		b.WriteString("\n")
+		b.WriteString(fitWidth(styleErr.Render("! "+f.errText), w-6))
+	}
+	return dialog(f.title, w, b.String())
+}
+
+// inlineFormLines renders the fields of an inline form for the Settings
+// sidebar page: no dialog frame and no key hints, the screen footer carries
+// those.
+func (m *Model) inlineFormLines(w, h int) []string {
+	f := m.form
+	if f == nil {
+		return fitLines([]string{
+			styleDim.Render("The profile form is not loaded."),
+			"",
+			"Press ctrl+r to reload the active profile.",
+		}, w, h)
+	}
+	maxRows := h - 2
+	if f.searching || f.shown != nil || f.errText != "" {
+		maxRows -= 2
+	}
+	if maxRows < 4 {
+		maxRows = 4
+	}
+	lines := f.body(max(w-2, 10), maxRows)
+	if f.searching {
+		lines = append(lines, "Search: "+f.searchIn.View())
+	} else if f.shown != nil {
+		lines = append(lines, styleDim.Render("Filter: "+f.searchQ+" · esc clears"))
+	}
+	if f.errText != "" {
+		lines = append(lines, fitWidth(styleErr.Render("! "+f.errText), w))
+	}
+	return fitLines(lines, w, h)
+}
+
+// body renders the visible field rows around the cursor; width is the row
+// width (the dialog or sidebar body, without its own margins).
+func (f *form) body(width, maxRows int) []string {
 	order := f.shownFields()
 	labelW := 0
 	for _, i := range order {
@@ -697,7 +776,7 @@ func (m *Model) formView(width int) string {
 	}
 	for _, i := range order {
 		firstLine[i] = len(lines)
-		for _, l := range strings.Split(f.row(i, w-6, labelW), "\n") {
+		for _, l := range strings.Split(f.row(i, width, labelW), "\n") {
 			lines = append(lines, l)
 		}
 	}
@@ -705,10 +784,6 @@ func (m *Model) formView(width int) string {
 		lines = []string{styleDim.Render("No field matches the filter.")}
 	}
 	// The window of lines: as many as fit, keeping the cursor inside.
-	maxRows := max(4, m.height-9)
-	if f.searching {
-		maxRows--
-	}
 	start, end := 0, len(lines)
 	if f.cursor >= 0 && firstLine[f.cursor] >= 0 {
 		cur := firstLine[f.cursor]
@@ -733,29 +808,7 @@ func (m *Model) formView(width int) string {
 	if end < len(lines) {
 		rows = append(rows, styleDim.Render("  ▼ more fields below"))
 	}
-
-	var b strings.Builder
-	for _, l := range rows {
-		// Editor rows are already exactly the dialog width and carry SGR
-		// sequences; truncating them again miscounts wide runs.
-		if s := ansi.Strip(l); !strings.Contains(s, "│") && !strings.HasPrefix(s, "┌") && !strings.HasPrefix(s, "└") {
-			l = fitWidth(l, w-6)
-		}
-		b.WriteString(l)
-		b.WriteString("\n")
-	}
-	b.WriteString("\n")
-	if f.searching {
-		b.WriteString("Search: " + f.searchIn.View() + "\n")
-	} else if f.shown != nil {
-		b.WriteString(styleDim.Render("Filter: "+f.searchQ+" · esc clears") + "\n")
-	}
-	b.WriteString(wrapHints(w-6, f.hints()))
-	if f.errText != "" {
-		b.WriteString("\n")
-		b.WriteString(fitWidth(styleErr.Render("! "+f.errText), w-6))
-	}
-	return dialog(f.title, w, b.String())
+	return rows
 }
 
 var (

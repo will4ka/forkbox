@@ -39,7 +39,7 @@ func (m *Model) handleKey(k string) tea.Cmd {
 		m.help = true
 		return nil
 	case ",":
-		return m.cmdOpenSettings()
+		return m.openSettingsPage(settingsProfile)
 	case "ctrl+c", "q":
 		return tea.Quit
 	case "[":
@@ -60,20 +60,14 @@ func (m *Model) handleKey(k string) tea.Cmd {
 	switch m.tab {
 	case tabStatus:
 		return m.handleStatusKeys(k)
-	case tabGroups:
-		return m.handleGroupKeys(k)
-	case tabProfiles:
-		return m.handleProfileKeys(k)
-	case tabSubscriptions:
-		return m.handleSubKeys(k)
-	case tabCores:
-		return m.handleCoreKeys(k)
 	case tabLogs:
 		return m.handleLogKeys(k)
 	case tabConnections:
 		return m.handleConnectionKeys(k)
 	case tabRouting:
 		return m.handleRoutingKeys(k)
+	case tabSettings:
+		return m.handleSettingsKeys(k)
 	}
 	return nil
 }
@@ -87,21 +81,82 @@ func (m *Model) setTab(n int) tea.Cmd {
 		// The nodes event is only published on change: pull both lists on
 		// entry.
 		return tea.Batch(m.cmdNodes(), m.cmdGroups())
-	case tabGroups:
-		return m.cmdGroups()
 	case tabLogs:
 		m.refreshLogs()
 		return m.cmdLogs()
 	case tabConnections:
 		return m.cmdConnections()
-	case tabSubscriptions:
-		return m.cmdSubs()
-	case tabCores:
-		return m.cmdCores()
 	case tabRouting:
 		return m.cmdRoutingLoad()
-	case tabProfiles:
+	case tabSettings:
+		return m.settingsLoad()
+	}
+	return nil
+}
+
+// openSettingsPage enters the Settings tab on the given sub-page and loads
+// what that page shows.
+func (m *Model) openSettingsPage(page int) tea.Cmd {
+	m.tab = tabSettings
+	if page >= 0 && page < settingsPageCount {
+		m.settingsPage = page
+	}
+	m.confirm = nil
+	m.groupDetail = false
+	return m.settingsLoad()
+}
+
+// setSettingsPage switches the Settings sub-page with left/right; every page
+// keeps its own cursor and loaded data.
+func (m *Model) setSettingsPage(n int) tea.Cmd {
+	if n < 0 || n >= settingsPageCount {
+		return nil
+	}
+	m.settingsPage = n
+	m.groupDetail = false
+	return m.settingsLoad()
+}
+
+// settingsLoad fetches what the selected sub-page needs.
+func (m *Model) settingsLoad() tea.Cmd {
+	switch m.settingsPage {
+	case settingsProfile:
+		return m.cmdOpenSettings()
+	case settingsSources:
+		return tea.Batch(m.cmdSubs(), m.cmdNodes())
+	case settingsProfiles:
 		return m.cmdProfiles()
+	case settingsCores:
+		return m.cmdCores()
+	case settingsGroups:
+		return tea.Batch(m.cmdGroups(), m.cmdNodes())
+	}
+	return nil
+}
+
+// handleSettingsKeys dispatches a key inside the Settings tab. The Profile
+// page is a form: its keys are handled by formUpdate while m.form is set.
+func (m *Model) handleSettingsKeys(k string) tea.Cmd {
+	switch k {
+	case "left":
+		return m.setSettingsPage((m.settingsPage + settingsPageCount - 1) % settingsPageCount)
+	case "right":
+		return m.setSettingsPage((m.settingsPage + 1) % settingsPageCount)
+	}
+	switch m.settingsPage {
+	case settingsProfile:
+		if k == "ctrl+r" {
+			return m.cmdReloadSettings()
+		}
+		return nil
+	case settingsSources:
+		return m.handleSourcesKeys(k)
+	case settingsProfiles:
+		return m.handleProfileKeys(k)
+	case settingsCores:
+		return m.handleCoreKeys(k)
+	case settingsGroups:
+		return m.handleGroupKeys(k)
 	}
 	return nil
 }
@@ -150,9 +205,9 @@ func (m *Model) handleStatusKeys(k string) tea.Cmd {
 	case "r":
 		m.confirm = &confirmState{kind: "restart", text: "Restart the core now?"}
 	case "e":
-		return m.cmdOpenSettings()
+		return m.openSettingsPage(settingsProfile)
 	case "g":
-		return m.setTab(tabGroups)
+		return m.openSettingsPage(settingsGroups)
 	case "b":
 		return m.selectBalancer()
 	}
@@ -381,8 +436,16 @@ func (m *Model) handleProfileKeys(k string) tea.Cmd {
 		m.cursorProfiles = clamp(m.cursorProfiles-1, 0, len(m.profiles.Items)-1)
 	case "enter":
 		if len(m.profiles.Items) > 0 {
-			name := m.profiles.Items[m.cursorProfiles].Name
-			return m.cmdActivate(name)
+			p := m.profiles.Items[clamp(m.cursorProfiles, 0, len(m.profiles.Items)-1)]
+			if p.Active || p.Name == m.activeProfileName() {
+				m.flash(fmt.Sprintf("Profile %s is already active.", p.Name))
+				return nil
+			}
+			m.confirm = &confirmState{
+				kind: "activate",
+				text: fmt.Sprintf("Activate profile %s? The running core restarts.", p.Name),
+				arg:  p.Name,
+			}
 		}
 	case "n":
 		m.openNewProfileForm()
@@ -409,27 +472,85 @@ func (m *Model) handleProfileKeys(k string) tea.Cmd {
 	return nil
 }
 
-func (m *Model) handleSubKeys(k string) tea.Cmd {
+// manualNodes are the manual nodes of the active profile, sorted by tag; the
+// subscription nodes belong to their subscription and are not listed here.
+func (m *Model) manualNodes() []api.Node {
+	out := make([]api.Node, 0, len(m.nodes))
+	for _, n := range m.nodes {
+		if n.Source == "" || strings.HasPrefix(n.Source, "manual:") {
+			out = append(out, n)
+		}
+	}
+	sort.SliceStable(out, func(i, j int) bool { return out[i].Tag < out[j].Tag })
+	return out
+}
+
+// handleSourcesKeys drives the Sources page: up/down walk the subscriptions,
+// then cross into the manual node list, and back up again.
+func (m *Model) handleSourcesKeys(k string) tea.Cmd {
+	nodes := m.manualNodes()
 	switch k {
 	case "j", "down":
-		m.cursorSubs = clamp(m.cursorSubs+1, 0, len(m.subs)-1)
+		if m.sourcesFocus == 0 {
+			if m.cursorSubs+1 < len(m.subs) {
+				m.cursorSubs++
+			} else if len(nodes) > 0 {
+				m.sourcesFocus = 1
+				m.cursorManual = 0
+			}
+			return nil
+		}
+		m.cursorManual = clamp(m.cursorManual+1, 0, len(nodes)-1)
 	case "k", "up":
+		if m.sourcesFocus == 1 {
+			if m.cursorManual > 0 {
+				m.cursorManual--
+			} else if len(m.subs) > 0 {
+				m.sourcesFocus = 0
+				m.cursorSubs = len(m.subs) - 1
+			}
+			return nil
+		}
 		m.cursorSubs = clamp(m.cursorSubs-1, 0, len(m.subs)-1)
 	case "n":
 		m.openAddSourceForm()
 	case "r":
-		if len(m.subs) > 0 {
-			return m.cmdUpdateSub(m.subs[m.cursorSubs].ID)
+		if m.sourcesFocus == 0 && len(m.subs) > 0 {
+			return m.cmdUpdateSub(m.subs[clamp(m.cursorSubs, 0, len(m.subs)-1)].ID)
 		}
 	case "x":
-		if len(m.subs) > 0 {
-			id := m.subs[m.cursorSubs].ID
-			m.confirm = &confirmState{
-				kind: "delsub",
-				text: "Remove subscription " + id + "?",
-				arg:  id,
+		if m.sourcesFocus == 0 {
+			if len(m.subs) > 0 {
+				id := m.subs[clamp(m.cursorSubs, 0, len(m.subs)-1)].ID
+				m.confirm = &confirmState{
+					kind: "delsub",
+					text: "Remove subscription " + id + "?",
+					arg:  id,
+				}
 			}
+			return nil
 		}
+		return m.deleteManualNode()
+	}
+	return nil
+}
+
+// deleteManualNode asks for confirmation before deleting the manual node
+// under the Sources cursor; it is the Status page 'x' with the same wording.
+func (m *Model) deleteManualNode() tea.Cmd {
+	nodes := m.manualNodes()
+	if len(nodes) == 0 {
+		return nil
+	}
+	n := nodes[clamp(m.cursorManual, 0, len(nodes)-1)]
+	name := n.Name
+	if name == "" {
+		name = n.Tag
+	}
+	m.confirm = &confirmState{
+		kind: "delnode",
+		text: fmt.Sprintf("Delete node %s from the profile?", name),
+		arg:  name,
 	}
 	return nil
 }
@@ -835,20 +956,8 @@ func (m *Model) openSettingsForm(doc api.ProfileDoc) {
 			Options: []string{"fastest", "round-robin", "sticky", "failover"},
 		})
 	}
-	fields = append(fields,
-		field{Kind: fAction, Label: "Add source...", OnEnter: func(m *Model) tea.Cmd {
-			m.form = nil
-			m.tab = tabStatus
-			m.openAddSourceForm()
-			return m.cmdNodes()
-		}},
-		field{Kind: fAction, Label: "Subscriptions...", OnEnter: func(m *Model) tea.Cmd {
-			m.form = nil
-			return m.setTab(tabSubscriptions)
-		}},
-	)
-
 	f := newForm("Settings: "+name, fields)
+	f.inline = true     // shown in the Settings sidebar, not as a dialog
 	f.searchable = true // '/' filters the field list by label
 	f.Save = func(_ *Model) tea.Cmd {
 		p.Description = f.value("Description")

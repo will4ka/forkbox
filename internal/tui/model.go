@@ -19,18 +19,28 @@ import (
 // Tabs, in header order; the tab number in the header is the index plus one.
 const (
 	tabStatus = iota
-	tabGroups
-	tabProfiles
-	tabSubscriptions
-	tabCores
+	tabRouting
 	tabLogs
 	tabConnections
-	tabRouting
+	tabSettings
 	tabCount
 )
 
 // tabTitles are the tab names in tab order.
-var tabTitles = []string{"Status", "Groups", "Profiles", "Subscriptions", "Cores", "Logs", "Connections", "Routing"}
+var tabTitles = []string{"Status", "Routing", "Logs", "Connections", "Settings"}
+
+// Sub-pages of the Settings tab, in sidebar order.
+const (
+	settingsProfile = iota
+	settingsSources
+	settingsProfiles
+	settingsCores
+	settingsGroups
+	settingsPageCount
+)
+
+// settingsPageTitles are the sidebar entries in page order.
+var settingsPageTitles = []string{"Profile", "Sources", "Profiles", "Cores", "Groups"}
 
 const (
 	maxLogLines  = 1000
@@ -80,10 +90,14 @@ type Model struct {
 	cursorGroups      int
 	cursorProfiles    int
 	cursorSubs        int
+	cursorManual      int
 	cursorCores       int
 	cursorConnections int
 	cursorDetail      int
 	pending           []tea.Cmd
+
+	settingsPage int // the selected Settings sub-page
+	sourcesFocus int // Sources page: 0 subscriptions, 1 manual nodes
 
 	groupDetail bool
 	nodeIndex   []nodeRowRef // selectable proxy-list rows, top to bottom
@@ -599,8 +613,8 @@ func (m *Model) applyAPI(msg apiMsg) tea.Cmd {
 			parts = append(parts, fmt.Sprintf("%d subscription(s) added; their nodes appear after the next Apply", r.subs))
 		}
 		m.flash(strings.Join(parts, " and ") + ".")
-		if m.tab == tabSubscriptions {
-			return m.cmdSubs()
+		if m.tab == tabSettings && m.settingsPage == settingsSources {
+			return tea.Batch(m.cmdSubs(), m.cmdNodes())
 		}
 		return tea.Batch(m.cmdNodes(), m.cmdSubs())
 	case "subadd":
@@ -929,6 +943,7 @@ func (m *Model) clampCursors() {
 	m.cursorGroups = clamp(m.cursorGroups, 0, len(m.groups)-1)
 	m.cursorProfiles = clamp(m.cursorProfiles, 0, len(m.profiles.Items)-1)
 	m.cursorSubs = clamp(m.cursorSubs, 0, len(m.subs)-1)
+	m.cursorManual = clamp(m.cursorManual, 0, len(m.manualNodes())-1)
 	m.cursorCores = clamp(m.cursorCores, 0, len(m.cores.Items)-1)
 	m.cursorConnections = clamp(m.cursorConnections, 0, len(m.connections)-1)
 	m.cursorDetail = clamp(m.cursorDetail, 0, len(m.groupOutbounds())-1)

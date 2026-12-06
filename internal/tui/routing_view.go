@@ -163,7 +163,7 @@ func (m *Model) routingGeoPane(w, h int) []string {
 		summary = fmt.Sprintf("Catalog: %d of %d match %q, enter downloads", len(catRows), total, r.geoSearch)
 	}
 	catalogHead := []string{"", styleDim.Render(summary), ""}
-	footer := []string{"", styleDim.Render("d removes an installed rule-set, r updates every one of them.")}
+	footer := []string{"", styleDim.Render("x or d removes an installed rule-set, r updates every one of them.")}
 
 	// The installed list gets at most half of the room left; the catalog
 	// takes whatever is left over, minus its own headings and the footer.

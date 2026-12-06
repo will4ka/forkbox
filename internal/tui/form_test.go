@@ -125,7 +125,11 @@ func TestSettingsSearchFiltersFields(t *testing.T) {
 			f.focus(i)
 		}
 	}
-	m.formKey("right") // tun -> proxy
+	m.formKey("enter") // open the Mode picker
+	for _, r := range "proxy" {
+		m.formKey(string(r))
+	}
+	m.formKey("enter") // pick proxy
 	if got := f.value("Mode"); got != "proxy" {
 		t.Fatalf("Mode = %q, want proxy", got)
 	}

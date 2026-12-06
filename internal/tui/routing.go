@@ -523,7 +523,7 @@ func (m *Model) handleRoutingGeoKeys(k string) tea.Cmd {
 			return nil
 		}
 		return m.cmdGeoDownload(row.id)
-	case "d":
+	case "d", "x":
 		row, ok := r.geoRow()
 		if !ok || !row.installed {
 			m.flash("Only an installed rule-set can be removed.")

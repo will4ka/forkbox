@@ -1,0 +1,198 @@
+package tui
+
+import (
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/charmbracelet/x/ansi"
+
+	"forkbox/internal/api"
+)
+
+// settingsModel is a model with the fixture data loaded and one subscription
+// and one manual node for the Sources page.
+func settingsModel(t *testing.T) (*Model, *Fake) {
+	t.Helper()
+	f := fixtureFake(t)
+	m := New(f, Options{PollEvery: time.Second, Now: fixedNow})
+	m.width, m.height = 120, 34
+	m.resize()
+	update(m, apiMsg{key: "status", val: f.Set.Status})
+	update(m, apiMsg{key: "nodes", val: f.Set.Nodes})
+	update(m, apiMsg{key: "groups", val: f.Set.Groups})
+	update(m, apiMsg{key: "profiles", val: f.Set.Profiles})
+	update(m, apiMsg{key: "cores", val: f.Set.Cores})
+	m.subs = []api.SubscriptionInfo{{ID: "sub-1", URL: "https://example.com/sub", NodeCount: 3}}
+	return m, f
+}
+
+// TestSettingsSidebarPages: the sidebar lists every sub-page and left/right
+// switch between them, wrapping at both ends.
+func TestSettingsSidebarPages(t *testing.T) {
+	m, _ := settingsModel(t)
+	m.tab = tabSettings
+	m.settingsPage = settingsProfile
+	m.form = nil
+
+	view := ansi.Strip(m.View())
+	for _, page := range settingsPageTitles {
+		if !strings.Contains(view, page) {
+			t.Fatalf("sidebar does not list %q:\n%s", page, view)
+		}
+	}
+	if !strings.Contains(view, "■ Profile") {
+		t.Fatalf("the selected page lacks its square marker:\n%s", view)
+	}
+
+	update(m, flowKey("right"))
+	if m.settingsPage != settingsSources {
+		t.Fatalf("page = %d, want Sources", m.settingsPage)
+	}
+	update(m, flowKey("left"))
+	if m.settingsPage != settingsProfile {
+		t.Fatalf("page = %d, want Profile", m.settingsPage)
+	}
+	update(m, flowKey("left"))
+	if m.settingsPage != settingsGroups {
+		t.Fatalf("left at the first page did not wrap: %d", m.settingsPage)
+	}
+}
+
+// TestProfileFormHasNoSourceActions: the Profile form no longer carries the
+// Add source and Subscriptions buttons.
+func TestProfileFormHasNoSourceActions(t *testing.T) {
+	f := &Fake{}
+	f.Set.Doc = settingsDoc()
+	m := flowModel(f)
+	openSettings(t, m)
+
+	for _, fl := range m.form.fields {
+		if fl.Kind == fAction {
+			t.Fatalf("the Profile form still has the action %q", fl.Label)
+		}
+		if fl.Label == "Add source..." || fl.Label == "Subscriptions..." {
+			t.Fatalf("the Profile form still names %q", fl.Label)
+		}
+	}
+	view := ansi.Strip(m.View())
+	if strings.Contains(view, "Add source...") || strings.Contains(view, "Subscriptions...") {
+		t.Fatalf("the Profile page still shows a source action:\n%s", view)
+	}
+	if !strings.Contains(view, "Mixed proxy port") || !strings.Contains(view, "Description") {
+		t.Fatalf("the Profile page does not render the form fields:\n%s", view)
+	}
+}
+
+// TestSourcesDeleteManualNode: x in the manual node section asks first, then
+// deletes the node through the same API as the Status list.
+func TestSourcesDeleteManualNode(t *testing.T) {
+	f := &Fake{}
+	m := flowModel(f)
+	m.nodes = []api.Node{
+		{Tag: "home:51820", Name: "Home", Protocol: "wireguard", Source: "manual:Home"},
+	}
+	m.tab = tabSettings
+	m.settingsPage = settingsSources
+	m.sourcesFocus = 1
+	m.cursorManual = 0
+
+	flowUpdate(m, flowKey("x"))
+	if m.confirm == nil || m.confirm.kind != "delnode" || m.confirm.arg != "Home" {
+		t.Fatalf("confirm = %+v, want delnode Home", m.confirm)
+	}
+	msg := runCmd(flowUpdate(m, flowKey("y")))
+	flowUpdate(m, msg)
+	if !f.Called("DeleteNode:Home") {
+		t.Fatalf("DeleteNode not called: %v", f.Calls)
+	}
+}
+
+// TestSourcesPageSections: the Sources page renders the subscriptions on top
+// and the manual nodes below.
+func TestSourcesPageSections(t *testing.T) {
+	m, _ := settingsModel(t)
+	m.nodes = []api.Node{
+		{Tag: "home:51820", Name: "Home", Protocol: "wireguard", Source: "manual:Home"},
+		{Tag: "nl-1", Name: "Amsterdam", Protocol: "vless", Source: "sub:sub-1"},
+	}
+	m.tab = tabSettings
+	m.settingsPage = settingsSources
+	view := ansi.Strip(m.View())
+	for _, want := range []string{"Subscriptions", "Manual nodes", "sub-1", "Home", "wireguard"} {
+		if !strings.Contains(view, want) {
+			t.Fatalf("Sources page lacks %q:\n%s", want, view)
+		}
+	}
+}
+
+// TestProfileActivateConfirm: enter on another profile asks first; n keeps the
+// current profile, y activates.
+func TestProfileActivateConfirm(t *testing.T) {
+	f := &Fake{}
+	f.Set.Profiles = api.ProfilesList{
+		Active: "work",
+		Items: []api.ProfileSummary{
+			{Name: "work", Core: "sing-box-lx", Active: true},
+			{Name: "other", Core: "sing-box-lx"},
+		},
+	}
+	m := flowModel(f)
+	m.tab = tabSettings
+	m.settingsPage = settingsProfiles
+	m.profiles = f.Set.Profiles
+	m.cursorProfiles = 1
+
+	flowUpdate(m, flowKey("enter"))
+	if m.confirm == nil || m.confirm.kind != "activate" {
+		t.Fatalf("confirm = %+v, want an activation confirmation", m.confirm)
+	}
+	if !strings.Contains(m.confirm.text, "Activate profile other?") {
+		t.Fatalf("confirm text = %q", m.confirm.text)
+	}
+	flowUpdate(m, flowKey("n"))
+	if m.confirm != nil {
+		t.Fatalf("n did not close the confirmation: %+v", m.confirm)
+	}
+	if f.Called("ActivateProfile") {
+		t.Fatalf("n still activated: %v", f.Calls)
+	}
+
+	flowUpdate(m, flowKey("enter"))
+	msg := runCmd(flowUpdate(m, flowKey("y")))
+	flowUpdate(m, msg)
+	if !f.Called("ActivateProfile:other") {
+		t.Fatalf("y did not activate other: %v", f.Calls)
+	}
+
+	// The already active profile asks nothing.
+	m.confirm = nil
+	m.cursorProfiles = 0
+	flowUpdate(m, flowKey("enter"))
+	if m.confirm != nil {
+		t.Fatalf("activating the active profile asked: %+v", m.confirm)
+	}
+}
+
+// TestGeoCursorXDeletesRuleSet: x on the Geo pane removes the installed
+// rule-set under the cursor, exactly like d.
+func TestGeoCursorXDeletesRuleSet(t *testing.T) {
+	f := &Fake{}
+	f.Set.Doc = routingDoc()
+	f.Set.RuleSets = []api.RuleSetInfo{{ID: "geoip-cn"}}
+	m := flowModel(f)
+	m.tab = tabRouting
+	loadRouting(t, m)
+	m.routing.pane = routingPaneGeo
+	m.routing.geoCursor = 0
+
+	flowUpdate(m, flowKey("x"))
+	if m.confirm == nil || m.confirm.kind != "delruleset" || m.confirm.arg != "geoip-cn" {
+		t.Fatalf("confirm = %+v, want delruleset geoip-cn", m.confirm)
+	}
+	msg := runCmd(flowUpdate(m, flowKey("y")))
+	flowUpdate(m, msg)
+	if !f.Called("DeleteRuleSet:geoip-cn") {
+		t.Fatalf("DeleteRuleSet not called: %v", f.Calls)
+	}
+}

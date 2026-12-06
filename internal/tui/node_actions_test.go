@@ -125,7 +125,8 @@ func currentCmd(t *testing.T, m *Model, msg tea.Msg) tea.Msg {
 // selects in that group, not in the main one.
 func TestGroupDetailSelectsInOpenedGroup(t *testing.T) {
 	m, f := nodeActionsModel(t)
-	m.tab = tabGroups
+	m.tab = tabSettings
+	m.settingsPage = settingsGroups
 	m.cursorGroups = 1 // second
 	flowUpdate(m, flowKey("enter"))
 	if !m.groupDetail {

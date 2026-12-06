@@ -228,7 +228,8 @@ func TestProfileCreateCloneDelete(t *testing.T) {
 	}
 	m := flowModel(f)
 	m.profiles = f.Set.Profiles
-	m.tab = tabProfiles
+	m.tab = tabSettings
+	m.settingsPage = settingsProfiles
 
 	flowUpdate(m, flowKey("n"))
 	if m.form == nil {
@@ -247,6 +248,10 @@ func TestProfileCreateCloneDelete(t *testing.T) {
 		t.Fatalf("form title = %q, want Settings", m.form.title)
 	}
 	m.formKey("esc")
+	// esc on the inline Settings form goes back to Status; return to the
+	// Profiles page for the clone.
+	m.tab = tabSettings
+	m.settingsPage = settingsProfiles
 
 	flowUpdate(m, flowKey("c"))
 	if m.form == nil {
@@ -261,6 +266,10 @@ func TestProfileCreateCloneDelete(t *testing.T) {
 		t.Fatalf("clone CreateProfile not called, calls: %v", f.Calls)
 	}
 	m.formKey("esc")
+	// The cloned profile opens its inline Settings form; esc goes back to
+	// Status, so return to the Profiles page before deleting.
+	m.tab = tabSettings
+	m.settingsPage = settingsProfiles
 
 	flowUpdate(m, flowKey("j"))
 	flowUpdate(m, flowKey("x"))
@@ -411,7 +420,8 @@ func TestSubscriptionFlows(t *testing.T) {
 	f.Set.Subs = []api.SubscriptionInfo{{ID: "sub-1", URL: "https://old.example"}}
 	m := flowModel(f)
 	m.subs = f.Set.Subs
-	m.tab = tabSubscriptions
+	m.tab = tabSettings
+	m.settingsPage = settingsSources
 
 	flowUpdate(m, flowKey("n"))
 	if m.form == nil {
@@ -482,7 +492,8 @@ func TestManualNodeAndCoreSwitch(t *testing.T) {
 	}
 	m.cores = f.Set.Cores
 	m.profiles = f.Set.Profiles
-	m.tab = tabCores
+	m.tab = tabSettings
+	m.settingsPage = settingsCores
 	m.cursorCores = 0
 
 	flowUpdate(m, flowKey("j"))
