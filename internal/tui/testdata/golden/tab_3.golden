@@ -4,7 +4,7 @@ FORKLIENT 0.1.0                                        profile default          
 ┌─ Subscriptions ──────────────────────────────────────────────────────────────────────────────────────────────────────┐
 │ No subscriptions.                                                                                                    │
 │                                                                                                                      │
-│ Press a to add a source: a node link, a subscription URL or a pasted subscription.                                   │
+│ Press n to add a source: a node link, a subscription URL or a pasted subscription.                                   │
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
