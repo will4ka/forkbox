@@ -74,26 +74,8 @@ func (r *renderer) experimental() map[string]any {
 func (r *renderer) dns(autoRules []map[string]any) (map[string]any, error) {
 	dns := map[string]any{}
 	put(dns, "strategy", r.p.DNS.Strategy)
-
-	var servers []any
-	for _, s := range r.p.DNS.Servers {
-		if s.Tag == "" {
-			return nil, fmt.Errorf("dns server: empty tag")
-		}
-		m := map[string]any{}
-		put(m, "type", s.Type)
-		put(m, "tag", s.Tag)
-		put(m, "server", s.Server)
-		put(m, "server_port", s.ServerPort)
-		put(m, "detour", s.Detour)
-		put(m, "domain_resolver", s.DomainResolver)
-		put(m, "strategy", s.Strategy)
-		put(m, "path", s.Path)
-		put(m, "headers", s.Headers)
-		servers = append(servers, m)
-	}
-	if len(servers) > 0 {
-		dns["servers"] = servers
+	if err := r.checkDNSTags(); err != nil {
+		return nil, err
 	}
 
 	var rules []any
@@ -113,5 +95,18 @@ func (r *renderer) dns(autoRules []map[string]any) (map[string]any, error) {
 	if len(rules) > 0 {
 		dns["rules"] = rules
 	}
+	if servers := r.dnsServers(); len(servers) > 0 {
+		dns["servers"] = servers
+	}
 	return dns, nil
+}
+
+// checkDNSTags keeps the profile-level guarantee that a DNS server is named.
+func (r *renderer) checkDNSTags() error {
+	for _, s := range r.p.DNS.Servers {
+		if s.Tag == "" {
+			return fmt.Errorf("dns server: empty tag")
+		}
+	}
+	return nil
 }

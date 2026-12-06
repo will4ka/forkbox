@@ -1,6 +1,7 @@
 package singbox
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -229,5 +230,67 @@ func TestCheckIncludesStderr(t *testing.T) {
 	}
 	if err := ad.Check(ok, filepath.Join(dir, "config.json")); err != nil {
 		t.Fatalf("check must pass: %v", err)
+	}
+}
+
+// A wg-quick conf with a DNS line makes every proxy-detoured resolver go to
+// that server over UDP through the proxy; two endpoints with different DNS
+// lines leave the profile DNS alone.
+func TestRenderNodeDNSOverride(t *testing.T) {
+	wg := func(tag string, dns []string) subscription.Node {
+		ob := map[string]any{
+			"type": "wireguard", "address": []string{"10.0.0.2/32"}, "private_key": "x",
+			"mtu":   1280,
+			"peers": []any{map[string]any{"address": "192.0.2.10:51820", "public_key": "k", "allowed_ips": []string{"0.0.0.0/0"}}},
+		}
+		if dns != nil {
+			ob[subscription.NodeDNSKey] = dns
+		}
+		return subscription.Node{Tag: tag, Name: tag, Source: "manual:" + tag, Protocol: "wireguard", Outbound: ob}
+	}
+	render := func(nodes []subscription.Node) map[string]any {
+		p := baseProfile()
+		members := make([]string, 0, len(nodes))
+		for _, n := range nodes {
+			members = append(members, n.Source)
+		}
+		p.Groups[0].Members = members
+		buf, _, err := adapterByName(t, CoreLX).Render(core.RenderInput{Profile: p, Nodes: nodes})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var cfg map[string]any
+		if err := json.Unmarshal(buf, &cfg); err != nil {
+			t.Fatal(err)
+		}
+		return cfg
+	}
+	byTag := func(cfg map[string]any) map[string]map[string]any {
+		out := map[string]map[string]any{}
+		for _, s := range cfg["dns"].(map[string]any)["servers"].([]any) {
+			m := s.(map[string]any)
+			out[m["tag"].(string)] = m
+		}
+		return out
+	}
+
+	cfg := render([]subscription.Node{wg("wg-a", []string{"172.29.172.254", "1.0.0.1"})})
+	s := byTag(cfg)
+	if s["proxy-dns"]["type"] != "udp" || s["proxy-dns"]["server"] != "172.29.172.254" || s["proxy-dns"]["server_port"] != float64(53) {
+		t.Fatalf("proxy-dns = %v", s["proxy-dns"])
+	}
+	if s["direct-dns"]["server"] != "8.8.8.8" || s["direct-dns"]["type"] != "udp" {
+		t.Fatalf("direct resolver must stay: %v", s["direct-dns"])
+	}
+	for _, e := range cfg["endpoints"].([]any) {
+		if _, ok := e.(map[string]any)[subscription.NodeDNSKey]; ok {
+			t.Fatal("node DNS must not reach the core")
+		}
+	}
+
+	cfg = render([]subscription.Node{wg("wg-a", []string{"172.29.172.254"}), wg("wg-b", []string{"10.0.0.53"})})
+	s = byTag(cfg)
+	if s["proxy-dns"]["type"] == "udp" {
+		t.Fatalf("mixed node DNS must not override: %v", s["proxy-dns"])
 	}
 }

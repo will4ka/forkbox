@@ -44,6 +44,20 @@ func wgRangeMax(s string) (int, bool) {
 	return n, err == nil && n > 0
 }
 
+// wgRangeMin is wgRangeMax for the lower bound.
+func wgRangeMin(s string) (int, bool) {
+	if i := strings.IndexByte(s, '-'); i > 0 {
+		s = s[:i]
+	}
+	n, err := strconv.Atoi(strings.TrimSpace(s))
+	return n, err == nil && n > 0
+}
+
+// nodeDNSKey is the outbound key the wg-quick parser fills with the
+// [Interface] DNS line; the renderer moves it into the profile DNS and
+// strips it before the core sees the config.
+const NodeDNSKey = "dns_servers"
+
 // IsWGConf reports whether text looks like a wg-quick config, i.e. contains a
 // line that is exactly "[interface]" (case-insensitive, surrounding spaces
 // ignored).
@@ -223,6 +237,15 @@ func ParseWGConf(text string) (Node, error) {
 	ob := wgOutbound(priv, addresses, endpoint, pub, peer.values["presharedkey"], nil, mtu, awg, allowed)
 	// AmneziaWG extras the core takes verbatim; wg-quick ranges like
 	// "150-180" are passed as their upper bound, "on" means true.
+	// A keepalive range is kept at its lower bound: the core wants a number.
+	if n, ok := wgRangeMin(peer.values["persistentkeepalive"]); ok {
+		ob["peers"].([]any)[0].(map[string]any)["persistent_keepalive_interval"] = n
+	}
+	// The interface DNS line is kept for the renderer: a server that only
+	// answers its own resolver gets that resolver routed through the tunnel.
+	if dns := csv(iface.values["dns"]); len(dns) > 0 {
+		ob[NodeDNSKey] = dns
+	}
 	if v := iface.values["headerprotectionkey"]; v != "" {
 		ob["header_protection_key"] = v
 	}

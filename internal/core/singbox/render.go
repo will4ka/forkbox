@@ -25,6 +25,9 @@ type renderer struct {
 	in    core.RenderInput
 	p     *profile.Profile
 	warns []string
+	// nodeDNS holds the [Interface] DNS line of each wireguard endpoint
+	// (nil when the conf has none), in endpoint order.
+	nodeDNS [][]string
 }
 
 func render(a adapter, in core.RenderInput) ([]byte, []string, error) {

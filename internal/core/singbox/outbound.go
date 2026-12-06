@@ -2,6 +2,8 @@ package singbox
 
 import (
 	"fmt"
+	"net"
+	"strconv"
 	"strings"
 
 	"forklient/internal/core"
@@ -53,6 +55,30 @@ func (r *renderer) outbounds() (outs []any, eps []any, err error) {
 			// waits for the outbound it is supposed to provide.
 			if res := r.defaultResolver(); res != "" {
 				ob["domain_resolver"] = res
+			}
+			// sing-box-lx takes the peer port as its own field and sends
+			// "host:port" to DNS otherwise; upstream wants it in address.
+			if r.ad.name == CoreLX {
+				if peers, ok := ob["peers"].([]any); ok {
+					for _, p := range peers {
+						if pm, ok := p.(map[string]any); ok {
+							if host, port, err := net.SplitHostPort(fmt.Sprint(pm["address"])); err == nil {
+								pm["address"] = host
+								if n, err := strconv.Atoi(port); err == nil {
+									pm["port"] = n
+								}
+							}
+						}
+					}
+				}
+			}
+			// A wg-quick [Interface] DNS line rides along for dns(); the
+			// core must not see it.
+			if dns, ok := ob[subscription.NodeDNSKey].([]string); ok {
+				r.nodeDNS = append(r.nodeDNS, dns)
+				delete(ob, subscription.NodeDNSKey)
+			} else {
+				r.nodeDNS = append(r.nodeDNS, nil)
 			}
 			eps = append(eps, ob)
 			continue

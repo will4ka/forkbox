@@ -60,10 +60,13 @@ func TestParseWGConf(t *testing.T) {
 		t.Errorf("raw not preserved: %q", n.Raw)
 	}
 	want := wgExpected("198.51.100.7:51820", []string{"10.0.0.2/32", "fd00::2/128"})
+	want[NodeDNSKey] = []string{"1.1.1.1"}
+	want["peers"].([]any)[0].(map[string]any)["persistent_keepalive_interval"] = 25
 	if !reflect.DeepEqual(n.Outbound, want) {
 		t.Errorf("outbound mismatch\n got: %#v\nwant: %#v", n.Outbound, want)
 	}
-	// DNS and PersistentKeepalive must not leak into the endpoint.
+	// The DNS line rides under its own key for the renderer, never as "dns"
+	// the core does not know.
 	if _, ok := n.Outbound["dns"]; ok {
 		t.Error("dns must not be included")
 	}
@@ -211,6 +214,10 @@ func TestParseWireGuardURI(t *testing.T) {
 	if n.Raw != raw {
 		t.Error("raw not preserved")
 	}
+	// The link carries no DNS line and no keepalive; everything else must
+	// match the conf.
+	delete(confNode.Outbound, NodeDNSKey)
+	delete(confNode.Outbound["peers"].([]any)[0].(map[string]any), "persistent_keepalive_interval")
 	if !reflect.DeepEqual(n.Outbound, confNode.Outbound) {
 		t.Errorf("uri outbound != conf outbound\n uri: %#v\nconf: %#v", n.Outbound, confNode.Outbound)
 	}
