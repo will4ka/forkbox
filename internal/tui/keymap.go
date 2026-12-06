@@ -23,7 +23,7 @@ var tabHints = map[int][]keyHint{
 	tabStatus: {
 		{"↑/↓", "Select"}, {"enter", "Use proxy"}, {"b", "Balancer"},
 		{"t", "Test node"}, {"T", "Test all"}, {"/", "Filter"}, {"o", "Sort"},
-		{"n", "Add source"}, {"space", "Connect"},
+		{"n", "Add source"}, {"x", "Delete node"}, {"space", "Connect"},
 		{"A", "Apply & restart"}, {"r", "Restart core"}, {"e", "Settings"}, {"g", "Groups"},
 	},
 	tabGroups:        {{"↑/↓", "Select"}, {"enter", "Open group"}},

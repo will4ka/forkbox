@@ -189,6 +189,8 @@ func (m *Model) handleNodeKeys(k string) tea.Cmd {
 		m.refreshNodeRows()
 	case "n":
 		m.openAddSourceForm()
+	case "x":
+		return m.deleteSelectedNode()
 	case "t":
 		ref, ok := m.selectedNodeRow()
 		if !ok {
@@ -210,17 +212,104 @@ func (m *Model) handleNodeKeys(k string) tea.Cmd {
 	return nil
 }
 
-// selectRow picks the row under the cursor: a proxy pins its group to that
-// node, the Balancer row hands the choice back to the group strategy.
+// selectRow picks the row under the cursor: a proxy pins the group that
+// contains it, the Balancer row hands the choice back to the group strategy.
 func (m *Model) selectRow(ref nodeRowRef, ok bool) tea.Cmd {
 	if !ok {
 		return nil
 	}
-	if ref.Kind != nodeRowBalancer && ref.Group == "" {
-		m.flash(fmt.Sprintf("%s is not in a group.", m.rowName(ref.Tag)))
+	if ref.Kind == nodeRowBalancer {
+		return m.cmdSelect(ref.Group, ref.Tag)
+	}
+	group, found := m.selectGroupFor(ref.Tag)
+	if !found {
+		if ref.Group != "" {
+			m.flash(fmt.Sprintf("%s is only reachable through group %s and cannot be selected here.", m.rowName(ref.Tag), ref.Group))
+		} else {
+			m.flash(fmt.Sprintf("%s is not in a group.", m.rowName(ref.Tag)))
+		}
 		return nil
 	}
-	return m.cmdSelect(ref.Group, ref.Tag)
+	return m.cmdSelect(group, ref.Tag)
+}
+
+// deleteSelectedNode asks for confirmation before deleting a manual node of the
+// profile. Subscription nodes are owned by their subscription and are refused.
+func (m *Model) deleteSelectedNode() tea.Cmd {
+	ref, ok := m.selectedNodeRow()
+	if !ok {
+		return nil
+	}
+	if ref.Kind == nodeRowBalancer {
+		m.flash("The Balancer row is not a node.")
+		return nil
+	}
+	n, found := m.nodeByTag(ref.Tag)
+	if !found {
+		return nil
+	}
+	if id, isSub := strings.CutPrefix(n.Source, "sub:"); isSub {
+		m.flash(fmt.Sprintf("Node comes from subscription %s; update or remove the subscription instead.", id))
+		return nil
+	}
+	if n.Source != "" && !strings.HasPrefix(n.Source, "manual:") {
+		m.flash(fmt.Sprintf("%s is not a manual node; it cannot be deleted here.", m.rowName(n.Tag)))
+		return nil
+	}
+	name := n.Name
+	if name == "" {
+		name = n.Tag
+	}
+	m.confirm = &confirmState{
+		kind: "delnode",
+		text: fmt.Sprintf("Delete node %s from the profile?", name),
+		arg:  name,
+	}
+	return nil
+}
+
+// selectGroupFor picks the group the daemon accepts for a node: the main proxy
+// group when it contains the node, otherwise the first group that does. A node
+// shared by several groups is selected in the group the user acts on first.
+func (m *Model) selectGroupFor(tag string) (string, bool) {
+	var ordered []api.Group
+	if main, ok := m.mainProxyGroup(); ok {
+		ordered = append(ordered, main)
+	}
+	for _, g := range m.proxyGroups() {
+		if len(ordered) > 0 && ordered[0].Tag == g.Tag {
+			continue
+		}
+		ordered = append(ordered, g)
+	}
+	for _, g := range ordered {
+		if m.groupHasNode(g.Tag, tag) {
+			return g.Tag, true
+		}
+	}
+	return "", false
+}
+
+// groupHasNode reports whether the group lists the node as a direct member.
+func (m *Model) groupHasNode(group, tag string) bool {
+	for _, g := range m.groups {
+		if g.Tag != group {
+			continue
+		}
+		for _, t := range g.Outbounds {
+			if t == tag {
+				return true
+			}
+		}
+		if len(g.Outbounds) == 0 {
+			// Older daemons report membership only on the node.
+			if n, ok := m.nodeByTag(tag); ok {
+				return n.Group == group
+			}
+		}
+		return false
+	}
+	return false
 }
 
 // selectBalancer picks the Balancer row of the main proxy group.
@@ -465,6 +554,8 @@ func (m *Model) handleConfirm(k string) tea.Cmd {
 			return m.cmdDeleteProfile(c.arg)
 		case "delsub":
 			return m.cmdDeleteSub(c.arg)
+		case "delnode":
+			return m.cmdDeleteNode(c.arg)
 		case "usecore":
 			return m.cmdUseCore(c.arg)
 		case "defaultcore":
@@ -649,6 +740,13 @@ func (m *Model) cmdDeleteSub(id string) tea.Cmd {
 	return func() tea.Msg {
 		err := m.api.DeleteSubscription(m.ctx, id)
 		return apiMsg{"subdelete", id, err}
+	}
+}
+
+func (m *Model) cmdDeleteNode(name string) tea.Cmd {
+	return func() tea.Msg {
+		err := m.api.DeleteNode(m.ctx, name)
+		return apiMsg{"nodedel", name, err}
 	}
 }
 

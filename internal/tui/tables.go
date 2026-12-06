@@ -69,10 +69,29 @@ func (m *Model) mainProxyGroup() (api.Group, bool) {
 	return groups[0], true
 }
 
-// groupMembers returns the nodes of a group in the current list order.
+// groupMembers returns the nodes of a group in the current list order. A node
+// shared by several groups is listed under each of them: membership comes from
+// the group outbounds, not from the single group the node reports.
 func (m *Model) groupMembers(tag string) []api.Node {
+	var member map[string]bool
+	for _, g := range m.groups {
+		if g.Tag == tag {
+			member = make(map[string]bool, len(g.Outbounds))
+			for _, t := range g.Outbounds {
+				member[t] = true
+			}
+			break
+		}
+	}
 	out := make([]api.Node, 0, 4)
 	for _, n := range m.nodes {
+		if member != nil {
+			if member[n.Tag] {
+				out = append(out, n)
+			}
+			continue
+		}
+		// Without outbound data fall back to the group the daemon reports.
 		if n.Group == tag {
 			out = append(out, n)
 		}
@@ -151,7 +170,11 @@ func (m *Model) nodeEntries() []nodeEntry {
 			Sel:   sel,
 		})
 		for _, n := range members {
-			out = append(out, m.nodeEntry(n))
+			e := m.nodeEntry(n)
+			// The row belongs to the section it is drawn in: the same node
+			// shows under every group that lists it.
+			e.Group = g.Tag
+			out = append(out, e)
 		}
 	}
 	for _, n := range m.nodes {

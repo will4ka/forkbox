@@ -74,6 +74,11 @@ func (f *Fake) Nodes(context.Context) ([]api.Node, error) {
 	return f.Set.Nodes, f.Err
 }
 
+func (f *Fake) DeleteNode(_ context.Context, name string) error {
+	f.record("DeleteNode:" + name)
+	return f.Err
+}
+
 func (f *Fake) Groups(context.Context) ([]api.Group, error) {
 	f.record("Groups")
 	return f.Set.Groups, f.Err

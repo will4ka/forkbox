@@ -15,6 +15,7 @@ import (
 type API interface {
 	Status(ctx context.Context) (api.Status, error)
 	Nodes(ctx context.Context) ([]api.Node, error)
+	DeleteNode(ctx context.Context, name string) error
 	Groups(ctx context.Context) ([]api.Group, error)
 	Profiles(ctx context.Context) (api.ProfilesList, error)
 	Cores(ctx context.Context) (api.CoresList, error)
@@ -70,6 +71,12 @@ func (r *clientAPI) Status(ctx context.Context) (api.Status, error) {
 
 func (r *clientAPI) Nodes(ctx context.Context) ([]api.Node, error) {
 	return api.Get[[]api.Node](ctx, r.c, api.PathNodes)
+}
+
+func (r *clientAPI) DeleteNode(ctx context.Context, name string) error {
+	path := fmt.Sprintf(api.PathNode, url.PathEscape(name))
+	_, err := api.Delete[struct{}](ctx, r.c, path)
+	return err
 }
 
 func (r *clientAPI) Groups(ctx context.Context) ([]api.Group, error) {

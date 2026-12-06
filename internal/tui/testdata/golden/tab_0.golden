@@ -20,15 +20,15 @@ FORKLIENT 0.1.0                                        profile default          
 │ nl-1                    Amsterdam               vless       auto          42 ms      yes    ■                        │
 │ de-2                    Frankfurt               vmess       auto          118 ms     no                              │
 │ jp-4                    Tokyo                   shadowsoc…  auto          240 ms     yes                             │
+│ us-3                    New York                trojan      auto          —          no                              │
 │                                                                                                                      │
 │ ■ Group: manual (select)                                                                                             │
-│ manual-auto             Balancer                select      manual        —          no                              │
+│ manual-auto             Balancer                select      manual        42 ms      yes                             │
+│ nl-1                    Amsterdam               vless       manual        42 ms      yes    ■                        │
 │ us-3                    New York                trojan      manual        —          no                              │
-│                                                                                                                      │
-│                                                                                                                      │
 │                                                                                                                      │
 └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
                                                                                                                         
 [↑/↓] Select    [enter] Use proxy    [b] Balancer    [t] Test node    [T] Test all    [/] Filter    [o] Sort            
-[n] Add source    [space] Disconnect    [A] Apply & restart    [r] Restart core    [e] Settings    [g] Groups           
-[1-7] Tab    [[ ]] Prev/next tab    [?] Help    [,] Settings    [q] Quit                                                
+[n] Add source    [x] Delete node    [space] Disconnect    [A] Apply & restart    [r] Restart core    [e] Settings      
+[g] Groups    [1-7] Tab    [[ ]] Prev/next tab    [?] Help    [,] Settings    [q] Quit                                  

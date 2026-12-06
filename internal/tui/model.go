@@ -136,6 +136,12 @@ type errMsg struct{ err error }
 type clearErrMsg struct{ seq int }
 type clearInfoMsg struct{ seq int }
 
+// selectTarget is the group and proxy a select command asked the daemon for.
+type selectTarget struct {
+	group string
+	tag   string
+}
+
 // apiMsg carries the result of a request issued by a command.
 type apiMsg struct {
 	key string
@@ -280,7 +286,7 @@ func (m *Model) cmdActivate(name string) tea.Cmd {
 func (m *Model) cmdSelect(group, tag string) tea.Cmd {
 	return func() tea.Msg {
 		err := m.api.SelectNode(m.ctx, group, tag)
-		return apiMsg{"select", nil, err}
+		return apiMsg{"select", selectTarget{group: group, tag: tag}, err}
 	}
 }
 
@@ -434,7 +440,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.refreshLogs()
 			return m, cmd
 		}
-		return m, m.handleKey(k)
+		return m, m.handleKey(usKey(k))
 
 	case tickMsg:
 		cmds := []tea.Cmd{m.cmdStatus(), m.cmdNodes(), m.cmdGroups(), m.cmdTick()}
@@ -627,6 +633,21 @@ func (m *Model) applyAPI(msg apiMsg) tea.Cmd {
 		core, _ := msg.val.(string)
 		m.flash(fmt.Sprintf("Profile %s now uses core %s.", m.activeProfileName(), core))
 		return tea.Batch(m.cmdProfiles(), m.cmdStatus(), m.cmdApply())
+	case "select":
+		if msg.err != nil {
+			return m.setErr(fmt.Errorf("cannot switch proxy: %w", msg.err))
+		}
+		if t, ok := msg.val.(selectTarget); ok {
+			m.flash(fmt.Sprintf("Group %s now uses %s.", t.group, t.tag))
+		}
+		return tea.Batch(m.cmdGroups(), m.cmdNodes())
+	case "nodedel":
+		if msg.err != nil {
+			return m.setErr(msg.err)
+		}
+		name, _ := msg.val.(string)
+		m.flash(fmt.Sprintf("Node %s deleted; apply to update the core.", name))
+		return tea.Batch(m.cmdNodes(), m.cmdGroups(), m.cmdProfiles())
 	}
 
 	if msg.err != nil {
@@ -690,8 +711,6 @@ func (m *Model) applyAPI(msg apiMsg) tea.Cmd {
 		m.infoText = fmt.Sprintf("Profile %s is active; it is applied when the core runs.", name)
 		m.infoSeq++
 		return tea.Batch(m.cmdStatus(), m.cmdProfiles(), m.cmdGroups(), m.cmdSubs())
-	case "select":
-		return tea.Batch(m.cmdGroups(), m.cmdNodes())
 	case "test":
 		if v, ok := msg.val.(api.JobRef); ok {
 			m.jobs[v.JobID] = api.Job{ID: v.JobID, Kind: api.JobNodesTest, State: api.JobRunning}
