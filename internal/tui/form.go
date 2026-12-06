@@ -37,6 +37,8 @@ type form struct {
 	fields  []field
 	cursor  int // index of the focused field, -1 when nothing is focusable
 	textIn  textarea.Model
+	// textIdle draws the unfocused text fields with their own stored value.
+	textIdle textarea.Model
 	errText string
 	Save    func(m *Model) tea.Cmd
 	Cancel  func(m *Model) tea.Cmd
@@ -47,8 +49,9 @@ type form struct {
 }
 
 func newForm(title string, fields []field) *form {
-	f := &form{title: title, fields: fields, textIn: newTextArea()}
+	f := &form{title: title, fields: fields, textIn: newTextArea(), textIdle: newTextArea()}
 	f.textIn.Cursor.SetMode(cursor.CursorStatic) // a steady block, no blink phase in tests
+	f.textIdle.Blur()
 	f.cursor = -1
 	f.focus(0)
 	return f
@@ -392,13 +395,18 @@ func (f *form) textRow(i, width int) string {
 		label += "  " + styleDim.Render(fl.Note)
 	}
 	// width is the dialog body width; the box sits two cells in from it.
-	f.textIn.SetHeight(textAreaHeight)
-	f.textIn.SetWidth(max(10, width-2))
+	ta := &f.textIn
+	if i != f.cursor {
+		f.textIdle.SetValue(fl.Value)
+		ta = &f.textIdle
+	}
+	ta.SetHeight(textAreaHeight)
+	ta.SetWidth(max(10, width-2))
 	// shortcut: the editor viewport learns its line count only from View,
 	// so after a long paste the scroll-to-cursor needs one settle pass.
-	f.textIn.View()
-	f.textIn, _ = f.textIn.Update(settleMsg{})
-	return marker + label + "\n" + f.textIn.View()
+	ta.View()
+	*ta, _ = ta.Update(settleMsg{})
+	return marker + label + "\n" + ta.View()
 }
 
 // settleMsg is a message the editor ignores; its update loop still
