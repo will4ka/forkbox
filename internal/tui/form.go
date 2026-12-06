@@ -557,14 +557,9 @@ func (m *Model) formUpdate(msg tea.KeyMsg) tea.Cmd {
 		f.startSearch()
 		return nil
 	}
-	// Inside a text editor every key edits text except the form keys.
-	if f.cursor >= 0 && f.fields[f.cursor].Kind == fText && k != "esc" && k != "ctrl+s" && k != "tab" && k != "shift+tab" {
-		var cmd tea.Cmd
-		f.textIn, cmd = f.textIn.Update(msg)
-		return cmd
-	}
-	// In the Settings sidebar left/right belong to the page switcher, so a
-	// select is cycled with enter and the option list instead.
+	// Inside a text editor every key edits text except the form keys. In the
+	// inline Settings form left/right belong to the page switcher (the footer
+	// promises it on every field); the text cursor moves with ctrl+a/ctrl+e.
 	if f.inline && (k == "left" || k == "right") {
 		delta := 1
 		if k == "left" {
@@ -572,6 +567,11 @@ func (m *Model) formUpdate(msg tea.KeyMsg) tea.Cmd {
 		}
 		m.form.syncText()
 		return m.setSettingsPage((m.settingsPage + delta) % settingsPageCount)
+	}
+	if f.cursor >= 0 && f.fields[f.cursor].Kind == fText && k != "esc" && k != "ctrl+s" && k != "tab" && k != "shift+tab" {
+		var cmd tea.Cmd
+		f.textIn, cmd = f.textIn.Update(msg)
+		return cmd
 	}
 	switch k {
 	case "esc":

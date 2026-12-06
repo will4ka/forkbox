@@ -114,6 +114,10 @@ func (m *Model) setSettingsPage(n int) tea.Cmd {
 	}
 	m.settingsPage = n
 	m.groupDetail = false
+	// The inline Profile form must not keep eating keys on the other pages.
+	if n != settingsProfile {
+		m.form = nil
+	}
 	return m.settingsLoad()
 }
 

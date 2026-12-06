@@ -84,6 +84,39 @@ func TestProfileFormHasNoSourceActions(t *testing.T) {
 	}
 }
 
+// TestProfileFormArrowsSwitchPages: left/right switch the Settings page even
+// while the cursor sits on a text field (the footer promises it everywhere).
+func TestProfileFormArrowsSwitchPages(t *testing.T) {
+	f := &Fake{}
+	f.Set.Doc = settingsDoc()
+	m := flowModel(f)
+	openSettings(t, m)
+	text := -1
+	for i, fl := range m.form.fields {
+		if fl.Kind == fText {
+			text = i
+			break
+		}
+	}
+	if text < 0 {
+		t.Fatal("the Profile form has no text field")
+	}
+	m.form.cursor = text
+	m.form.textIn.SetValue("unchanged")
+	form := m.form
+
+	update(m, flowKey("right"))
+	if m.settingsPage != settingsSources {
+		t.Fatalf("page = %d, want Sources after right on a text field", m.settingsPage)
+	}
+	if m.form != nil {
+		t.Fatal("the Profile form is still active on another page and would eat its keys")
+	}
+	if got := form.textIn.Value(); got != "unchanged" {
+		t.Fatalf("right changed the text field: %q", got)
+	}
+}
+
 // TestSourcesDeleteManualNode: x in the manual node section asks first, then
 // deletes the node through the same API as the Status list.
 func TestSourcesDeleteManualNode(t *testing.T) {
