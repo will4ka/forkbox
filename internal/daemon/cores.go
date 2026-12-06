@@ -24,6 +24,13 @@ func (d *Daemon) Cores(ctx context.Context) (api.CoresList, error) {
 			out.Recommended = cs.Core.Name
 		}
 	}
+	defs, err := d.customCoreDefs()
+	if err != nil {
+		return api.CoresList{}, api.Fail(api.CodeInternal, err, "list custom cores")
+	}
+	for _, def := range defs {
+		out.Items = append(out.Items, d.customCoreInfo(def))
+	}
 	return out, nil
 }
 
@@ -76,6 +83,9 @@ func (d *Daemon) UpdateCore(ctx context.Context, name string) (api.JobRef, error
 }
 
 func (d *Daemon) coreInstallJob(ctx context.Context, kind, name string, req api.InstallCoreRequest) (api.JobRef, error) {
+	if def, ok := d.customCore(name); ok {
+		return d.customInstallJob(ctx, kind, def)
+	}
 	if _, ok := d.manifest.Get(name); !ok {
 		return api.JobRef{}, api.Fail(api.CodeNotFound, nil, "core %q not found in the manifest", name)
 	}
@@ -133,7 +143,9 @@ func (d *Daemon) coreInstallJob(ctx context.Context, kind, name string, req api.
 // SetDefaultCore selects the core used for new profiles.
 func (d *Daemon) SetDefaultCore(ctx context.Context, name string) error {
 	if _, ok := d.manifest.Get(name); !ok {
-		return api.Fail(api.CodeNotFound, nil, "core %q not found in the manifest", name)
+		if _, custom := d.customCore(name); !custom {
+			return api.Fail(api.CodeNotFound, nil, "core %q not found in the manifest", name)
+		}
 	}
 	d.mu.Lock()
 	d.st.DefaultCore = name

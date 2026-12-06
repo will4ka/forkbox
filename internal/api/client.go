@@ -142,3 +142,14 @@ func Delete[T any](ctx context.Context, c *Client, path string) (T, error) {
 	err := c.Do(ctx, http.MethodDelete, path, nil, &out)
 	return out, err
 }
+
+// PutCustomCore saves a user-defined core definition.
+func (c *Client) PutCustomCore(ctx context.Context, def CustomCoreDef) (CoreInfo, error) {
+	return Put[CoreInfo](ctx, c, PathCoresCustom, def)
+}
+
+// DeleteCustomCore removes a user-defined core definition and its binary.
+func (c *Client) DeleteCustomCore(ctx context.Context, name string) error {
+	_, err := Delete[struct{}](ctx, c, fmt.Sprintf(PathCoreCustom, escapePath(name)))
+	return err
+}

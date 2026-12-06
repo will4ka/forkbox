@@ -324,7 +324,7 @@ func (d *Daemon) ValidateProfile(ctx context.Context, yamlText []byte) (api.Vali
 		}
 		subNodes[s.ID] = nodes
 	}
-	ad, ok := d.adapters[p.Core]
+	ad, ok := d.adapterFor(p.Core)
 	if !ok {
 		res.Warnings = append(res.Warnings, fmt.Sprintf("unsupported core %s has no adapter yet", p.Core))
 		res.OK = true

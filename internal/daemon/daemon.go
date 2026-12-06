@@ -11,6 +11,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"fmt"
+	"net/http"
 	"os"
 	"path/filepath"
 	"sync"
@@ -62,6 +63,11 @@ type Daemon struct {
 	catalog  *geo.Catalog
 	geoDL    *geo.Downloader
 	fetcher  *subscription.Fetcher
+
+	// customMu serializes custom-cores.yaml reads and writes; customHTTP is
+	// the client of custom core downloads (overridable in tests).
+	customMu   sync.Mutex
+	customHTTP *http.Client
 
 	eng       *engine.Engine
 	engCore   string
@@ -141,6 +147,7 @@ func New(opts Options) (*Daemon, error) {
 		Client:   httpClient,
 		Manifest: manifest,
 	}
+	d.customHTTP = httpClient
 	d.geoDL = &geo.Downloader{
 		Base:    httpClient,
 		Dir:     d.paths.RuleSetsDir(),
@@ -216,7 +223,7 @@ func (d *Daemon) restore(ctx context.Context) {
 	if _, err := os.Stat(d.configPath(coreName)); err != nil {
 		return
 	}
-	ad, ok := d.adapters[coreName]
+	ad, ok := d.adapterFor(coreName)
 	if !ok {
 		d.AddLog(api.SourceDaemon, "restore: core %s has no adapter", coreName)
 		return
@@ -298,7 +305,7 @@ func (d *Daemon) coreVersion(name string) string {
 		return v
 	}
 	d.mu.Unlock()
-	_, v, err := d.inst.Binary(name)
+	_, v, err := d.coreBinary(name)
 	if err != nil {
 		return ""
 	}

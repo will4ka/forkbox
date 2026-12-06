@@ -18,3 +18,12 @@ FACT: backoff 1s<<attempts (2,4,8s, cap 8s); attempts сбрасывается �
 HYP: Xray arm64-архив содержит тот же набор файлов, что amd64 (скачан только amd64) — проверить при надобности.
 TODO: Status.CoreVersion пока не заполняется (engine не знает версию бинаря); заполнить из state.yaml/installer при интеграции с демоном.
 DEAD: upstream tar.gz amd64 при распаковке GNU tar ругнулся `Unexpected EOF in archive` в конце, но sha256 совпал с digest и бинарь извлёкся полностью — не считать признаком битого ассета.
+
+## Пользовательские ядра (custom cores)
+
+FACT: определения хранятся в `/var/lib/forkbox/custom-cores.yaml` (DataDir, режим 0600, атомарная запись temp+rename): `version: 1` + список `cores` с полями name, title, renderer, source (path|url), path, url, sha256, version_args; реализация — internal/daemon/custom.go.
+FACT: рендерер — id существующего адаптера из registry (`sing-box`, `sing-box-lx`, `hiddify-sing-box`, `xray`); daemon.adapterFor(name) сначала ищет адаптер по имени, затем берёт `d.adapters[def.Renderer]`, поэтому custom-ядро можно указать в профиле и сделать DefaultCore.
+FACT: бинарь: source path — сам файл (проверка absolute + regular + executable на PUT), без установки; source url — `/var/lib/forkbox/cores/custom/<name>/<name>`, ставится job'ом POST /v1/cores/{name}/install (скачивание, sha256 при наличии, chmod 0755), update перекачивает; для path-ядра install/update → 409 conflict.
+FACT: версия читается запуском бинаря с version_args (по умолчанию `-v`) через core.ParseCoreVersion; engineFor берёт бинарь из daemon.coreBinary (custom → path/скачанный файл, иначе inst.Binary).
+FACT: DELETE /v1/cores/custom/{name} удаляет определение, каталог cores/custom/<name> и сбрасывает DefaultCore, если он указывал на это ядро.
+FACT: тесты internal/daemon/custom_test.go — path-ядро (версия, adapterFor, default, 409 на install/update, удаление), таблица валидации (имя, рендерер, относительный path, не-http url, sha256, коллизия с манифестом) и url-установка через httptest (sha256 ok, update, неверная сумма → job error без файла).

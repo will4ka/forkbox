@@ -35,6 +35,8 @@ type fakeService struct {
 	selected  map[string]string
 	// deletedNodes collects the names passed to DeleteNode.
 	deletedNodes []string
+	// custom collects custom core definitions saved through the API.
+	custom map[string]api.CustomCoreDef
 }
 
 func newFake() *fakeService {
@@ -43,6 +45,7 @@ func newFake() *fakeService {
 		profiles: map[string]api.ProfileDoc{},
 		jobs:     map[string]api.Job{"job-1": {ID: "job-1", Kind: api.JobNodesTest, State: api.JobDone}},
 		selected: map[string]string{},
+		custom:   map[string]api.CustomCoreDef{},
 	}
 }
 
@@ -383,6 +386,35 @@ func (f *fakeService) SetDefaultCore(ctx context.Context, name string) error {
 
 func (f *fakeService) RemoveCoreVersion(ctx context.Context, name, version string) error {
 	return f.errNow()
+}
+
+func (f *fakeService) PutCustomCore(ctx context.Context, def api.CustomCoreDef) (api.CoreInfo, error) {
+	if err := f.errNow(); err != nil {
+		return api.CoreInfo{}, err
+	}
+	if def.Name == "" || def.Renderer == "" {
+		return api.CoreInfo{}, api.Fail(api.CodeInvalid, nil, "name and renderer are required")
+	}
+	f.mu.Lock()
+	f.custom[def.Name] = def
+	f.mu.Unlock()
+	return api.CoreInfo{
+		Name: def.Name, Title: def.Title, Custom: true, Renderer: def.Renderer,
+		Source: def.Source, Path: def.Path, URL: def.URL, Version: "1.0.0",
+	}, nil
+}
+
+func (f *fakeService) DeleteCustomCore(ctx context.Context, name string) error {
+	if err := f.errNow(); err != nil {
+		return err
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if _, ok := f.custom[name]; !ok {
+		return api.Fail(api.CodeNotFound, nil, "custom core %q not found", name)
+	}
+	delete(f.custom, name)
+	return nil
 }
 
 func (f *fakeService) RuntimeConfig(ctx context.Context) (json.RawMessage, error) {
@@ -1012,4 +1044,44 @@ func TestDeleteNodeRoute(t *testing.T) {
 	if !errors.As(err, &ae) || ae.Status != http.StatusConflict || ae.Code != api.CodeConflict {
 		t.Fatalf("subscription node delete: %v, want 409 conflict", err)
 	}
+}
+
+func TestCoresCustomRoutes(t *testing.T) {
+	f := newFake()
+	sock := startServer(t, f)
+	ctx := context.Background()
+	c := api.NewClient(sock)
+
+	def := api.CustomCoreDef{
+		Name: "mybox", Title: "My Box", Renderer: "sing-box",
+		Source: "path", Path: "/usr/local/bin/mybox",
+	}
+	info, err := c.PutCustomCore(ctx, def)
+	if err != nil {
+		t.Fatalf("put custom core: %v", err)
+	}
+	if !info.Custom || info.Renderer != "sing-box" || info.Source != "path" || info.Path != def.Path {
+		t.Fatalf("custom core item = %+v", info)
+	}
+	if got := f.custom["mybox"]; got.Path != def.Path {
+		t.Fatalf("saved definition = %+v", got)
+	}
+	if _, err := c.PutCustomCore(ctx, api.CustomCoreDef{}); err == nil || errCode(err) != api.CodeInvalid {
+		t.Fatalf("invalid definition = %v", err)
+	}
+	if err := c.DeleteCustomCore(ctx, "mybox"); err != nil {
+		t.Fatalf("delete custom core: %v", err)
+	}
+	if err := c.DeleteCustomCore(ctx, "mybox"); err == nil || errCode(err) != api.CodeNotFound {
+		t.Fatalf("delete unknown = %v", err)
+	}
+}
+
+// errCode returns the API envelope code of a client error.
+func errCode(err error) string {
+	var ae *api.APIError
+	if errors.As(err, &ae) {
+		return ae.Code
+	}
+	return ""
 }

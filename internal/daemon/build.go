@@ -25,7 +25,7 @@ type assembled struct {
 // assemble resolves subscription bodies and renders the profile. When fetch is
 // true, missing or stale bodies are downloaded first.
 func (d *Daemon) assemble(ctx context.Context, p *profile.Profile, fetch bool) (*assembled, error) {
-	ad, ok := d.adapters[p.Core]
+	ad, ok := d.adapterFor(p.Core)
 	if !ok {
 		return nil, api.Fail(api.CodeUnsupported, nil, "unsupported core %s has no adapter yet", p.Core)
 	}

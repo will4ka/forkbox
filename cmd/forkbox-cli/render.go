@@ -177,12 +177,18 @@ func renderCores(list api.CoresList) string {
 		if c.UpdateAvailable {
 			update = "да"
 		}
+		kind, renderer, source := "встроенное", "—", "—"
+		if c.Custom {
+			kind = "пользовательское"
+			renderer = dash(c.Renderer)
+			source = dash(c.Source)
+		}
 		rows = append(rows, []string{
-			c.Name, c.Title, dash(c.Version), dash(strings.Join(c.Installed, ", ")),
+			c.Name, c.Title, kind, renderer, source, dash(c.Version), dash(strings.Join(c.Installed, ", ")),
 			dash(c.Current), update, yesNo(c.Recommended), yesNo(c.Experimental),
 		})
 	}
-	return table([]string{"ИМЯ", "ЗАГОЛОВОК", "ВЕРСИЯ", "УСТАНОВЛЕНО", "CURRENT", "ОБНОВЛЕНИЕ", "РЕКОМЕНДУЕМОЕ", "ЭКСПЕРИМЕНТ"}, rows)
+	return table([]string{"ИМЯ", "ЗАГОЛОВОК", "ТИП", "РЕНДЕРЕР", "ИСТОЧНИК", "ВЕРСИЯ", "УСТАНОВЛЕНО", "CURRENT", "ОБНОВЛЕНИЕ", "РЕКОМЕНДУЕМОЕ", "ЭКСПЕРИМЕНТ"}, rows)
 }
 
 // renderSubs prints subscriptions without leaking URLs.

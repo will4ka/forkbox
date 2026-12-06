@@ -237,8 +237,13 @@ type Service interface {
 	UpdateRuleSets(ctx context.Context, req UpdateRuleSetsRequest) (JobRef, error)
 	DeleteRuleSet(ctx context.Context, id string) error
 
-	// Cores from the embedded manifest.
+	// Cores from the embedded manifest plus user-defined custom cores.
 	Cores(ctx context.Context) (CoresList, error)
+	// PutCustomCore validates and saves a custom core definition and returns
+	// its core item. DeleteCustomCore removes the definition and any binary
+	// downloaded for it.
+	PutCustomCore(ctx context.Context, def CustomCoreDef) (CoreInfo, error)
+	DeleteCustomCore(ctx context.Context, name string) error
 	InstallCore(ctx context.Context, name string, req InstallCoreRequest) (JobRef, error)
 	UpdateCore(ctx context.Context, name string) (JobRef, error)
 	SetDefaultCore(ctx context.Context, name string) error
