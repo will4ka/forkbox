@@ -496,8 +496,13 @@ func TestNodesGroupsSelect(t *testing.T) {
 	if err != nil {
 		t.Fatalf("groups: %v", err)
 	}
-	if len(groups) != 1 || groups[0].Selected != "n1" || len(groups[0].Outbounds) != 1 || groups[0].Outbounds[0] != nodes[0].Tag {
+	// The balancing outbound leads the members and is a valid choice.
+	if len(groups) != 1 || groups[0].Selected != "n1" || len(groups[0].Outbounds) != 2 ||
+		groups[0].Outbounds[0] != "proxy-auto" || groups[0].Outbounds[1] != nodes[0].Tag {
 		t.Fatalf("groups: %+v", groups)
+	}
+	if err := d.SelectNode(ctx, "proxy", "proxy-auto"); err != nil {
+		t.Fatalf("select balancer: %v", err)
 	}
 	if err := d.SelectNode(ctx, "proxy", "nope"); api.CodeOf(err) != api.CodeInvalid {
 		t.Fatalf("select invalid: %v", err)

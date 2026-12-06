@@ -22,6 +22,20 @@ func canonical(t *testing.T, p *profile.Profile) []byte {
 	return b
 }
 
+func TestLoadNameIsFileStem(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "copy.yaml")
+	if err := os.WriteFile(file, []byte("version: 1\nname: original\ngroups: [{name: proxy}]\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	got, err := profile.Load(file)
+	if err != nil {
+		t.Fatalf("load: %v", err)
+	}
+	if got.Name != "copy" {
+		t.Fatalf("name: got %q, want the file stem", got.Name)
+	}
+}
+
 func TestDefaultRoundTrip(t *testing.T) {
 	dir := t.TempDir()
 	file := filepath.Join(dir, "home.yaml")

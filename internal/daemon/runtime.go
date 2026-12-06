@@ -302,14 +302,17 @@ func (d *Daemon) Groups(ctx context.Context) ([]api.Group, error) {
 			Pool:      g.Balancer.Pool,
 			TestURL:   g.Test.URL,
 		}
+		// The balancing outbound leads the list: it is a selectable member.
+		group.Outbounds = append([]string{profile.BalancerTag(g.Tag)}, group.Outbounds...)
 		if group.Pool == 0 {
 			group.Pool = 3
 		}
 		if running {
 			if px, ok := proxies[g.Tag]; ok {
 				group.Selected = resolveSelected(px.Now, proxies)
+				group.Balancer = px.Now == profile.BalancerTag(g.Tag)
 			}
-			group.Warnings = groupWarnings(group.Outbounds, proxies)
+			group.Warnings = groupWarnings(group.Outbounds[1:], proxies)
 		}
 		out = append(out, group)
 	}
@@ -412,6 +415,11 @@ func (d *Daemon) SelectNode(ctx context.Context, group, tag string) error {
 			valid = true
 			break
 		}
+	}
+	// The balancing outbound is a selectable member too: it hands the
+	// choice back to the group strategy.
+	if tag == profile.BalancerTag(group) {
+		valid = true
 	}
 	if !valid {
 		return api.Fail(api.CodeInvalid, nil, "node %q is not in group %q", tag, group)

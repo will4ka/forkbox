@@ -13,17 +13,17 @@ FORKLIENT 0.1.0                                        profile default          
 │ Unapplied changes: press [A] to apply.                                                                               │
 │                                                                                                                      │
 │ Proxies                                                                                                              │
-│ Tag               Name                Type          Group           Delay      Alive  Selected                       │
+│ Tag                     Name                    Type        Group         Delay      Alive  Selec…                   │
 │                                                                                                                      │
 │ ■ Group: auto (urltest)                                                                                              │
-│ auto-auto         Balancer            urltest       auto            42 ms      yes                                   │
-│ nl-1              Amsterdam           vless         auto            42 ms      yes    ■                              │
-│ de-2              Frankfurt           vmess         auto            118 ms     no                                    │
-│ jp-4              Tokyo               shadowsocks   auto            240 ms     yes                                   │
+│ auto-auto               Balancer                urltest     auto          42 ms      yes                             │
+│ nl-1                    Amsterdam               vless       auto          42 ms      yes    ■                        │
+│ de-2                    Frankfurt               vmess       auto          118 ms     no                              │
+│ jp-4                    Tokyo                   shadowsoc…  auto          240 ms     yes                             │
 │                                                                                                                      │
 │ ■ Group: manual (select)                                                                                             │
-│ manual-auto       Balancer            select        manual          —          no                                    │
-│ us-3              New York            trojan        manual          —          no                                    │
+│ manual-auto             Balancer                select      manual        —          no                              │
+│ us-3                    New York                trojan      manual        —          no                              │
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │

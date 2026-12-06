@@ -101,9 +101,13 @@ type Group struct {
 	Strategy  string   `json:"strategy"`
 	Outbounds []string `json:"outbounds"`
 	Selected  string   `json:"selected"`
-	Pool      int      `json:"pool"`
-	Warnings  []string `json:"warnings,omitempty"`
-	TestURL   string   `json:"test_url"`
+	// Balancer is true when the group selector points at its balancing
+	// outbound: the group strategy picks the node, Selected is the node it
+	// currently uses.
+	Balancer bool     `json:"balancer"`
+	Pool     int      `json:"pool"`
+	Warnings []string `json:"warnings,omitempty"`
+	TestURL  string   `json:"test_url"`
 }
 
 // ProfileSummary is one entry of the profile list.

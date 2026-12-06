@@ -217,8 +217,10 @@ func (d *Daemon) SaveProfile(ctx context.Context, name string, yamlText []byte, 
 	if err != nil {
 		return api.ProfileDoc{}, api.Fail(api.CodeInvalid, err, "%v", err)
 	}
-	if p.Name != name {
-		return api.ProfileDoc{}, api.Fail(api.CodeInvalid, nil, "profile name %q does not match %q", p.Name, name)
+	// Parse takes the identity from the file name, so a foreign name in the
+	// document is checked here, before it is silently rewritten.
+	if docName := profile.DocumentName(yamlText); docName != "" && docName != name {
+		return api.ProfileDoc{}, api.Fail(api.CodeInvalid, nil, "profile name %q does not match %q", docName, name)
 	}
 	if err := profile.Validate(p); err != nil {
 		return api.ProfileDoc{}, api.Fail(api.CodeInvalid, err, "%v", err)

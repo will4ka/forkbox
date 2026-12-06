@@ -132,11 +132,29 @@ func renderGroups(groups []api.Group) string {
 	rows := make([][]string, 0, len(groups))
 	for _, g := range groups {
 		rows = append(rows, []string{
-			g.Tag, dash(g.Strategy), dash(g.Selected), strconv.Itoa(g.Pool),
-			strconv.Itoa(len(g.Outbounds)), strings.Join(g.Warnings, "; "),
+			g.Tag, dash(g.Strategy), groupChoice(g), strconv.Itoa(g.Pool),
+			strconv.Itoa(len(groupNodes(g))), strings.Join(g.Warnings, "; "),
 		})
 	}
 	return table([]string{"ТЕГ", "СТРАТЕГИЯ", "ВЫБРАНО", "ПУЛ", "НОД", "ПРЕДУПРЕЖДЕНИЯ"}, rows)
+}
+
+// groupChoice names what the group selector points at: the balancer, or the
+// node it currently uses.
+func groupChoice(g api.Group) string {
+	if g.Balancer {
+		return profile.BalancerTag(g.Tag) + " (" + g.Selected + ")"
+	}
+	return dash(g.Selected)
+}
+
+// groupNodes lists the group's nodes; the leading balancer is not a node.
+func groupNodes(g api.Group) []string {
+	out := g.Outbounds
+	if len(out) > 0 && out[0] == profile.BalancerTag(g.Tag) {
+		out = out[1:]
+	}
+	return out
 }
 
 // renderProfiles prints the profile list.

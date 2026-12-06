@@ -273,7 +273,8 @@ func (m *Model) statusSummaryLines(w int) []string {
 // proxyListLines renders the proxy table header and the rows around the
 // cursor; section headers cost one line apiece and are never selectable.
 func (m *Model) proxyListLines(w, h int) []string {
-	widths := fitWidths([]int{16, 18, 12, 14, 9, 5, 8}, w)
+	// Tag holds a host:port endpoint, 21 characters at most: it leads.
+	widths := fitWidths([]int{22, 22, 10, 12, 9, 5, 6}, w)
 	head := styleBold.Render(fitWidth(cells([]string{"Tag", "Name", "Type", "Group", "Delay", "Alive", "Selected"}, widths), w))
 	var body []string
 	ord, cursorLine := 0, 0

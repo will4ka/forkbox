@@ -1,6 +1,9 @@
 package tui
 
-import "forklient/internal/api"
+import (
+	"forklient/internal/api"
+	"forklient/internal/profile"
+)
 
 // nodeRowKind tells the section headers of the proxy list apart from the
 // selectable rows: the synthetic Balancer entry and real proxies.
@@ -39,7 +42,7 @@ type nodeEntry struct {
 }
 
 // balancerTag is the outbound the core renders for the group strategy.
-func balancerTag(group string) string { return group + "-auto" }
+func balancerTag(group string) string { return profile.BalancerTag(group) }
 
 // proxyGroups lists the groups in core order, keeping the ones that carry a
 // strategy. A daemon that exposes groups without a strategy still gets them.
@@ -128,7 +131,8 @@ func (m *Model) nodeEntries() []nodeEntry {
 			})
 		}
 		sel, alive := "", "no"
-		if g.Selected == balancerTag(g.Tag) {
+		// Older daemons name the balancer in Selected instead of setting Balancer.
+		if g.Balancer || g.Selected == balancerTag(g.Tag) {
 			sel = "■"
 		}
 		for _, n := range m.groupMembers(g.Tag) {
@@ -159,13 +163,25 @@ func (m *Model) nodeEntries() []nodeEntry {
 	return out
 }
 
+// groupBalances reports whether the group's selector points at its balancer.
+func (m *Model) groupBalances(tag string) bool {
+	for _, g := range m.groups {
+		if g.Tag == tag {
+			return g.Balancer || g.Selected == balancerTag(tag)
+		}
+	}
+	return false
+}
+
 // nodeEntry renders one proxy as a list entry.
 func (m *Model) nodeEntry(n api.Node) nodeEntry {
 	alive, sel := "no", ""
 	if n.Alive {
 		alive = "yes"
 	}
-	if n.Selected {
+	// Under the Balancer the used node carries no pin: the choice was the
+	// strategy's, not the user's.
+	if n.Selected && !m.groupBalances(n.Group) {
 		sel = "■"
 	}
 	return nodeEntry{

@@ -74,6 +74,14 @@ func Default(name string) *Profile {
 // usable the moment its first subscription or manual node arrives. A profile
 // whose groups all have members is left alone: the user owns that layout.
 // It reports whether the profile changed.
+// BalancerSuffix closes the tag of a group's balancing outbound: group
+// "proxy" balances through "proxy-auto". Selecting that tag hands the choice
+// back to the group strategy.
+const BalancerSuffix = "-auto"
+
+// BalancerTag is the tag of the balancing outbound of a group.
+func BalancerTag(group string) string { return group + BalancerSuffix }
+
 func AttachSource(p *Profile, member string) bool {
 	// A group takes the source when it is empty; a manual node also joins
 	// the first group when no group lists it, so it can be picked by hand.

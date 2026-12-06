@@ -28,3 +28,10 @@
 - FACT: startup failure причины: `waitReady` → `coreExitError` берёт последнюю FATAL-строку из ring-буфера ядра (`Runner.Lines()`), режет `FATAL[0000] start service: / start inbound: / post-start inbound:` и добавляет hint (address already in use → «another program already listens…», set routes → «another VPN client is running»). Rollback: причина видна в Warnings и `LastError` («rolled back to saved config: …»), при том же падении старого конфига — одна строка с пояснением, что ничего не запущено. CLI печатает «откат на прошлый конфиг: причина».
 - FACT: реальный кейс пользователя (20:15): одновременно работал sing-box из singbox-launcher (pid 2460, tun + mixed 2080) → forklient падал на bind 2080 и на `set routes: add route: file exists`; rollback не мог поднять прошлый конфиг по той же причине.
 - TODO: визуализация выбора версии ядра для X ограничена current/последней установленной — отдельного курсора версий нет.
+
+## AWG (AmneziaWG) conf
+- sing-box-lx: peer = `peers[].address` (хост) + `peers[].port` отдельно. `host:port` в address уходит в DNS как имя → `NXDOMAIN`.
+- WG endpoint нуждается в `domain_resolver` = резолвер без detour, иначе ждёт outbound, который сам должен поднять.
+- Сервер AWG может отвечать только своему резолверу (`DNS = 172.29.172.254` в conf): 1.1.1.1/8.8.8.8 через туннель → `connection refused`. Рендер: если все WG-endpoints имеют одинаковый `DNS`, proxied DNS-серверы профиля заменяются на `udp <dns>:53 detour proxy` (предупреждение при apply).
+- `HeaderProtectionKey`, S3/S4, RejectAfterTime/KeepaliveTimeout/MaxHandshakeAttempts (верх диапазона), RandomTrailers/DisableCookies(on) — передаются; `cookie_secret_key`, `*_junk_size`, `*_magic_header`, J1-J10 — ядро не знает. MTU у AWG ≤1280.
+- Диагностика: `ip route get <ip>` — если `dev tun0` системного forklient, ручной sing-box шлёт пакеты в чужой TUN → мгновенный `connection refused`; для теста `route.default_interface=wlan0` + `auto_detect_interface=false`.

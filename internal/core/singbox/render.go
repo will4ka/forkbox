@@ -17,7 +17,7 @@ const (
 	tagHTTPIn  = "http-in"
 	tagSocksIn = "socks-in"
 	tagDirect  = "direct"
-	autoSuffix = "-auto"
+	autoSuffix = profile.BalancerSuffix
 )
 
 type renderer struct {
