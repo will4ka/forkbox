@@ -33,6 +33,8 @@ var (
 	styleTab     = lipgloss.NewStyle().Foreground(colTab).Padding(0, 1)
 	styleTabOn   = lipgloss.NewStyle().Bold(true).Foreground(colOnTab).Background(colAccent).Padding(0, 1)
 	styleFocused = lipgloss.NewStyle().Bold(true).Foreground(colAccent)
+	styleSection = lipgloss.NewStyle().Bold(true).Foreground(colAccent)
+	styleValue   = lipgloss.NewStyle().Bold(true)
 	styleFrame   = lipgloss.NewStyle().Border(lipgloss.NormalBorder()).BorderForeground(colDim)
 	styleDialog  = lipgloss.NewStyle().Border(lipgloss.NormalBorder()).BorderForeground(colAccent)
 )
@@ -118,7 +120,7 @@ func padWidth(s string, width int) string {
 }
 
 // hint renders one key hint: the key in square brackets, then its label.
-func hint(k keyHint) string { return styleKey.Render("["+k.Key+"]") + " " + k.Label }
+func hint(k keyHint) string { return styleKey.Render("["+k.Key+"]") + " " + styleDim.Render(k.Label) }
 
 // wrapHints lays the hints out left to right, four spaces apart, wrapping at
 // width. The result is one or more lines.

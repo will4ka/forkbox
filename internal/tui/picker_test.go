@@ -106,7 +106,8 @@ func TestRuleSetsMultiPicker(t *testing.T) {
 		{ID: "geoip-ru", Kind: "ips", Title: "Russia", Installed: true},
 	}}
 	m := flowModel(fake)
-	m.tab = tabRouting
+	m.tab = tabSettings
+	m.settingsPage = settingsRouting
 	loadRouting(t, m)
 	m.routing.prof.Routing.Rules = []routing.Rule{{ID: "r1", RuleSet: []string{"legacy-id"}, Target: "proxy"}}
 
@@ -174,7 +175,8 @@ func TestProtocolsMultiPicker(t *testing.T) {
 	fake := &Fake{}
 	fake.Set.Doc = routingDoc()
 	m := flowModel(fake)
-	m.tab = tabRouting
+	m.tab = tabSettings
+	m.settingsPage = settingsRouting
 	loadRouting(t, m)
 	m.routing.prof.Routing.Rules = []routing.Rule{{ID: "r1", Protocol: []string{"dns"}, Target: "proxy"}}
 

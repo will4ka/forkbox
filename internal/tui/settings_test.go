@@ -46,8 +46,8 @@ func TestSettingsSidebarPages(t *testing.T) {
 	}
 
 	update(m, flowKey("right"))
-	if m.settingsPage != settingsSources {
-		t.Fatalf("page = %d, want Sources", m.settingsPage)
+	if m.settingsPage != settingsRouting {
+		t.Fatalf("page = %d, want Routing", m.settingsPage)
 	}
 	update(m, flowKey("left"))
 	if m.settingsPage != settingsProfile {
@@ -106,14 +106,38 @@ func TestProfileFormArrowsSwitchPages(t *testing.T) {
 	form := m.form
 
 	update(m, flowKey("right"))
-	if m.settingsPage != settingsSources {
-		t.Fatalf("page = %d, want Sources after right on a text field", m.settingsPage)
+	if m.settingsPage != settingsRouting {
+		t.Fatalf("page = %d, want Routing after right on a text field", m.settingsPage)
 	}
 	if m.form != nil {
 		t.Fatal("the Profile form is still active on another page and would eat its keys")
 	}
 	if got := form.textIn.Value(); got != "unchanged" {
 		t.Fatalf("right changed the text field: %q", got)
+	}
+}
+
+// TestRoutingPageDigitsSwitchPanes: on the Routing page 1-3 switch the panes
+// instead of the tabs, and the arrows still switch the page.
+func TestRoutingPageDigitsSwitchPanes(t *testing.T) {
+	f := &Fake{}
+	f.Set.Doc = routingDoc()
+	m := flowModel(f)
+	m.tab = tabSettings
+	m.settingsPage = settingsRouting
+	m.routing.loaded = true
+
+	update(m, flowKey("2"))
+	if m.routing.pane != routingPaneRule {
+		t.Fatalf("pane = %d, want Rule", m.routing.pane)
+	}
+	update(m, flowKey("1"))
+	if m.routing.pane != routingPaneRules {
+		t.Fatalf("pane = %d, want Rules", m.routing.pane)
+	}
+	update(m, flowKey("right"))
+	if m.settingsPage != settingsSources {
+		t.Fatalf("page = %d, want Sources", m.settingsPage)
 	}
 }
 
@@ -214,7 +238,8 @@ func TestGeoCursorXDeletesRuleSet(t *testing.T) {
 	f.Set.Doc = routingDoc()
 	f.Set.RuleSets = []api.RuleSetInfo{{ID: "geoip-cn"}}
 	m := flowModel(f)
-	m.tab = tabRouting
+	m.tab = tabSettings
+	m.settingsPage = settingsRouting
 	loadRouting(t, m)
 	m.routing.pane = routingPaneGeo
 	m.routing.geoCursor = 0

@@ -11,7 +11,7 @@ import (
 )
 
 func openLayout(m *Model) {
-	update(m, flowKey("5"))
+	update(m, flowKey("4"))
 	update(m, flowKey("left"))
 }
 
@@ -80,7 +80,7 @@ func TestCompactDashboardRevealsProxiesBeforeSelection(t *testing.T) {
 func TestDashboardAtUsualSizeShowsBannerAndTraffic(t *testing.T) {
 	m := fixtureModel(t) // 120x34, with TUN details and pending changes
 	view := ansi.Strip(m.View())
-	for _, want := range []string{"FFFF   OOO", "TUN       on", "Live traffic", "Unapplied changes"} {
+	for _, want := range []string{"█▀▀█ █▀▀█ █▀▀█", "TUN       on", "Live traffic", "Unapplied changes"} {
 		if !strings.Contains(view, want) {
 			t.Fatalf("dashboard at 120x34 is missing %q:\n%s", want, view)
 		}
@@ -106,7 +106,7 @@ func TestLayoutStaysActiveWhenProfileLoadFinishes(t *testing.T) {
 	f := &Fake{}
 	f.Set.Doc = settingsDoc()
 	m := flowModel(f)
-	cmd := flowUpdate(m, flowKey("5"))
+	cmd := flowUpdate(m, flowKey("4"))
 	update(m, flowKey("left"))
 	update(m, runCmd(cmd))
 	if m.settingsPage != settingsLayout || m.form != nil {

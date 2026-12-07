@@ -1,10 +1,11 @@
 FORKBOX 0.1.0                                         profile default                                          ■ RUNNING
- [1 Status]    [2 Routing]    [3 Logs]    [4 Connections]    [5 Settings]                                               
-┌─ Logs ───────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
-│ Source: all · Follow: on                                                                                             │
-│ 09:58:00 daemon config applied, revision abcdef012345                                                                │
-│ 09:58:01 core   sing-box started, pid 4242                                                                           │
-│ 09:58:02 api    GET /v1/status 200                                                                                   │
+ [1 Status]    [2 Logs]    [3 Connections]    [4 Settings]                                                              
+┌─ Connections ────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│ Host                    Node            Network   Up          Down        Duration                                   │
+│ example.com             nl-1            tcp       4.0 KiB     200.0 KiB   5m00s                                      │
+│ api.example.org         jp-4            udp       512 B       2.0 KiB     30s                                        │
+│                                                                                                                      │
+│                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
@@ -30,5 +31,4 @@ FORKBOX 0.1.0                                         profile default           
 │                                                                                                                      │
 └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
                                                                                                                         
-[↑/↓] Scroll    [l] Source    [/] Search    [f] Follow    [g] Top    [G] Bottom    [1-5] Tab    [[ ]] Prev/next tab     
-[?] Help    [,] Settings    [q] Quit                                                                                    
+[↑/↓] Select    [x] Close    [1-4] Tab    [[ ]] Prev/next tab    [?] Help    [,] Settings    [q] Quit                   

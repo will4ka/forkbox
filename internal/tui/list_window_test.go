@@ -114,7 +114,8 @@ func geoFake() *Fake {
 // restores the full catalog.
 func TestRoutingGeoSearchFiltersCatalog(t *testing.T) {
 	m := flowModel(geoFake())
-	m.tab = tabRouting
+	m.tab = tabSettings
+	m.settingsPage = settingsRouting
 	loadRouting(t, m)
 	flowUpdate(m, flowKey("3"))
 
@@ -193,7 +194,8 @@ func TestRoutingGeoPaneKeepsCursorVisible(t *testing.T) {
 	}
 	f.Set.Catalog = api.GeoCatalog{Countries: items}
 	m := flowModel(f)
-	m.tab = tabRouting
+	m.tab = tabSettings
+	m.settingsPage = settingsRouting
 	loadRouting(t, m)
 	flowUpdate(m, flowKey("3"))
 	flowUpdate(m, flowKey("G"))

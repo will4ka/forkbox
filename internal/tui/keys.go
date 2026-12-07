@@ -53,7 +53,10 @@ func (m *Model) handleKey(k string) tea.Cmd {
 		return nil
 	}
 
-	if m.tab != tabRouting && len(k) == 1 && k[0] >= '1' && k[0] < '1'+byte(tabCount) {
+	if m.tab == tabSettings && m.settingsPage == settingsRouting && len(k) == 1 && k[0] >= '1' && k[0] <= '3' {
+		return m.handleRoutingKeys(k) // the routing panes own 1-3
+	}
+	if len(k) == 1 && k[0] >= '1' && k[0] < '1'+byte(tabCount) {
 		return m.setTab(int(k[0] - '1'))
 	}
 
@@ -64,8 +67,6 @@ func (m *Model) handleKey(k string) tea.Cmd {
 		return m.handleLogKeys(k)
 	case tabConnections:
 		return m.handleConnectionKeys(k)
-	case tabRouting:
-		return m.handleRoutingKeys(k)
 	case tabSettings:
 		return m.handleSettingsKeys(k)
 	}
@@ -87,8 +88,6 @@ func (m *Model) setTab(n int) tea.Cmd {
 		return m.cmdLogs()
 	case tabConnections:
 		return m.cmdConnections()
-	case tabRouting:
-		return m.cmdRoutingLoad()
 	case tabSettings:
 		return m.settingsLoad()
 	}
@@ -133,6 +132,8 @@ func (m *Model) settingsLoad() tea.Cmd {
 		return m.cmdProfiles()
 	case settingsCores:
 		return m.cmdCores()
+	case settingsRouting:
+		return m.cmdRoutingLoad()
 	case settingsGroups:
 		return tea.Batch(m.cmdGroups(), m.cmdNodes())
 	}
@@ -154,6 +155,8 @@ func (m *Model) handleSettingsKeys(k string) tea.Cmd {
 			return m.cmdReloadSettings()
 		}
 		return nil
+	case settingsRouting:
+		return m.handleRoutingKeys(k)
 	case settingsSources:
 		return m.handleSourcesKeys(k)
 	case settingsProfiles:

@@ -42,10 +42,38 @@ func TestProxyRowsRenderCountryFlagsInFixedWidth(t *testing.T) {
 	}
 }
 
+func TestFlagBlockGridOrientation(t *testing.T) {
+	profile := lipgloss.ColorProfile()
+	t.Cleanup(func() { lipgloss.SetColorProfile(profile) })
+	lipgloss.SetColorProfile(termenv.ANSI256)
+
+	top, bottom, ok := flagBlock("NL")
+	if !ok {
+		t.Fatal("no grid for NL")
+	}
+	if strings.Count(top, "\x1b[48;5;196m") != 3 {
+		t.Fatalf("the top stripe of a horizontal flag must span the row: %q", top)
+	}
+	if !strings.Contains(bottom, "\x1b[107m") || !strings.Contains(bottom, "\x1b[48;5;27m") {
+		t.Fatalf("the lower stripes are missing: %q", bottom)
+	}
+	if _, _, ok := flagBlock("FI"); !ok {
+		t.Fatal("no grid for FI")
+	}
+	if _, _, ok := flagBlock("ZZ"); ok {
+		t.Fatal("unknown countries must have no grid")
+	}
+}
+
 func TestCountryFlagsRemainReadableWithoutColor(t *testing.T) {
 	profile := lipgloss.ColorProfile()
 	t.Cleanup(func() { lipgloss.SetColorProfile(profile) })
 	lipgloss.SetColorProfile(termenv.Ascii)
+
+	top, bottom, ok := flagBlock("FI")
+	if !ok || !strings.Contains(top, "[FI]") || strings.Contains(bottom, "\x1b[") {
+		t.Fatalf("colorless terminals must show [FI], got %q / %q", top, bottom)
+	}
 
 	m := flowModel(&Fake{})
 	m.groups = []api.Group{{Tag: "🇳🇱 NL", Selected: "🇿🇿 Custom"}}

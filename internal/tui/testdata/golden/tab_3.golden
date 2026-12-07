@@ -1,34 +1,34 @@
 FORKBOX 0.1.0                                         profile default                                          ■ RUNNING
- [1 Status]    [2 Routing]    [3 Logs]    [4 Connections]    [5 Settings]                                               
-┌─ Connections ────────────────────────────────────────────────────────────────────────────────────────────────────────┐
-│ Host                    Node            Network   Up          Down        Duration                                   │
-│ example.com             nl-1            tcp       4.0 KiB     200.0 KiB   5m00s                                      │
-│ api.example.org         jp-4            udp       512 B       2.0 KiB     30s                                        │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
+ [1 Status]    [2 Logs]    [3 Connections]    [4 Settings]                                                              
+┌─ Settings ───────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│ ┌─ Pages ────────────┐ Profile                                                                                       │
+│ │                    │                                                                                               │
+│ │ ■ Profile          │ The profile form is not loaded.                                                               │
+│ │   Routing          │                                                                                               │
+│ │   Sources          │ Press ctrl+r to reload the active profile.                                                    │
+│ │   Profiles         │                                                                                               │
+│ │   Cores            │                                                                                               │
+│ │   Groups           │                                                                                               │
+│ │   Layout           │                                                                                               │
+│ │                    │                                                                                               │
+│ │                    │                                                                                               │
+│ │                    │                                                                                               │
+│ │                    │                                                                                               │
+│ │                    │                                                                                               │
+│ │                    │                                                                                               │
+│ │                    │                                                                                               │
+│ │                    │                                                                                               │
+│ │                    │                                                                                               │
+│ │                    │                                                                                               │
+│ │                    │                                                                                               │
+│ │                    │                                                                                               │
+│ │                    │                                                                                               │
+│ │                    │                                                                                               │
+│ │                    │                                                                                               │
+│ │                    │                                                                                               │
+│ │                    │                                                                                               │
+│ │                    │                                                                                               │
+│ └────────────────────┘                                                                                               │
 └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
                                                                                                                         
-[↑/↓] Select    [x] Close    [1-5] Tab    [[ ]] Prev/next tab    [?] Help    [,] Settings    [q] Quit                   
+[←/→] Page    [↑/↓] Select    [1-4] Tab    [[ ]] Prev/next tab    [?] Help    [,] Settings    [q] Quit                  

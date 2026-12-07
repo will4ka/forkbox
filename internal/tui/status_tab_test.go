@@ -121,8 +121,8 @@ func TestStatusTabNodeWithoutGroupTellsTheUser(t *testing.T) {
 }
 
 func TestStatusTabTitles(t *testing.T) {
-	if tabCount != 5 {
-		t.Fatalf("tabCount = %d, want 5", tabCount)
+	if tabCount != 4 {
+		t.Fatalf("tabCount = %d, want 4", tabCount)
 	}
 	if len(tabTitles) != tabCount {
 		t.Fatalf("tabTitles has %d entries, want %d", len(tabTitles), tabCount)

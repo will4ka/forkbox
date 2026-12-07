@@ -40,7 +40,8 @@ func TestRoutingAddRuleSavesYAML(t *testing.T) {
 	f.Set.Doc = routingDoc()
 	f.Set.Validate = api.ValidateResult{OK: true}
 	m := flowModel(f)
-	m.tab = tabRouting
+	m.tab = tabSettings
+	m.settingsPage = settingsRouting
 	loadRouting(t, m)
 
 	flowUpdate(m, flowKey("n")) // open the add form
@@ -94,7 +95,8 @@ func TestRoutingMoveRuleReorders(t *testing.T) {
 	f := &Fake{}
 	f.Set.Doc = routingDoc()
 	m := flowModel(f)
-	m.tab = tabRouting
+	m.tab = tabSettings
+	m.settingsPage = settingsRouting
 	loadRouting(t, m)
 	p := m.routing.prof
 	p.Routing.Rules = []routing.Rule{
@@ -137,7 +139,8 @@ func TestRoutingDeleteRule(t *testing.T) {
 	f := &Fake{}
 	f.Set.Doc = routingDoc()
 	m := flowModel(f)
-	m.tab = tabRouting
+	m.tab = tabSettings
+	m.settingsPage = settingsRouting
 	loadRouting(t, m)
 	p := m.routing.prof
 	p.Routing.Rules = []routing.Rule{
@@ -167,7 +170,8 @@ func TestRoutingGeoDownload(t *testing.T) {
 	}
 	f.Set.RuleSets = []api.RuleSetInfo{}
 	m := flowModel(f)
-	m.tab = tabRouting
+	m.tab = tabSettings
+	m.settingsPage = settingsRouting
 	loadRouting(t, m)
 
 	flowUpdate(m, flowKey("3")) // the Geo pane
@@ -189,7 +193,8 @@ func TestRoutingFinalCycles(t *testing.T) {
 	f := &Fake{}
 	f.Set.Doc = routingDoc()
 	m := flowModel(f)
-	m.tab = tabRouting
+	m.tab = tabSettings
+	m.settingsPage = settingsRouting
 	loadRouting(t, m)
 	p := m.routing.prof
 
@@ -210,7 +215,8 @@ func TestRoutingSaveRejectsInvalidRule(t *testing.T) {
 	f := &Fake{}
 	f.Set.Doc = routingDoc()
 	m := flowModel(f)
-	m.tab = tabRouting
+	m.tab = tabSettings
+	m.settingsPage = settingsRouting
 	loadRouting(t, m)
 
 	m.openRoutingRuleForm(-1)
@@ -232,21 +238,19 @@ func TestRoutingSaveRejectsInvalidRule(t *testing.T) {
 	}
 }
 
-// TestRoutingPaneKeysMovePane switches the panes with 1/2/3 and left/right.
+// TestRoutingPaneKeysMovePane switches the panes with 1/2/3; the arrows
+// always switch the Settings page.
 func TestRoutingPaneKeysMovePane(t *testing.T) {
 	f := &Fake{}
 	f.Set.Doc = routingDoc()
 	m := flowModel(f)
-	m.tab = tabRouting
+	m.tab = tabSettings
+	m.settingsPage = settingsRouting
 	loadRouting(t, m)
 
 	flowUpdate(m, flowKey("3"))
 	if m.routing.pane != routingPaneGeo {
 		t.Fatalf("pane = %d, want %d", m.routing.pane, routingPaneGeo)
-	}
-	flowUpdate(m, flowKey("left"))
-	if m.routing.pane != routingPaneRule {
-		t.Fatalf("pane = %d, want %d", m.routing.pane, routingPaneRule)
 	}
 	flowUpdate(m, flowKey("2"))
 	if m.routing.pane != routingPaneRule {

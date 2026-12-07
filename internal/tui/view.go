@@ -90,8 +90,6 @@ func (m *Model) screenContent(w, h int) []string {
 		lines = m.logsContent(w, h)
 	case m.tab == tabConnections:
 		lines = m.connectionsContent(w, h)
-	case m.tab == tabRouting:
-		lines = m.routingContent(w, h)
 	case m.tab == tabSettings:
 		lines = m.settingsContent(w, h)
 	}
@@ -105,7 +103,7 @@ func (m *Model) screenHints() []keyHint {
 	}
 	out := append([]keyHint{}, tabHints[m.tab]...)
 	if m.tab == tabSettings {
-		out = []keyHint{{"←/→", "Page"}}
+		out := []keyHint{{"←/→", "Page"}}
 		out = append(out, settingsHints[m.settingsPage]...)
 	}
 	if m.tab == tabStatus {
@@ -213,7 +211,7 @@ func (m *Model) statusSummaryLines(w int) []string {
 	if m.coreStopped() {
 		badge = styleDim.Render("Press space to connect and start the core.")
 	}
-	row(badge, fieldLine("Core", strings.TrimSpace(orDash(s.Core)+" "+s.CoreVersion)))
+	row(badge, fieldLine("Core", styleValue.Render(strings.TrimSpace(orDash(s.Core)+" "+s.CoreVersion))))
 
 	mode := s.Mode
 	switch mode {
@@ -225,7 +223,7 @@ func (m *Model) statusSummaryLines(w int) []string {
 	if up := shortUptime(s.UptimeSeconds); up != "—" {
 		mode += " · uptime " + up
 	}
-	row(fieldLine("Profile", orDash(s.ActiveProfile)+" · rev "+shortRev(s.Revision)), fieldLine("Mode", orDash(mode)))
+	row(fieldLine("Profile", styleValue.Render(orDash(s.ActiveProfile)))+styleDim.Render(" · rev "+shortRev(s.Revision)), fieldLine("Mode", orDash(mode)))
 
 	mixed, httpAddr, socksAddr, tunAddr := "", "", "", ""
 	for _, in := range s.Inbounds {
@@ -261,12 +259,10 @@ func (m *Model) statusSummaryLines(w int) []string {
 	return lines
 }
 
-// proxyListLines renders the proxy table header and the rows around the
-// cursor; section headers cost one line apiece and are never selectable.
+// proxyListLines renders the proxy list as two-line cards around the cursor:
+// the name and the selected marker on top, tag · type · group · delay under
+// it. Section headers cost one line apiece and are never selectable.
 func (m *Model) proxyListLines(w, h int) []string {
-	// Tag holds a host:port endpoint, 21 characters at most: it leads.
-	widths := fitWidths([]int{22, 22, 10, 12, 9, 5, 6}, w)
-	head := styleBold.Render(fitWidth(cells([]string{"Tag", "Name", "Type", "Group", "Delay", "Alive", "Selected"}, widths), w))
 	var body []string
 	ord, cursorLine := 0, 0
 	for _, e := range m.nodeEntries() {
@@ -274,22 +270,33 @@ func (m *Model) proxyListLines(w, h int) []string {
 			if len(body) > 0 {
 				body = append(body, "") // air between group sections
 			}
-			body = append(body, styleFocused.Render(displayName(e.Text)))
+			body = append(body, styleSection.Render(displayName(e.Text)))
 			continue
 		}
-		line := cells([]string{displayName(e.Tag), displayName(e.Name), e.Type, displayName(e.Group), e.Delay, e.Alive, e.Sel}, widths)
+		nameStyle := styleValue
 		if ord == m.cursorNodes {
 			cursorLine = len(body)
-			line = styleOK.Render(line)
+			nameStyle = styleFocused
 		}
+		line1 := nameStyle.Render(trunc(displayName(orDash(e.Name)), max(6, w-12)))
+		if e.Sel != "" {
+			line1 += "  " + styleOK.Render("■")
+		}
+		meta := displayName(orDash(e.Tag)) + " · " + e.Type + " · " + displayName(orDash(e.Group))
+		line2 := styleDim.Render(trunc(meta, max(8, w-18))) + "  " + delayStyle(e.Delay) + " " + aliveStyle(e.Alive)
+		if top, bottom, ok := flagBlockOf(e.Name); ok {
+			line1, line2 = top+" "+line1, bottom+" "+line2
+		} else {
+			line1, line2 = "    "+line1, "    "+line2
+		}
+		body = append(body, line1, line2)
 		ord++
-		body = append(body, line)
 	}
-	avail := h - 2 // column header and the blank line under it
+	avail := h
 	if avail < 1 {
 		avail = 1
 	}
-	start := cursorLine - (avail-1)/2
+	start := cursorLine - (avail-2)/2
 	if start > len(body)-avail {
 		start = len(body) - avail
 	}
@@ -300,9 +307,47 @@ func (m *Model) proxyListLines(w, h int) []string {
 	if end > len(body) {
 		end = len(body)
 	}
-	out := []string{head, ""}
-	out = append(out, body[start:end]...)
-	return out
+	return body[start:end]
+}
+
+// flagBlockOf resolves the flag of a node name into its two card lines.
+func flagBlockOf(name string) (string, string, bool) {
+	cc, ok := flagCodeOf(name)
+	if !ok {
+		return "", "", false
+	}
+	return flagBlock(cc)
+}
+
+// delayStyle colors the latency: fast green, usable yellow, slow red.
+func delayStyle(text string) string {
+	ms := 0
+	for _, r := range text {
+		if r >= '0' && r <= '9' {
+			ms = ms*10 + int(r-'0')
+		} else if ms > 0 {
+			break
+		}
+	}
+	if ms <= 0 {
+		return styleDim.Render(text)
+	}
+	switch {
+	case ms <= 150:
+		return styleOK.Render(text)
+	case ms <= 400:
+		return styleWarn.Render(text)
+	default:
+		return styleErr.Render(text)
+	}
+}
+
+// aliveStyle marks reachability with a colored square.
+func aliveStyle(alive string) string {
+	if alive == "yes" {
+		return styleOK.Render("■")
+	}
+	return styleDim.Render("□")
 }
 
 func listenAddr(in api.InboundStatus) string {
@@ -501,6 +546,10 @@ func (m *Model) settingsPageLines(w, h int) []string {
 	switch m.settingsPage {
 	case settingsProfile:
 		body = m.inlineFormLines(w-2, bodyH)
+	case settingsRouting:
+		// The header would repeat the pane bar; the routing page renders its
+		// own title as part of the pane bar.
+		return m.routingContent(w, h)
 	case settingsSources:
 		body = m.sourcesContent(w-2, bodyH)
 	case settingsProfiles:

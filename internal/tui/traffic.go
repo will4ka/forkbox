@@ -55,18 +55,21 @@ func (m *Model) liveTrafficLines(w, h int) []string {
 		dl, ul = formatRate(t.Down), formatRate(t.Up)
 		dlTotal, ulTotal = formatBytes(t.DownloadTotal), formatBytes(t.UploadTotal)
 	}
-	rates := fmt.Sprintf("↓ %s   ↑ %s", dl, ul)
-	totals := fmt.Sprintf("Session ↓ %s   ↑ %s", dlTotal, ulTotal)
-	if h < 4 {
-		return []string{styleBold.Render("Live traffic"), rates, styleDim.Render(totals)}
+	rates := styleKey.Render("↓") + " " + dl + "   " + styleOK.Render("↑") + " " + ul
+	totals := "Session " + styleKey.Render("↓") + " " + dlTotal + "   " + styleOK.Render("↑") + " " + ulTotal
+	head := styleSection.Render("Live traffic")
+	if m.traffic.count == 0 || h < 4 {
+		return []string{head, rates, styleDim.Render(totals)}
 	}
-	leftW := max(ansi.StringWidth(rates), ansi.StringWidth(totals))
-	if graphW := w - 4 - leftW - 7; graphW > 0 && m.traffic.count > 0 {
-		down, up := m.traffic.graphs(graphW)
-		rates = padWidth(rates, leftW) + "    " + styleFocused.Render("dl "+down)
-		totals = styleDim.Render(padWidth(totals, leftW)) + "    " + styleOK.Render("ul "+up)
-	} else {
-		totals = styleDim.Render(totals)
+	plain := fmt.Sprintf("↓ %s   ↑ %s", dl, ul)
+	graphW := w - 10 - ansi.StringWidth(plain)
+	if graphW < 3 {
+		return []string{head, rates, styleDim.Render(totals)}
 	}
-	return splitLines(renderBox("Live traffic", w, h, []string{rates, totals}))
+	down, up := m.traffic.graphs(graphW)
+	return []string{
+		head,
+		rates + "    " + styleFocused.Render("dl "+down),
+		styleDim.Render(totals) + "    " + styleOK.Render("ul "+up),
+	}
 }

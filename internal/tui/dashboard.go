@@ -164,7 +164,9 @@ func (m *Model) dashboardSlots(w, h int) []dashboardSlot {
 			case layoutStatus:
 				want = 1 + len(m.statusSummaryLines(w))
 			case layoutTitle:
-				if w >= len(asciiBanner[0]) && room >= len(asciiBanner)-1 {
+				// The wordmark is a luxury: on short terminals the single-line
+				// title keeps the proxy list on screen.
+				if h >= 26 && w >= len(asciiBanner[0]) && room >= len(asciiBanner)-1 {
 					want = len(asciiBanner)
 				}
 			case layoutConnections:
@@ -221,12 +223,12 @@ func (m *Model) focusDashboardProxies() bool {
 	return false
 }
 
+// asciiBanner is the FORKBOX wordmark in the compact three-row letter style
+// opencode uses: solid sides, a half-block bottom edge.
 var asciiBanner = []string{
-	"FFFF   OOO   RRRR   K  K  BBBB    OOO   X   X",
-	"F     O   O  R   R  K K   B   B  O   O   X X",
-	"FFF   O   O  RRRR   KK    BBBB   O   O    X",
-	"F     O   O  R  R   K K   B   B  O   O   X X",
-	"F      OOO   R   R  K  K  BBBB    OOO   X   X",
+	"█▀▀█ █▀▀█ █▀▀█ █  █ █▀▀█ █▀▀█ █  █",
+	"█▀▀▀ █  █ █▀▀█ █▀▀▄ █▀▀█ █  █ ▀▄▄▀",
+	"█    ▀▀▀▀ █ ▀ █  ▀ ▀▀▀▀ ▀▀▀▀ █  █",
 }
 
 func (m *Model) statusContent(w, h int) []string {
@@ -238,14 +240,17 @@ func (m *Model) statusContent(w, h int) []string {
 		var panel []string
 		switch slot.id {
 		case layoutStatus:
-			panel = append([]string{styleBold.Render("Connection status")}, m.statusSummaryLines(w)...)
+			panel = append([]string{styleSection.Render("Connection status")}, m.statusSummaryLines(w)...)
 		case layoutTitle:
 			panel = []string{styleTitle.Render("FORKBOX")}
 			if slot.height >= len(asciiBanner) {
 				panel = splitLines(styleTitle.Render(strings.Join(asciiBanner, "\n")))
 			}
+			if slot.height >= len(asciiBanner) {
+				panel = splitLines(styleTitle.Render(strings.Join(asciiBanner, "\n")))
+			}
 		case layoutProxies:
-			panel = []string{styleBold.Render("Proxies")}
+			panel = []string{styleSection.Render(fmt.Sprintf("Proxies · %d", len(m.nodeIndex)))}
 			if len(m.nodeIndex) == 0 {
 				panel = append(panel, styleDim.Render("No proxy nodes."))
 			} else {
@@ -265,7 +270,7 @@ func (m *Model) statusContent(w, h int) []string {
 }
 
 func (m *Model) dashboardConnections() []string {
-	lines := []string{styleBold.Render("Active connections")}
+	lines := []string{styleSection.Render("Active connections")}
 	if m.coreStopped() || len(m.connections) == 0 {
 		return append(lines, styleDim.Render("No active connections."))
 	}

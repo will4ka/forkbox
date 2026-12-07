@@ -108,16 +108,16 @@ func TestDirtyShowsNotice(t *testing.T) {
 func TestTabSwitch(t *testing.T) {
 	m := fixtureModel(t)
 	update(m, key("2"))
-	if m.tab != tabRouting {
-		t.Fatalf("tab = %d, want %d", m.tab, tabRouting)
-	}
-	update(m, key("]"))
 	if m.tab != tabLogs {
 		t.Fatalf("tab = %d, want %d", m.tab, tabLogs)
 	}
+	update(m, key("]"))
+	if m.tab != tabConnections {
+		t.Fatalf("tab = %d, want %d", m.tab, tabConnections)
+	}
 	update(m, key("["))
-	if m.tab != tabRouting {
-		t.Fatalf("tab = %d, want %d", m.tab, tabRouting)
+	if m.tab != tabLogs {
+		t.Fatalf("tab = %d, want %d", m.tab, tabLogs)
 	}
 }
 

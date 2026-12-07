@@ -19,7 +19,6 @@ import (
 // Tabs, in header order; the tab number in the header is the index plus one.
 const (
 	tabStatus = iota
-	tabRouting
 	tabLogs
 	tabConnections
 	tabSettings
@@ -27,11 +26,13 @@ const (
 )
 
 // tabTitles are the tab names in tab order.
-var tabTitles = []string{"Status", "Routing", "Logs", "Connections", "Settings"}
+var tabTitles = []string{"Status", "Logs", "Connections", "Settings"}
 
-// Sub-pages of the Settings tab, in sidebar order.
+// Sub-pages of the Settings tab, in sidebar order. Routing lives here too:
+// it is the second page, right after the profile form.
 const (
 	settingsProfile = iota
+	settingsRouting
 	settingsSources
 	settingsProfiles
 	settingsCores
@@ -41,7 +42,7 @@ const (
 )
 
 // settingsPageTitles are the sidebar entries in page order.
-var settingsPageTitles = []string{"Profile", "Sources", "Profiles", "Cores", "Groups", "Layout"}
+var settingsPageTitles = []string{"Profile", "Routing", "Sources", "Profiles", "Cores", "Groups", "Layout"}
 
 const (
 	maxLogLines  = 1000

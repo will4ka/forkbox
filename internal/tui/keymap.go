@@ -11,7 +11,7 @@ type keyHint struct {
 // keys.go handles exactly these keys: a listed key must never be a no-op, and
 // an unlisted key must not do anything.
 var globalHints = []keyHint{
-	{"1-5", "Tab"},
+	{"1-4", "Tab"},
 	{"[ ]", "Prev/next tab"},
 	{"?", "Help"},
 	{",", "Settings"},
@@ -31,17 +31,17 @@ var tabHints = map[int][]keyHint{
 	),
 	tabLogs:        {{"↑/↓", "Scroll"}, {"l", "Source"}, {"/", "Search"}, {"f", "Follow"}, {"g", "Top"}, {"G", "Bottom"}},
 	tabConnections: {{"↑/↓", "Select"}, {"x", "Close"}},
-	tabRouting: {
-		{"←/→", "Pane"}, {"↑/↓", "Select"}, {"n", "Add rule"}, {"enter", "Edit"},
-		{"d", "Delete"}, {"x", "Delete rule-set"}, {"J/K", "Move rule"}, {"f", "Cycle final"}, {"s", "Save profile"},
-		{"/", "Search"}, {"r", "Update rule-sets"}, {"D", "Geo pane"}, {"R", "Reload"},
-	},
-	tabSettings: {{"←/→", "Page"}, {"↑/↓", "Select"}},
+	tabSettings:    {{"←/→", "Page"}, {"↑/↓", "Select"}},
 }
 
 // settingsHints are the page-specific keys of the Settings sub-pages; every
 // page also carries the shared "←/→ Page" hint.
 var settingsHints = map[int][]keyHint{
+	settingsRouting: {
+		{"↑/↓", "Select"}, {"1-3", "Pane"}, {"n", "Add rule"}, {"enter", "Edit"},
+		{"d", "Delete"}, {"x", "Delete rule-set"}, {"J/K", "Move rule"}, {"f", "Cycle final"}, {"s", "Save profile"},
+		{"/", "Search"}, {"r", "Update rule-sets"}, {"D", "Geo pane"}, {"R", "Reload"},
+	},
 	settingsProfile: {
 		{"↑/↓", "Field"}, {"enter", "Edit"}, {"tab", "Next field"},
 		{"ctrl+s", "Save"}, {"ctrl+r", "Reload"}, {"/", "Search"},

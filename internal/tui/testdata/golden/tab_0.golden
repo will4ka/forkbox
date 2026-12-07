@@ -1,5 +1,5 @@
 FORKBOX 0.1.0                                         profile default                                          ■ RUNNING
- [1 Status]    [2 Routing]    [3 Logs]    [4 Connections]    [5 Settings]                                               
+ [1 Status]    [2 Logs]    [3 Connections]    [4 Settings]                                                              
 ┌─ Status ─────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
 │ Connection status                                                                                                    │
 │ ■ RUNNING    Core      sing-box-lx 1.14.7-lx.48                                                                      │
@@ -7,28 +7,28 @@ FORKBOX 0.1.0                                         profile default           
 │ Mixed     127.0.0.1:2080    HTTP/SOCKS — / —    TUN       on · 172.19.0.1/30                                         │
 │ Unapplied changes: press [A] to apply.                                                                               │
 │                                                                                                                      │
-│ FFFF   OOO   RRRR   K  K  BBBB    OOO   X   X                                                                        │
-│ F     O   O  R   R  K K   B   B  O   O   X X                                                                         │
-│ FFF   O   O  RRRR   KK    BBBB   O   O    X                                                                          │
-│ F     O   O  R  R   K K   B   B  O   O   X X                                                                         │
-│ F      OOO   R   R  K  K  BBBB    OOO   X   X                                                                        │
+│ █▀▀█ █▀▀█ █▀▀█ █  █ █▀▀█ █▀▀█ █  █                                                                                   │
+│ █▀▀▀ █  █ █▀▀█ █▀▀▄ █▀▀█ █  █ ▀▄▄▀                                                                                   │
+│ █    ▀▀▀▀ █ ▀ █  ▀ ▀▀▀▀ ▀▀▀▀ █  █                                                                                    │
 │                                                                                                                      │
-│ Proxies                                                                                                              │
-│ Tag                     Name                    Type        Group         Delay      Alive  Selec…                   │
+│ Proxies · 8                                                                                                          │
+│ ■ Group: auto (urltest)                                                                                              │
+│     Balancer                                                                                                         │
+│     auto-auto · urltest · auto  42 ms ■                                                                              │
+│     Amsterdam  ■                                                                                                     │
+│     nl-1 · vless · auto  42 ms ■                                                                                     │
 │                                                                                                                      │
-│ auto-auto               Balancer                urltest     auto          42 ms      yes                             │
-│                                                                                                                      │
-│ ┌─ Live traffic ───────────────────────────────────────────────────────────────────────────────────────────────────┐ │
-│ │ ↓ 1.0 MiB/s   ↑ 1.5 KiB/s          dl █                                                                          │ │
-│ │ Session ↓ 1.0 GiB   ↑ 100.0 MiB    ul █                                                                          │ │
-│ └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘ │
+│ Live traffic                                                                                                         │
+│ ↓ 1.0 MiB/s   ↑ 1.5 KiB/s    dl █                                                                                    │
+│ Session ↓ 1.0 GiB   ↑ 100.0 MiB    ul █                                                                              │
 │                                                                                                                      │
 │ Active connections                                                                                                   │
 │ 2 active                                                                                                             │
 │   example.com  204.0 KiB                                                                                             │
 │   api.example.org  2.5 KiB                                                                                           │
+│                                                                                                                      │
 └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
                                                                                                                         
 [↑/↓] Select    [enter] Use proxy    [b] Balancer    [t] Test node    [T] Test all    [/] Filter    [o] Sort            
 [x] Delete node    [PgUp/PgDn] Blocks    [n] Add source    [space] Disconnect    [A] Apply & restart    [r] Restart core
-[e] Settings    [g] Groups    [1-5] Tab    [[ ]] Prev/next tab    [?] Help    [,] Settings    [q] Quit                  
+[e] Settings    [g] Groups    [1-4] Tab    [[ ]] Prev/next tab    [?] Help    [,] Settings    [q] Quit                  

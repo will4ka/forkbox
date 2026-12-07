@@ -32,6 +32,9 @@
 - FACT: Settings → Layout управляет видимостью и вертикальным порядком блоков Status. `cmd/forkbox` включает локальное сохранение `forkbox/ui.yaml` через `os.UserConfigDir` и атомарную замену (`internal/tui/ui_preferences.go`); daemon/profile не меняются.
 - FACT: Live traffic берёт до 60 замеров из status poll, считает шкалы ↓/↑ независимо, а при остановке сохраняет график и показывает `—` (`internal/tui/traffic.go`). На маленьком экране `PgUp`/`PgDn` переключают видимые блоки; действие над нодой сначала раскрывает список, если он вне экрана (`dashboard.go`).
 - FACT: regional indicator flags рисуются цветными ячейками либо `[CC]` без цвета. `displayName` используется только на слое рендера, `ansi.Truncate` сохраняет ширину ячейки и SGR (`flags.go`, `view.go`).
+- FACT: карточки прокси — двухстрочные: flagBlock (сетка 3x2 из countryGrids, ориентация полос правильная) + имя сверху, tag·type·group·delay снизу; delay зелёный <=150 мс, жёлтый <=400, красный дальше; alive — закрашенный/пустой квадрат. В Ascii-профиле карточка показывает [CC].
+- FACT: Routing — вторая страница Settings (не верхняя вкладка): стрелки влево/вправо всегда переключают страницы Settings, панели роутинга — клавиши 1-3 (видны в панели [1 Rules]). tabCount = 4 (Status, Logs, Connections, Settings).
+- FACT: баннер FORKBOX — трёхстрочный wordmark в стиле opencode (dashboard.go asciiBanner); при высоте тела < 26 строк — компактная строка FORKBOX, чтобы прокси оставались на первом экране.
 
 ## AWG (AmneziaWG) conf
 - sing-box-lx: peer = `peers[].address` (хост) + `peers[].port` отдельно. `host:port` в address уходит в DNS как имя → `NXDOMAIN`.
