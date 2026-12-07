@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/x/ansi"
 )
 
 const (
@@ -154,7 +155,7 @@ func (m *Model) dashboardSlots(w, h int) []dashboardSlot {
 		room -= height
 	}
 
-	for _, id := range []string{layoutStatus, layoutTitle, layoutConnections, layoutProxies} {
+	for _, id := range []string{layoutTitle, layoutStatus, layoutConnections, layoutProxies} {
 		for i := range slots {
 			if slots[i].id != id {
 				continue
@@ -166,7 +167,7 @@ func (m *Model) dashboardSlots(w, h int) []dashboardSlot {
 			case layoutTitle:
 				// The wordmark is a luxury: on short terminals the single-line
 				// title keeps the proxy list on screen.
-				if h >= 26 && w >= len(asciiBanner[0]) && room >= len(asciiBanner)-1 {
+				if h >= 26 && w >= ansi.StringWidth(asciiBanner[0]) && room >= len(asciiBanner)-1 {
 					want = len(asciiBanner)
 				}
 			case layoutConnections:
@@ -223,13 +224,27 @@ func (m *Model) focusDashboardProxies() bool {
 	return false
 }
 
-// asciiBanner is the FORKBOX wordmark in the compact three-row letter style
-// opencode uses: solid sides, a half-block bottom edge.
-var asciiBanner = []string{
-	"█▀▀█ █▀▀█ █▀▀█ █  █ █▀▀█ █▀▀█ █  █",
-	"█▀▀▀ █  █ █▀▀█ █▀▀▄ █▀▀█ █  █ ▀▄▄▀",
-	"█    ▀▀▀▀ █ ▀ █  ▀ ▀▀▀▀ ▀▀▀▀ █  █",
-}
+// asciiBanner is the FORKBOX wordmark, the ansi_regular FIGlet font: solid
+// blocks like the opencode header, straight corners everywhere. Rows are
+// padded to one width: FIGlet trims trailing spaces per glyph.
+var asciiBanner = func() []string {
+	raw := []string{
+		"███████  ██████  ██████  ██   ██ ██████   ██████  ██   ██",
+		"██      ██    ██ ██   ██ ██  ██  ██   ██ ██    ██  ██ ██",
+		"█████   ██    ██ ██████  █████   ██████  ██    ██   ███",
+		"██      ██    ██ ██   ██ ██  ██  ██   ██ ██    ██  ██ ██",
+		"██       ██████  ██   ██ ██   ██ ██████   ██████  ██   ██",
+	}
+	w := 0
+	for _, l := range raw {
+		w = max(w, ansi.StringWidth(l))
+	}
+	out := make([]string, len(raw))
+	for i, l := range raw {
+		out[i] = padWidth(l, w)
+	}
+	return out
+}()
 
 func (m *Model) statusContent(w, h int) []string {
 	var lines []string

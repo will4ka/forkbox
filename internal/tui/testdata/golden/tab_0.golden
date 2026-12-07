@@ -7,16 +7,16 @@ FORKBOX 0.1.0                                         profile default           
 │ Mixed     127.0.0.1:2080    HTTP/SOCKS — / —    TUN       on · 172.19.0.1/30                                         │
 │ Unapplied changes: press [A] to apply.                                                                               │
 │                                                                                                                      │
-│ █▀▀█ █▀▀█ █▀▀█ █  █ █▀▀█ █▀▀█ █  █                                                                                   │
-│ █▀▀▀ █  █ █▀▀█ █▀▀▄ █▀▀█ █  █ ▀▄▄▀                                                                                   │
-│ █    ▀▀▀▀ █ ▀ █  ▀ ▀▀▀▀ ▀▀▀▀ █  █                                                                                    │
+│ ███████  ██████  ██████  ██   ██ ██████   ██████  ██   ██                                                            │
+│ ██      ██    ██ ██   ██ ██  ██  ██   ██ ██    ██  ██ ██                                                             │
+│ █████   ██    ██ ██████  █████   ██████  ██    ██   ███                                                              │
+│ ██      ██    ██ ██   ██ ██  ██  ██   ██ ██    ██  ██ ██                                                             │
+│ ██       ██████  ██   ██ ██   ██ ██████   ██████  ██   ██                                                            │
 │                                                                                                                      │
 │ Proxies · 8                                                                                                          │
-│ ■ Group: auto (urltest)                                                                                              │
 │     Balancer                                                                                                         │
 │     auto-auto · urltest · auto  42 ms ■                                                                              │
 │     Amsterdam  ■                                                                                                     │
-│     nl-1 · vless · auto  42 ms ■                                                                                     │
 │                                                                                                                      │
 │ Live traffic                                                                                                         │
 │ ↓ 1.0 MiB/s   ↑ 1.5 KiB/s    dl █                                                                                    │

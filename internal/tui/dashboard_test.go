@@ -80,9 +80,15 @@ func TestCompactDashboardRevealsProxiesBeforeSelection(t *testing.T) {
 func TestDashboardAtUsualSizeShowsBannerAndTraffic(t *testing.T) {
 	m := fixtureModel(t) // 120x34, with TUN details and pending changes
 	view := ansi.Strip(m.View())
-	for _, want := range []string{"█▀▀█ █▀▀█ █▀▀█", "TUN       on", "Live traffic", "Unapplied changes"} {
+	for _, want := range []string{"███████  ██████  ██████", "TUN       on", "Live traffic", "Unapplied changes"} {
 		if !strings.Contains(view, want) {
 			t.Fatalf("dashboard at 120x34 is missing %q:\n%s", want, view)
+		}
+	}
+	for _, line := range asciiBanner {
+		if ansi.StringWidth(line) != ansi.StringWidth(asciiBanner[0]) {
+			t.Fatalf("banner rows must share one width: %q is %d, want %d",
+				line, ansi.StringWidth(line), ansi.StringWidth(asciiBanner[0]))
 		}
 	}
 }

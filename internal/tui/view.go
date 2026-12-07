@@ -127,7 +127,7 @@ func (m *Model) screenHints() []keyHint {
 // titleLine is FORKBOX and its version on the left, the active profile in
 // the middle and the core state badge on the right.
 func (m *Model) titleLine(w int) string {
-	left := styleTitle.Render("FORKBOX " + version.Version)
+	left := styleTitle.Render("FORKBOX") + styleDim.Render(" "+version.Version)
 	right := stateBadge(m.status.State)
 	profile := m.profiles.Active
 	if profile == "" {
@@ -398,18 +398,20 @@ func (m *Model) groupDetailContent(w, h int) []string {
 	widths := []int{22, 20, 8, 6, 9}
 	rows := make([][]string, 0, len(g.Outbounds))
 	for _, tag := range g.Outbounds {
-		name, delay, alive, sel := "", "—", "no", ""
+		name, delay, alive, sel := "", delayStyle("—"), aliveStyle("no"), ""
 		if n, ok := m.nodeByTag(tag); ok {
-			name, delay, alive = n.Name, delayText(n.Delay), "no"
+			name = n.Name
+			delay = delayStyle(delayText(n.Delay))
+			alive = aliveStyle("no")
 			if n.Alive {
-				alive = "yes"
+				alive = aliveStyle("yes")
 			}
 			if n.Selected {
-				sel = "■"
+				sel = styleOK.Render("■")
 			}
 		}
 		if sel == "" && tag == g.Selected {
-			sel = "■"
+			sel = styleOK.Render("■")
 		}
 		rows = append(rows, []string{displayName(tag), displayName(name), delay, alive, sel})
 	}
@@ -577,19 +579,19 @@ func (m *Model) sourcesContent(w, h int) []string {
 	manualH := max(2, room-subsH)
 
 	var lines []string
-	lines = append(lines, styleBold.Render("Subscriptions"))
+	lines = append(lines, styleSection.Render("Subscriptions"))
 	if len(m.subs) == 0 {
 		lines = append(lines, styleDim.Render("None yet: press n to add a source."), "")
 	} else {
 		widths := []int{10, 36, 18, 6, 10, 16, 8}
 		rows := make([][]string, 0, len(m.subs))
 		for _, s := range m.subs {
-			state := "ok"
+			state := styleOK.Render("ok")
 			switch {
 			case s.Error != "":
-				state = "error"
+				state = styleErr.Render("error")
 			case s.Stale:
-				state = "stale"
+				state = styleWarn.Render("stale")
 			}
 			updated := "never"
 			if s.UpdatedAt != nil {
@@ -608,7 +610,7 @@ func (m *Model) sourcesContent(w, h int) []string {
 		lines = append(lines, t...)
 	}
 
-	lines = append(lines, "", styleBold.Render("Manual nodes"))
+	lines = append(lines, "", styleSection.Render("Manual nodes"))
 	if len(nodes) == 0 {
 		lines = append(lines, styleDim.Render("None yet: press n to add a source."))
 	} else {
@@ -641,13 +643,13 @@ func (m *Model) activeCoreName() string {
 func coreState(c api.CoreInfo, active string) string {
 	switch {
 	case c.Name == active && active != "":
-		return "current"
+		return styleOK.Render("current")
 	case c.UpdateAvailable:
-		return "update available"
+		return styleWarn.Render("update available")
 	case len(c.Installed) > 0:
 		return "installed"
 	default:
-		return "not installed"
+		return styleDim.Render("not installed")
 	}
 }
 
@@ -787,7 +789,8 @@ func (m *Model) connectionsContent(w, h int) []string {
 	for _, c := range m.connections {
 		rows = append(rows, []string{
 			c.Host, orDash(displayName(c.Node)), orDash(c.Network),
-			formatBytes(c.Upload), formatBytes(c.Download), connDuration(now, c.Start),
+			formatBytes(c.Upload), formatBytes(c.Download),
+			styleDim.Render(connDuration(now, c.Start)),
 		})
 	}
 	return fitLines(textTable([]string{"Host", "Node", "Network", "Up", "Down", "Duration"},
@@ -1309,6 +1312,20 @@ func (m *Model) groupAlive(g api.Group) (alive, total int) {
 	return alive, total
 }
 
+// logLine renders one log row; the level paints the whole line so errors
+// stand out while scrolling.
+func logLine(e api.LogEntry) string {
+	base := fmt.Sprintf("%s %-6s %s", e.Time.Format("15:04:05"), e.Source, e.Line)
+	l := lower(e.Line)
+	switch {
+	case contains(l, "error"), contains(l, "fatal"):
+		return styleErr.Render(base)
+	case contains(l, "warn"):
+		return styleWarn.Render(base)
+	}
+	return base
+}
+
 // refreshLogs filters and renders the log ring into the viewport.
 func (m *Model) refreshLogs() {
 	f := lower(m.logSearchS)
@@ -1320,7 +1337,7 @@ func (m *Model) refreshLogs() {
 		if f != "" && !contains(lower(e.Line), f) {
 			continue
 		}
-		lines = append(lines, fmt.Sprintf("%s %-6s %s", e.Time.Format("15:04:05"), e.Source, e.Line))
+		lines = append(lines, logLine(e))
 	}
 	m.logVP.SetContent(strings.Join(lines, "\n"))
 	if m.logFollow {
