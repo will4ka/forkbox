@@ -127,7 +127,7 @@ func (m *Model) settingsLoad() tea.Cmd {
 	case settingsProfile:
 		return m.cmdOpenSettings()
 	case settingsSources:
-		return tea.Batch(m.cmdSubs(), m.cmdNodes())
+		return tea.Batch(m.cmdSubs(), m.cmdNodes(), m.cmdProfileNodes())
 	case settingsProfiles:
 		return m.cmdProfiles()
 	case settingsCores:
@@ -491,15 +491,137 @@ func (m *Model) handleProfileKeys(k string) tea.Cmd {
 
 // manualNodes are the manual nodes of the active profile, sorted by tag; the
 // subscription nodes belong to their subscription and are not listed here.
+// A switched-off node is no longer among the API nodes (the running core
+// does not have it), so it is added from the profile entries to stay
+// reachable for switching it back on.
 func (m *Model) manualNodes() []api.Node {
-	out := make([]api.Node, 0, len(m.nodes))
+	out := make([]api.Node, 0, len(m.nodes)+len(m.profileNodes))
 	for _, n := range m.nodes {
 		if n.Source == "" || strings.HasPrefix(n.Source, "manual:") {
 			out = append(out, n)
 		}
 	}
-	sort.SliceStable(out, func(i, j int) bool { return out[i].Tag < out[j].Tag })
+	for _, entry := range m.profileNodes {
+		if !entry.Disabled {
+			continue
+		}
+		known := false
+		for _, n := range out {
+			if n.Name == entry.Name || n.Source == "manual:"+entry.Name {
+				known = true
+				break
+			}
+		}
+		if !known {
+			out = append(out, api.Node{Name: entry.Name, Source: "manual:" + entry.Name})
+		}
+	}
+	sortKey := func(n api.Node) string {
+		if n.Tag != "" {
+			return n.Tag
+		}
+		return n.Name
+	}
+	sort.SliceStable(out, func(i, j int) bool { return sortKey(out[i]) < sortKey(out[j]) })
 	return out
+}
+
+// manualNodeOff reports whether a manual node of the active profile is
+// switched off in the saved profile.
+func (m *Model) manualNodeOff(name string) bool {
+	for _, entry := range m.profileNodes {
+		if entry.Name == name {
+			return entry.Disabled
+		}
+	}
+	return false
+}
+
+// cmdProfileNodes loads the manual node entries of the active profile.
+func (m *Model) cmdProfileNodes() tea.Cmd {
+	return func() tea.Msg {
+		doc, err := m.api.ActiveProfileDoc(m.ctx)
+		if err != nil {
+			return apiMsg{"profilenodes", nil, err}
+		}
+		p, err := profile.Parse([]byte(doc.YAML), doc.Name, doc.Name)
+		if err != nil {
+			return apiMsg{"profilenodes", nil, err}
+		}
+		return apiMsg{"profilenodes", p.Nodes, nil}
+	}
+}
+
+// sourceToggle names the entry a toggle switched and its new state.
+type sourceToggle struct {
+	label string
+	off   bool
+}
+
+// cmdToggleSource switches one subscription (by id) or one manual node (by
+// name, when subID is empty) of the active profile on or off. The entry and
+// its group references stay in the profile; the saved text is produced the
+// same way as for every other profile edit.
+func (m *Model) cmdToggleSource(subID, nodeName string) tea.Cmd {
+	return func() tea.Msg {
+		doc, err := m.api.ActiveProfileDoc(m.ctx)
+		if err != nil {
+			return apiMsg{"sourcetoggle", nil, err}
+		}
+		p, err := profile.Parse([]byte(doc.YAML), doc.Name, doc.Name)
+		if err != nil {
+			return apiMsg{"sourcetoggle", nil, err}
+		}
+		r := sourceToggle{}
+		if subID != "" {
+			r.label = "Subscription " + subID
+			for i := range p.Subscriptions {
+				if p.Subscriptions[i].ID == subID {
+					p.Subscriptions[i].Disabled = !p.Subscriptions[i].Disabled
+					r.off = p.Subscriptions[i].Disabled
+				}
+			}
+		} else {
+			r.label = "Node " + nodeName
+			for i := range p.Nodes {
+				if p.Nodes[i].Name == nodeName {
+					p.Nodes[i].Disabled = !p.Nodes[i].Disabled
+					r.off = p.Nodes[i].Disabled
+				}
+			}
+		}
+		_, res, yamlText, err := m.prepareProfile(p)
+		if err != nil {
+			return apiMsg{"sourcetoggle", nil, err}
+		}
+		if len(res.Errors) > 0 {
+			return apiMsg{"sourcetoggle", nil, fmt.Errorf("%s", strings.Join(res.Errors, "; "))}
+		}
+		if _, err := m.api.SaveProfile(m.ctx, doc.Name, yamlText, doc.ETag); err != nil {
+			return apiMsg{"sourcetoggle", nil, err}
+		}
+		return apiMsg{"sourcetoggle", r, nil}
+	}
+}
+
+// toggleSelectedSource switches the entry under the Sources cursor.
+func (m *Model) toggleSelectedSource() tea.Cmd {
+	if m.sourcesFocus == 0 {
+		if len(m.subs) == 0 {
+			return nil
+		}
+		return m.cmdToggleSource(m.subs[clamp(m.cursorSubs, 0, len(m.subs)-1)].ID, "")
+	}
+	nodes := m.manualNodes()
+	if len(nodes) == 0 {
+		return nil
+	}
+	n := nodes[clamp(m.cursorManual, 0, len(nodes)-1)]
+	name := n.Name
+	if name == "" {
+		name = strings.TrimPrefix(n.Source, "manual:")
+	}
+	return m.cmdToggleSource("", name)
 }
 
 // handleSourcesKeys drives the Sources page: up/down walk the subscriptions,
@@ -535,6 +657,8 @@ func (m *Model) handleSourcesKeys(k string) tea.Cmd {
 		if m.sourcesFocus == 0 && len(m.subs) > 0 {
 			return m.cmdUpdateSub(m.subs[clamp(m.cursorSubs, 0, len(m.subs)-1)].ID)
 		}
+	case " ":
+		return m.toggleSelectedSource()
 	case "x":
 		if m.sourcesFocus == 0 {
 			if len(m.subs) > 0 {

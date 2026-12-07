@@ -46,7 +46,7 @@ var settingsHints = map[int][]keyHint{
 		{"↑/↓", "Field"}, {"enter", "Edit"}, {"tab", "Next field"},
 		{"ctrl+s", "Save"}, {"ctrl+r", "Reload"}, {"/", "Search"},
 	},
-	settingsSources:  {{"↑/↓", "Select"}, {"n", "Add source"}, {"r", "Update"}, {"x", "Remove"}},
+	settingsSources:  {{"↑/↓", "Select"}, {"n", "Add source"}, {"r", "Update"}, {"space", "On / off"}, {"x", "Remove"}},
 	settingsProfiles: {{"↑/↓", "Select"}, {"enter", "Activate"}, {"n", "New"}, {"e", "Edit"}, {"c", "Clone"}, {"x", "Delete"}},
 	settingsCores:    {{"↑/↓", "Select"}, {"enter", "Use for profile"}, {"i", "Install"}, {"r", "Update"}, {"x", "Remove version"}, {"d", "Default"}},
 	settingsGroups:   {{"↑/↓", "Select"}, {"enter", "Open group"}},

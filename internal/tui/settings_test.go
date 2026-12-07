@@ -8,6 +8,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	"forkbox/internal/api"
+	"forkbox/internal/profile"
 )
 
 // settingsModel is a model with the fixture data loaded and one subscription
@@ -180,6 +181,116 @@ func TestSourcesPageSections(t *testing.T) {
 		if !strings.Contains(view, want) {
 			t.Fatalf("Sources page lacks %q:\n%s", want, view)
 		}
+	}
+}
+
+// sourcesDoc is the settings profile plus one subscription and one manual
+// node for the Sources page.
+func sourcesDoc() api.ProfileDoc {
+	doc := routingDoc()
+	doc.YAML = strings.Replace(doc.YAML, "groups:\n", `subscriptions:
+  - id: sub-1
+    url: https://example.com/sub
+nodes:
+  - name: Home
+    uri: vless://33333333-3333-3333-3333-333333333333@example.com:443?security=tls#Home
+groups:
+`, 1)
+	return doc
+}
+
+// lineWith returns the view lines that contain every given text.
+func lineWith(view string, wants ...string) []string {
+	var out []string
+	for _, line := range strings.Split(view, "\n") {
+		if strings.Contains(line, "switched") { // the flash line is not a table row
+			continue
+		}
+		ok := true
+		for _, w := range wants {
+			ok = ok && strings.Contains(line, w)
+		}
+		if ok {
+			out = append(out, line)
+		}
+	}
+	return out
+}
+
+// TestSourceToggle: space switches the entry under the Sources cursor off
+// and on again. A switched-off node stays listed with state off and leaves
+// the node list; a switched-off subscription keeps its profile entry.
+func TestSourceToggle(t *testing.T) {
+	f := &Fake{}
+	f.Set.Doc = sourcesDoc()
+	m := flowModel(f)
+	m.resize()
+	m.subs = []api.SubscriptionInfo{{ID: "sub-1", URL: "https://example.com/sub", NodeCount: 3}}
+	m.nodes = []api.Node{
+		{Tag: "home:51820", Name: "Home", Protocol: "wireguard", Source: "manual:Home"},
+		{Tag: "nl-1", Name: "Amsterdam", Protocol: "vless", Source: "sub:sub-1"},
+	}
+	m.tab = tabSettings
+	m.settingsPage = settingsSources
+	flowUpdate(m, runCmd(m.cmdProfileNodes()))
+	if len(m.profileNodes) != 1 {
+		t.Fatalf("profile nodes not loaded: %+v", m.profileNodes)
+	}
+	m.sourcesFocus = 1
+	m.cursorManual = 0
+
+	flowUpdate(m, runCmd(flowUpdate(m, flowKey(" "))))
+	if len(f.Saved) != 1 {
+		t.Fatalf("saved %d documents, want 1", len(f.Saved))
+	}
+	p, err := profile.Parse([]byte(f.Saved[0].YAML), "work", "saved")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(p.Nodes) != 1 || !p.Nodes[0].Disabled || len(p.Subscriptions) != 1 {
+		t.Fatalf("saved profile = %+v", p)
+	}
+	// The daemon drops the node from the applied build and keeps the entry.
+	f.Set.Doc.YAML = f.Saved[0].YAML
+	m.nodes = m.nodes[1:]
+	flowUpdate(m, runCmd(m.cmdProfileNodes()))
+	view := ansi.Strip(m.View())
+	if lines := lineWith(view, "Home", "off"); len(lines) != 1 {
+		t.Fatalf("switched-off node is not listed as off:\n%s", view)
+	}
+	for _, n := range m.visibleNodes() {
+		if n.Name == "Home" {
+			t.Fatalf("switched-off node is still selectable: %+v", m.visibleNodes())
+		}
+	}
+
+	flowUpdate(m, runCmd(flowUpdate(m, flowKey(" "))))
+	if len(f.Saved) != 2 {
+		t.Fatalf("saved %d documents, want 2", len(f.Saved))
+	}
+	if p, err = profile.Parse([]byte(f.Saved[1].YAML), "work", "saved"); err != nil {
+		t.Fatal(err)
+	}
+	if p.Nodes[0].Disabled || strings.Contains(f.Saved[1].YAML, "disabled: true") {
+		t.Fatalf("node not switched back on: %s", f.Saved[1].YAML)
+	}
+
+	m.sourcesFocus = 0
+	m.cursorSubs = 0
+	flowUpdate(m, runCmd(flowUpdate(m, flowKey(" "))))
+	if len(f.Saved) != 3 {
+		t.Fatalf("saved %d documents, want 3", len(f.Saved))
+	}
+	if p, err = profile.Parse([]byte(f.Saved[2].YAML), "work", "saved"); err != nil {
+		t.Fatal(err)
+	}
+	if len(p.Subscriptions) != 1 || !p.Subscriptions[0].Disabled {
+		t.Fatalf("subscription not switched off: %+v", p.Subscriptions)
+	}
+	m.subs[0].Disabled = true
+	view = ansi.Strip(m.View())
+	if lines := lineWith(view, "sub-1", "off"); len(lines) != 1 {
+		t.Fatalf("switched-off subscription is not listed as off:\n%s", view)
 	}
 }
 

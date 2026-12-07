@@ -14,6 +14,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 
 	"forkbox/internal/api"
+	"forkbox/internal/profile"
 )
 
 // Tabs, in header order; the tab number in the header is the index plus one.
@@ -80,6 +81,9 @@ type Model struct {
 	connections []api.Connection
 	traffic     trafficHistory
 	subs        []api.SubscriptionInfo
+	// profileNodes are the manual node entries of the active profile: they
+	// carry the switched-off state the API nodes do not have.
+	profileNodes []profile.ManualNode
 
 	jobs     map[string]api.Job
 	progress map[string]api.JobProgress
@@ -594,6 +598,28 @@ func (m *Model) applyAPI(msg apiMsg) tea.Cmd {
 		return nil
 	case "settingsave":
 		return m.applySettingsSave(msg)
+	case "profilenodes":
+		if msg.err != nil {
+			return m.setErr(msg.err)
+		}
+		if v, ok := msg.val.([]profile.ManualNode); ok {
+			m.profileNodes = v
+			m.clampCursors()
+		}
+		return nil
+	case "sourcetoggle":
+		if msg.err != nil {
+			return m.setErr(msg.err)
+		}
+		if r, ok := msg.val.(sourceToggle); ok {
+			state := "on"
+			if r.off {
+				state = "off"
+			}
+			m.flash(fmt.Sprintf("%s switched %s; apply to update the core.", r.label, state))
+			return tea.Batch(m.cmdSubs(), m.cmdNodes(), m.cmdGroups(), m.cmdProfileNodes())
+		}
+		return nil
 	case "nodeadd":
 		return m.applyNodeAdd(msg)
 	case "profilecreated":

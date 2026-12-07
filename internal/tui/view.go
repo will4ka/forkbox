@@ -573,6 +573,8 @@ func (m *Model) sourcesContent(w, h int) []string {
 		for _, s := range m.subs {
 			state := styleOK.Render("ok")
 			switch {
+			case s.Disabled:
+				state = styleDim.Render("off")
 			case s.Error != "":
 				state = styleErr.Render("error")
 			case s.Stale:
@@ -601,14 +603,18 @@ func (m *Model) sourcesContent(w, h int) []string {
 	} else {
 		rows := make([][]string, 0, len(nodes))
 		for _, n := range nodes {
-			rows = append(rows, []string{orDash(cleanName(n.Name)), orDash(n.Protocol), cleanName(n.Tag)})
+			state := styleOK.Render("on")
+			if m.manualNodeOff(n.Name) {
+				state = styleDim.Render("off")
+			}
+			rows = append(rows, []string{orDash(cleanName(n.Name)), orDash(n.Protocol), orDash(cleanName(n.Tag)), state})
 		}
 		sel := -1
 		if m.sourcesFocus == 1 {
 			sel = m.cursorManual
 		}
-		t, _ := textTableWindow([]string{"Name", "Protocol", "Server"},
-			[]int{24, 12, 30}, rows, sel, w, manualH)
+		t, _ := textTableWindow([]string{"Name", "Protocol", "Server", "State"},
+			[]int{24, 12, 30, 7}, rows, sel, w, manualH)
 		lines = append(lines, t...)
 	}
 	return fitLines(lines, w, h)
