@@ -64,10 +64,11 @@ func (a adapter) Check(bin, cfgPath string) error {
 	ctx, cancel := context.WithTimeout(context.Background(), checkTimeout)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, bin, a.CheckArgs(cfgPath)...)
-	var stderr bytes.Buffer
-	cmd.Stderr = &stderr
+	var out bytes.Buffer
+	cmd.Stdout = &out
+	cmd.Stderr = &out
 	if err := cmd.Run(); err != nil {
-		msg := strings.TrimSpace(stderr.String())
+		msg := strings.TrimSpace(out.String())
 		if len(msg) > stderrLimit {
 			msg = msg[:stderrLimit] + "..."
 		}

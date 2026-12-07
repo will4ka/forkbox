@@ -39,7 +39,7 @@ func TestArgs(t *testing.T) {
 		t.Fatalf("args = %q", run)
 	}
 	check := strings.Join(ad.CheckArgs("/run/forkbox/cores/mihomo/config.json"), " ")
-	if check != "-t -f /run/forkbox/cores/mihomo/config.json" {
+	if check != "-t -d /run/forkbox/cores/mihomo -f /run/forkbox/cores/mihomo/config.json" {
 		t.Fatalf("check args = %q", check)
 	}
 }

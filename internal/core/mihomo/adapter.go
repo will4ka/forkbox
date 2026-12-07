@@ -22,7 +22,10 @@ import (
 const Core = "mihomo"
 
 // checkTimeout bounds a core validation run.
-const checkTimeout = 30 * time.Second
+// checkTimeout is longer than for the other cores: the first check on a
+// booted system also downloads GeoIP.dat and GeoSite.dat when the profile
+// has GEOIP/GEOSITE rules.
+const checkTimeout = 2 * time.Minute
 
 // stderrLimit caps the core stderr text in a Check error.
 const stderrLimit = 4096
@@ -50,24 +53,31 @@ func (a adapter) Args(cfgPath string) []string {
 	return []string{"-d", filepath.Dir(cfgPath), "-f", cfgPath}
 }
 
-// CheckArgs validates the config without starting the core.
-func (a adapter) CheckArgs(cfgPath string) []string { return []string{"-t", "-f", cfgPath} }
+// CheckArgs validates the config without starting the core. The home
+// directory is the run directory, as in Args: without -d mihomo would create
+// ~/.config/mihomo, which is read-only under the systemd sandbox, and would
+// keep GeoIP.dat/GeoSite.dat outside the run directory.
+func (a adapter) CheckArgs(cfgPath string) []string {
+	return []string{"-t", "-d", filepath.Dir(cfgPath), "-f", cfgPath}
+}
 
 // Render renders the profile for this core.
 func (a adapter) Render(in core.RenderInput) ([]byte, []string, error) {
 	return render(a, in)
 }
 
-// Check runs the core binary in test mode. The stderr tail is part of the
-// error, because the core owns the config semantics.
+// Check runs the core binary in test mode. The output tail is part of the
+// error, because the core owns the config semantics. Both streams are kept:
+// mihomo reports a bad config on stdout, sing-box and xray on stderr.
 func (a adapter) Check(bin, cfgPath string) error {
 	ctx, cancel := context.WithTimeout(context.Background(), checkTimeout)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, bin, a.CheckArgs(cfgPath)...)
-	var stderr bytes.Buffer
-	cmd.Stderr = &stderr
+	var out bytes.Buffer
+	cmd.Stdout = &out
+	cmd.Stderr = &out
 	if err := cmd.Run(); err != nil {
-		msg := strings.TrimSpace(stderr.String())
+		msg := strings.TrimSpace(out.String())
 		if len(msg) > stderrLimit {
 			msg = msg[:stderrLimit] + "..."
 		}
