@@ -1,3 +1,4 @@
+# Build output
 /build/
 /dist/
 /forkbox
@@ -6,3 +7,23 @@
 *.test
 *.out
 /tmp/
+coverage.out
+coverage.html
+/vendor/
+
+# Agent knowledge base and local notes
+/kb/
+/.hermes/
+
+# Local run state and secrets
+*.sock
+*.pid
+*.log
+.env
+.env.*
+
+# Editors and OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
