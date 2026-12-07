@@ -62,14 +62,14 @@ else
 endif
 
 clean:
-	rm -rf $(BUILD_DIR) $(DIST_DIR)
+	rm -rf $(BUILD_DIR) $(DIST_DIR) .nfpm-stage
 
 # Release artifacts: .deb, .rpm and a plain tarball, see contrib/packaging/.
 package: package-deb package-rpm package-tarball
 
 define NFPM_PACKAGE
-	mkdir -p $(DIST_DIR)/stage
-	install -m755 $(BUILD_DIR)/forkboxd $(BUILD_DIR)/forkbox-cli $(BUILD_DIR)/forkbox $(DIST_DIR)/stage/
+	mkdir -p .nfpm-stage
+	install -m755 $(BUILD_DIR)/forkboxd $(BUILD_DIR)/forkbox-cli $(BUILD_DIR)/forkbox .nfpm-stage/
 	FORKBOX_ARCH=$(TARGET_ARCH) FORKBOX_VERSION=$(PKG_VERSION) \
 		$(GO) run github.com/goreleaser/nfpm/v2/cmd/nfpm@$(NFPM) package -f contrib/packaging/nfpm.yaml
 endef

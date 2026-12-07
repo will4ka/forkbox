@@ -14,7 +14,7 @@ optdepends=(
   'mihomo: core'
 )
 source=("$pkgname-$pkgver.tar.gz::https://github.com/will4ka/forkbox/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('2d1bbf9e7a0a92e7099afb595dc52afa2a90517b5e494150f789f50be9bdac15')
+sha256sums=('344b0d9d5119086755d1f6dd358a0e768ba0ef767a16f9746f2893cfaba2c2b7')
 
 build() {
 	cd "$pkgname-$pkgver"

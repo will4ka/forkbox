@@ -1,5 +1,5 @@
 # Package description shared by every format nfpm builds (deb, rpm, apk).
-# The binaries are taken from dist/stage, see `make package`.
+# The binaries are taken from .nfpm-stage, see `make package`.
 name: forkbox
 arch: "${FORKBOX_ARCH}"
 platform: linux
@@ -25,11 +25,11 @@ overrides:
     depends: [systemd]
 
 contents:
-  - src: dist/stage/forkboxd
+  - src: .nfpm-stage/forkboxd
     dst: /usr/bin/forkboxd
-  - src: dist/stage/forkbox-cli
+  - src: .nfpm-stage/forkbox-cli
     dst: /usr/bin/forkbox-cli
-  - src: dist/stage/forkbox
+  - src: .nfpm-stage/forkbox
     dst: /usr/bin/forkbox
   - src: contrib/systemd/forkbox.service
     dst: /usr/lib/systemd/system/forkbox.service
