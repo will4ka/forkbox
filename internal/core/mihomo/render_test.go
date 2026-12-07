@@ -8,6 +8,7 @@ import (
 
 	"forkbox/internal/core"
 	"forkbox/internal/profile"
+	"forkbox/internal/subscription"
 )
 
 func TestCaps(t *testing.T) {
@@ -304,6 +305,52 @@ func TestNoClashSecret(t *testing.T) {
 }
 
 // TestEmptyGroupError reports a group whose every member was dropped.
+// TestDisabledMembers: a switched-off subscription or manual node is dropped
+// from every group, even when its nodes are still in the input.
+func TestDisabledMembers(t *testing.T) {
+	p := profile.Default("t")
+	p.Subscriptions = []profile.Subscription{{ID: "work", URL: "https://example.com/sub", Fold: "group", Disabled: true}}
+	p.Nodes = []profile.ManualNode{{Name: "home", URI: "vless://x", Disabled: true}, {Name: "on", URI: "vless://x"}}
+	p.Groups[0].Members = []string{"sub:work", "manual:home", "manual:on"}
+	vless := func(tag, source string) subscription.Node {
+		return subscription.Node{Tag: tag, Name: tag, Source: source, Protocol: "vless", Outbound: map[string]any{
+			"type": "vless", "server": "192.0.2.1", "server_port": 443,
+			"uuid": "00000000-0000-0000-0000-000000000001",
+		}}
+	}
+	nodes := []subscription.Node{vless("home-x", "manual:home"), vless("on-x", "manual:on")}
+	cfg, _, err := Adapters()[0].Render(core.RenderInput{Profile: p, Nodes: nodes})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc struct {
+		Groups []struct {
+			Name    string   `yaml:"name"`
+			Proxies []string `yaml:"proxies"`
+		} `yaml:"proxy-groups"`
+	}
+	if err := yaml.Unmarshal(cfg, &doc); err != nil {
+		t.Fatal(err)
+	}
+	var select_, umbrella string
+	for _, g := range doc.Groups {
+		switch g.Name {
+		case p.Groups[0].Tag:
+			select_ = strings.Join(g.Proxies, " ")
+		case "work":
+			umbrella = g.Name
+		}
+	}
+	if select_ != p.Groups[0].Tag+"-auto on-x" || umbrella != "" {
+		t.Fatalf("group members = %q, umbrella = %q; want only the balancing group and on-x, no umbrella", select_, umbrella)
+	}
+	p.Groups[0].Members = []string{"sub:work", "manual:home"}
+	if _, _, err := Adapters()[0].Render(core.RenderInput{Profile: p, Nodes: nodes}); err == nil ||
+		!strings.Contains(err.Error(), "has no supported members") {
+		t.Fatalf("a group left without enabled members must error, got %v", err)
+	}
+}
+
 func TestEmptyGroupError(t *testing.T) {
 	p, err := profile.Load(casePath("unsupported"))
 	if err != nil {

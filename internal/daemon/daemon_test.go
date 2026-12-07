@@ -16,6 +16,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -602,6 +603,54 @@ func TestSubscriptions(t *testing.T) {
 	}
 	if info2.NodeCount == 0 {
 		t.Fatalf("update lost cached nodes: %+v", info2)
+	}
+}
+
+// TestDisabledSubscription: a switched-off subscription is listed with its
+// flag, is neither read from the cache nor fetched, and group members that
+// reference it stay valid.
+func TestDisabledSubscription(t *testing.T) {
+	d := newEnv(t)
+	ctx := context.Background()
+	writeActiveProfile(t, d, testProfile("dis", 1080))
+	var hits atomic.Int32
+	body := base64.StdEncoding.EncodeToString([]byte(testNodeURI + "\n"))
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits.Add(1)
+		_, _ = w.Write([]byte(body))
+	}))
+	defer srv.Close()
+	info, err := d.AddSubscription(ctx, api.SubscriptionAdd{URL: srv.URL})
+	if err != nil {
+		t.Fatalf("add: %v", err)
+	}
+	p, _ := d.loadProfile("dis")
+	p.Subscriptions[0].Disabled = true
+	if err := profile.Save(d.paths.ProfileFile("dis"), p); err != nil {
+		t.Fatal(err)
+	}
+	list, err := d.Subscriptions(ctx)
+	// The cache still holds the body fetched before, but it is not counted.
+	if err != nil || len(list) != 1 || !list[0].Disabled || list[0].NodeCount != 0 || list[0].Stale {
+		t.Fatalf("subscriptions = %+v, %v", list, err)
+	}
+	// No cache on disk: an enabled subscription would be fetched here.
+	for _, f := range []string{d.bodyPath(info.ID), d.metaPath(info.ID)} {
+		if err := os.Remove(f); err != nil {
+			t.Fatal(err)
+		}
+	}
+	before := hits.Load()
+	asm, err := d.assemble(ctx, p, true)
+	if err != nil {
+		t.Fatalf("assemble: %v", err)
+	}
+	if len(asm.bodies) != 0 || hits.Load() != before {
+		t.Fatalf("disabled subscription was read or fetched: bodies=%d fetches=%d", len(asm.bodies), hits.Load()-before)
+	}
+	res, err := d.ValidateProfile(ctx, marshalProfile(t, p))
+	if err != nil || !res.OK || len(res.Errors) > 0 {
+		t.Fatalf("member reference to a disabled subscription must validate: %+v, %v", res, err)
 	}
 }
 

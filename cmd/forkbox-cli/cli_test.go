@@ -106,6 +106,7 @@ func TestRenderSubs(t *testing.T) {
 		{ID: "work", Host: "sub.example.com", NodeCount: 12, UpdatedAt: &updated,
 			UserInfo: &api.SubscriptionUserInfo{Upload: 1 << 30, Download: 4 << 30, Total: 100 << 30}},
 		{ID: "old", Host: "x.example.net", NodeCount: 0, Stale: true, Error: "HTTP 403"},
+		{ID: "off", Host: "off.example.org", NodeCount: 3, Disabled: true, Stale: true},
 	}
 	checkGolden(t, "subs.txt", renderSubs(subs))
 }

@@ -82,6 +82,26 @@ const BalancerSuffix = "-auto"
 // BalancerTag is the tag of the balancing outbound of a group.
 func BalancerTag(group string) string { return group + BalancerSuffix }
 
+// MemberDisabled reports whether a group member reference ("sub:<id>" or
+// "manual:<name>") points at an entry switched off in the profile.
+func MemberDisabled(p *Profile, member string) bool {
+	if id, ok := strings.CutPrefix(member, "sub:"); ok {
+		for i := range p.Subscriptions {
+			if p.Subscriptions[i].ID == id {
+				return p.Subscriptions[i].Disabled
+			}
+		}
+	}
+	if name, ok := strings.CutPrefix(member, "manual:"); ok {
+		for i := range p.Nodes {
+			if p.Nodes[i].Name == name {
+				return p.Nodes[i].Disabled
+			}
+		}
+	}
+	return false
+}
+
 func AttachSource(p *Profile, member string) bool {
 	// A group takes the source when it is empty; a manual node also joins
 	// the first group when no group lists it, so it can be picked by hand.

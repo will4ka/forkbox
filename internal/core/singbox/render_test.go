@@ -31,6 +31,48 @@ func baseProfile() *profile.Profile {
 	return p
 }
 
+// TestRenderDisabledMembers: a switched-off subscription or manual node is
+// dropped from every group, even when its nodes are still in the input.
+func TestRenderDisabledMembers(t *testing.T) {
+	link := "vless://33333333-3333-3333-3333-333333333333@example.com:443?security=tls#x"
+	p := baseProfile()
+	p.Subscriptions[0].Fold = "group"
+	p.Subscriptions[0].Disabled = true
+	p.Nodes = []profile.ManualNode{
+		{Name: "home", URI: link, Disabled: true},
+		{Name: "on", URI: link},
+	}
+	p.Groups[0].Members = []string{"sub:work", "manual:home", "manual:on"}
+	nodes := []subscription.Node{vlessNode("home-x", "manual:home"), vlessNode("on-x", "manual:on")}
+	cfg, _, err := adapterByName(t, CoreLX).Render(core.RenderInput{Profile: p, Nodes: nodes})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc struct {
+		Outbounds []struct {
+			Tag       string   `json:"tag"`
+			Outbounds []string `json:"outbounds"`
+		} `json:"outbounds"`
+	}
+	if err := json.Unmarshal(cfg, &doc); err != nil {
+		t.Fatal(err)
+	}
+	var members []string
+	for _, ob := range doc.Outbounds {
+		if ob.Tag == "proxy" {
+			members = ob.Outbounds
+		}
+	}
+	if strings.Join(members, " ") != "proxy-auto on-x" {
+		t.Fatalf("group members = %q, want only the balancing outbound and on-x", members)
+	}
+	p.Groups[0].Members = []string{"sub:work", "manual:home"}
+	if _, _, err := adapterByName(t, CoreLX).Render(core.RenderInput{Profile: p, Nodes: nodes}); err == nil ||
+		!strings.Contains(err.Error(), "has no members") {
+		t.Fatalf("a group left without enabled members must error, got %v", err)
+	}
+}
+
 func TestRenderErrors(t *testing.T) {
 	tests := []struct {
 		name    string

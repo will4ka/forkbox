@@ -394,7 +394,7 @@ func (r *renderer) groups() ([]proxyGroup, error) {
 
 	for i := range r.p.Subscriptions {
 		sub := &r.p.Subscriptions[i]
-		if sub.Fold != "group" {
+		if sub.Fold != "group" || sub.Disabled {
 			continue
 		}
 		members := r.supported(nodeSourceTags(r.in.Nodes, "sub:"+sub.ID))
@@ -418,6 +418,9 @@ func (r *renderer) groups() ([]proxyGroup, error) {
 		}
 		var members []string
 		for _, m := range g.Members {
+			if profile.MemberDisabled(r.p, m) {
+				continue
+			}
 			expanded, err := r.memberTags(m, subs, nodeTags, groups)
 			if err != nil {
 				return nil, fmt.Errorf("group %q: %w", g.Tag, err)
@@ -556,7 +559,7 @@ func (r *renderer) groupIndex() map[string]bool {
 		idx[g.Tag] = true
 	}
 	for _, s := range r.p.Subscriptions {
-		if s.Fold == "group" {
+		if s.Fold == "group" && !s.Disabled {
 			idx[s.ID] = true
 		}
 	}

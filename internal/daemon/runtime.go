@@ -345,7 +345,7 @@ func groupOutbounds(p *profile.Profile, build *configgen.BuildResult, members []
 		if id, ok := strings.CutPrefix(m, "sub:"); ok {
 			folded := false
 			for _, s := range p.Subscriptions {
-				if s.ID == id && s.Fold == "group" {
+				if s.ID == id && s.Fold == "group" && !s.Disabled {
 					out = append(out, id)
 					folded = true
 					break

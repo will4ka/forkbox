@@ -33,6 +33,11 @@ func (d *Daemon) assemble(ctx context.Context, p *profile.Profile, fetch bool) (
 	subNodes := map[string][]subscription.Node{}
 	for i := range p.Subscriptions {
 		s := &p.Subscriptions[i]
+		// A switched-off subscription is not read, not fetched and not part
+		// of the revision: toggling it changes the applied configuration.
+		if s.Disabled {
+			continue
+		}
 		body, err := os.ReadFile(d.bodyPath(s.ID))
 		if err != nil && fetch {
 			if res, ferr := d.fetchSubscription(ctx, p, s); ferr == nil {

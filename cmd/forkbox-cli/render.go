@@ -209,10 +209,10 @@ func renderSubs(subs []api.SubscriptionInfo) string {
 		}
 		rows = append(rows, []string{
 			s.ID, dash(s.Host), strconv.Itoa(s.NodeCount), updated,
-			yesNo(s.Stale), traffic, s.Error,
+			yesNo(!s.Disabled), yesNo(s.Stale), traffic, s.Error,
 		})
 	}
-	return table([]string{"ID", "HOST", "НОД", "ОБНОВЛЕНО", "УСТАРЕЛО", "ТРАФИК", "ОШИБКА"}, rows)
+	return table([]string{"ID", "HOST", "НОД", "ОБНОВЛЕНО", "ВКЛ", "УСТАРЕЛО", "ТРАФИК", "ОШИБКА"}, rows)
 }
 
 // renderConnections prints active connections.

@@ -217,7 +217,7 @@ func (r *renderer) groupIndex() map[string]bool {
 		idx[g.Tag] = true
 	}
 	for _, s := range r.p.Subscriptions {
-		if s.Fold == "group" {
+		if s.Fold == "group" && !s.Disabled {
 			idx[s.ID] = true
 		}
 	}

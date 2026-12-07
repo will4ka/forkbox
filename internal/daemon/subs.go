@@ -52,8 +52,10 @@ func (d *Daemon) subInfo(s *profile.Subscription) api.SubscriptionInfo {
 		Fold:          s.Fold,
 		FilterInclude: append([]string(nil), s.Filter.Include...),
 		FilterExclude: append([]string(nil), s.Filter.Exclude...),
-		NodeCount:     d.nodeCount(s.ID),
 		Disabled:      s.Disabled,
+	}
+	if !s.Disabled {
+		info.NodeCount = d.nodeCount(s.ID)
 	}
 	if u, err := url.Parse(s.URL); err == nil {
 		info.Host = u.Host
@@ -73,7 +75,8 @@ func (d *Daemon) subInfo(s *profile.Subscription) api.SubscriptionInfo {
 	if refresh <= 0 {
 		refresh = defaultRefresh
 	}
-	info.Stale = !hasCache || time.Since(meta.FetchedAt) > refresh
+	// A switched-off subscription is not refreshed, so it cannot be stale.
+	info.Stale = !s.Disabled && (!hasCache || time.Since(meta.FetchedAt) > refresh)
 	if meta.UserInfo != nil {
 		ui := &api.SubscriptionUserInfo{
 			Upload:   meta.UserInfo.Upload,
@@ -319,6 +322,9 @@ func (d *Daemon) refreshLoop(ctx context.Context) {
 		}
 		for i := range p.Subscriptions {
 			s := &p.Subscriptions[i]
+			if s.Disabled {
+				continue
+			}
 			if _, err := os.Stat(d.bodyPath(s.ID)); err != nil {
 				continue
 			}

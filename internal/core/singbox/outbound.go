@@ -98,7 +98,7 @@ func (r *renderer) outbounds() (outs []any, eps []any, err error) {
 	// the subscription id as its tag.
 	for i := range r.p.Subscriptions {
 		sub := &r.p.Subscriptions[i]
-		if sub.Fold != "group" {
+		if sub.Fold != "group" || sub.Disabled {
 			continue
 		}
 		if tags[sub.ID] {
@@ -128,6 +128,9 @@ func (r *renderer) outbounds() (outs []any, eps []any, err error) {
 		}
 		var members []string
 		for _, m := range g.Members {
+			if profile.MemberDisabled(r.p, m) {
+				continue
+			}
 			expanded, err := r.memberTags(m, subs, nodeTags, groups)
 			if err != nil {
 				return nil, nil, fmt.Errorf("group %q: %w", g.Tag, err)

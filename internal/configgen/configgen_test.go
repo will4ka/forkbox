@@ -296,6 +296,31 @@ func TestBuild(t *testing.T) {
 	}
 }
 
+func TestBuildSkipsDisabledEntries(t *testing.T) {
+	p := buildProfile()
+	p.Subscriptions[0].Disabled = true
+	p.Nodes[0].Disabled = true
+	p.Nodes[0].URI = "not a share link"
+	subs := map[string][]subscription.Node{"sub1": {node("x")}}
+	b, err := Build(p, subs, Options{Adapter: &fakeAdapter{}})
+	if err != nil {
+		t.Fatalf("disabled entries must not fail the build: %v", err)
+	}
+	if len(b.Nodes) != 0 {
+		t.Fatalf("disabled entries leaked into the build: %+v", b.Nodes)
+	}
+	p.Subscriptions[0].Disabled = false
+	p.Nodes[0].Disabled = false
+	p.Nodes[0].URI = "vless://33333333-3333-3333-3333-333333333333@m1.example.com:443?security=tls#m1"
+	b, err = Build(p, subs, Options{Adapter: &fakeAdapter{}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(b.Nodes) != 2 {
+		t.Fatalf("enabled again: %d nodes, want 2", len(b.Nodes))
+	}
+}
+
 func TestBuildInvalidProfile(t *testing.T) {
 	p := buildProfile()
 	p.Core = ""

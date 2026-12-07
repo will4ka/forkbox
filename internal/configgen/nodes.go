@@ -13,6 +13,9 @@ import (
 func ResolveNodes(p *profile.Profile, subNodes map[string][]subscription.Node) ([]subscription.Node, error) {
 	nodes := make([]subscription.Node, 0, len(p.Nodes))
 	for _, s := range p.Subscriptions {
+		if s.Disabled {
+			continue
+		}
 		raw, ok := subNodes[s.ID]
 		if !ok {
 			// No cached body for this subscription: an old cache, skip it.
@@ -32,6 +35,10 @@ func ResolveNodes(p *profile.Profile, subNodes map[string][]subscription.Node) (
 		}
 	}
 	for _, m := range p.Nodes {
+		// A switched-off node is kept as is: its link is not even parsed.
+		if m.Disabled {
+			continue
+		}
 		n, err := subscription.ParseSource(m.URI)
 		if err != nil {
 			return nil, fmt.Errorf("configgen: node %q: %w", m.Name, err)
@@ -70,7 +77,7 @@ func reservedTags(p *profile.Profile) map[string]bool {
 		reserved[g.Tag+"-auto"] = true
 	}
 	for _, s := range p.Subscriptions {
-		if s.Fold != "group" || s.ID == "" {
+		if s.Fold != "group" || s.ID == "" || s.Disabled {
 			continue
 		}
 		reserved[s.ID] = true

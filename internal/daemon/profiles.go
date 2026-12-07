@@ -89,6 +89,9 @@ func (d *Daemon) metaPath(id string) string {
 func (d *Daemon) profileBodies(p *profile.Profile) map[string][]byte {
 	bodies := map[string][]byte{}
 	for _, s := range p.Subscriptions {
+		if s.Disabled {
+			continue
+		}
 		if data, err := os.ReadFile(d.bodyPath(s.ID)); err == nil && len(data) > 0 {
 			bodies[s.ID] = data
 		}
@@ -311,6 +314,9 @@ func (d *Daemon) ValidateProfile(ctx context.Context, yamlText []byte) (api.Vali
 	}
 	subNodes := map[string][]subscription.Node{}
 	for _, s := range p.Subscriptions {
+		if s.Disabled {
+			continue
+		}
 		body, err := os.ReadFile(d.bodyPath(s.ID))
 		if err != nil {
 			subNodes[s.ID] = nil

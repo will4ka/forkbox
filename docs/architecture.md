@@ -294,7 +294,11 @@ subscriptions:
     hwid: auto                # X-Hwid, случайный на установку
     fold: group               # подписка = одна группа, а не 50 нод
     filter: { include: [], exclude: ["(?i)ads"] }
+    disabled: false          # true: подписка сохранена, но нод не даёт и не обновляется
 nodes: []                        # ручные ноды: vless/vmess/ss/trojan/hysteria2/tuic
+  # - name: home
+  #   uri: ...
+  #   disabled: false        # true: нода сохранена, но вне конфига ядра
 ```
 
 ### Профили и применение
