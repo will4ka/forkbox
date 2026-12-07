@@ -93,6 +93,13 @@ func TestRenderCores(t *testing.T) {
 	checkGolden(t, "cores.txt", renderCores(list))
 }
 
+// TestMain pins the local zone the golden files were written in: the
+// renderers print times in time.Local, so a UTC runner would otherwise fail.
+func TestMain(m *testing.M) {
+	time.Local = time.FixedZone("MSK", 3*60*60)
+	os.Exit(m.Run())
+}
+
 func TestRenderSubs(t *testing.T) {
 	updated := time.Date(2026, 12, 6, 8, 0, 0, 0, time.UTC)
 	subs := []api.SubscriptionInfo{
