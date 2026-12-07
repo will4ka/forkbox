@@ -1,5 +1,5 @@
 // Command forkbox is the FORKBOX terminal UI. It talks to forkboxd over the
-// Control API unix socket and never reads state files itself.
+// Control API unix socket; only UI preferences are stored by this command.
 package main
 
 import (
@@ -48,7 +48,7 @@ func main() {
 		os.Exit(1)
 	}
 
-	p := tea.NewProgram(tui.New(tui.NewClientAPI(client), tui.Options{}), tea.WithAltScreen())
+	p := tea.NewProgram(tui.New(tui.NewClientAPI(client), tui.Options{PersistLayout: true}), tea.WithAltScreen())
 	if _, err := p.Run(); err != nil {
 		fmt.Fprintf(os.Stderr, "forkbox: %v\n", err)
 		os.Exit(1)

@@ -78,6 +78,7 @@ func (m *Model) setTab(n int) tea.Cmd {
 	m.groupDetail = false
 	switch n {
 	case tabStatus:
+		m.dashboardOffset = 0
 		// The nodes event is only published on change: pull both lists on
 		// entry.
 		return tea.Batch(m.cmdNodes(), m.cmdGroups())
@@ -161,6 +162,8 @@ func (m *Model) handleSettingsKeys(k string) tea.Cmd {
 		return m.handleCoreKeys(k)
 	case settingsGroups:
 		return m.handleGroupKeys(k)
+	case settingsLayout:
+		return m.editDashboard(k)
 	}
 	return nil
 }
@@ -212,11 +215,18 @@ func (m *Model) handleStatusKeys(k string) tea.Cmd {
 		return m.openSettingsPage(settingsProfile)
 	case "g":
 		return m.openSettingsPage(settingsGroups)
-	case "b":
-		return m.selectBalancer()
+	case "pgup":
+		m.moveDashboard(-1)
+	case "pgdown":
+		m.moveDashboard(1)
+	case "n":
+		return m.handleNodeKeys(k)
+	case "j", "k", "up", "down", "enter", "b", "/", "o", "t", "T", "x":
+		if m.focusDashboardProxies() {
+			return m.handleNodeKeys(k)
+		}
 	}
-	// j/k, enter, /, o, t, T and n pick proxies on this screen too.
-	return m.handleNodeKeys(k)
+	return nil
 }
 
 // coreStopped reports whether the core is down or has not reported yet.
@@ -454,7 +464,7 @@ func (m *Model) handleProfileKeys(k string) tea.Cmd {
 	case "n":
 		m.openNewProfileForm()
 	case "e":
-		return m.cmdOpenSettings()
+		return m.setSettingsPage(settingsProfile)
 	case "c":
 		if len(m.profiles.Items) > 0 {
 			m.openCloneProfileForm(m.profiles.Items[m.cursorProfiles].Name)

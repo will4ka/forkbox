@@ -25,26 +25,8 @@ func (m *Model) View() string {
 	}
 
 	lines := []string{m.titleLine(w)}
-	tabs := tabBarLines(w, m.tab)
-
-	hints := m.screenHints()
-	hintLines := splitLines(wrapHints(w, hints))
-	if len(tabs) > 1 && h-1-len(tabs)-1-len(hintLines) < 3 {
-		tabs = tabs[:1]
-	}
-	maxHints := h - 1 - len(tabs) - 1 - 3
-	if maxHints < 1 {
-		maxHints = 1
-	}
-	if len(hintLines) > maxHints {
-		hintLines = hintLines[:maxHints]
-	}
+	tabs, hintLines, bodyH := m.screenChrome(w, h)
 	lines = append(lines, tabs...)
-
-	bodyH := h - 1 - len(tabs) - 1 - len(hintLines)
-	if bodyH < 3 {
-		bodyH = 3
-	}
 	innerW := w - 4
 	innerH := bodyH - 2
 	if innerW < 4 {
@@ -73,6 +55,28 @@ func (m *Model) View() string {
 		out = overlay(out, m.formView(w), w, h)
 	}
 	return normalize(out, w, h)
+}
+
+func (m *Model) screenChrome(w, h int) (tabs, hintLines []string, bodyH int) {
+	tabs = tabBarLines(w, m.tab)
+
+	hints := m.screenHints()
+	hintLines = splitLines(wrapHints(w, hints))
+	if len(tabs) > 1 && h-1-len(tabs)-1-len(hintLines) < 3 {
+		tabs = tabs[:1]
+	}
+	maxHints := h - 1 - len(tabs) - 1 - 3
+	if maxHints < 1 {
+		maxHints = 1
+	}
+	if len(hintLines) > maxHints {
+		hintLines = hintLines[:maxHints]
+	}
+	bodyH = h - 1 - len(tabs) - 1 - len(hintLines)
+	if bodyH < 3 {
+		bodyH = 3
+	}
+	return
 }
 
 // screenContent renders the inside of the body frame: exactly h lines of w
@@ -105,6 +109,9 @@ func (m *Model) screenHints() []keyHint {
 		out = append(out, settingsHints[m.settingsPage]...)
 	}
 	if m.tab == tabStatus {
+		if !m.dashboardEnabled(layoutProxies) {
+			out = out[len(statusProxyHints):]
+		}
 		// The space hint follows the core state: the key connects when the
 		// core is stopped and disconnects when it runs.
 		for i := range out {
@@ -178,52 +185,35 @@ func tabBarLines(w, cur int) []string {
 func (m *Model) infoLine(w int) string {
 	switch {
 	case m.infoText != "":
-		return padWidth(fitWidth(styleOK.Render(m.infoText), w), w)
+		return padWidth(fitWidth(styleOK.Render(textName(m.infoText)), w), w)
 	case m.errText != "":
-		return padWidth(fitWidth(styleErr.Render(m.errText), w), w)
+		return padWidth(fitWidth(styleErr.Render(textName(m.errText)), w), w)
 	}
 	return ""
 }
 
-// Status screen: a compact state block on top, the proxy list below.
-
-func (m *Model) statusContent(w, h int) []string {
-	summary := m.statusSummaryLines(w)
-	if h < 14 || w < 40 {
-		return fitLines(summary, w, h)
-	}
-	// Keep ten proxy rows visible; trim the state block first.
-	if len(summary)+2+12 > h {
-		maxSummary := h - 14
-		if maxSummary < 3 {
-			maxSummary = 3
-		}
-		if len(summary) > maxSummary {
-			summary = summary[:maxSummary]
-		}
-	}
-	listH := h - len(summary) - 2
-	if listH < 3 {
-		return fitLines(summary, w, h)
-	}
-	lines := append([]string{}, summary...)
-	lines = append(lines, "", styleBold.Render("Proxies"))
-	lines = append(lines, m.proxyListLines(w, listH)...)
-	return fitLines(lines, w, h)
-}
-
 // statusSummaryLines is the compact state block: core, profile, mode, local
-// listen addresses and traffic, plus the first outstanding notice.
+// listen addresses, plus the first outstanding notice.
 func (m *Model) statusSummaryLines(w int) []string {
 	s := m.status
 	var lines []string
-	if s.State == "" || s.State == "stopped" {
-		lines = append(lines, styleDim.Render("Press space to connect and start the core."))
-	} else {
-		lines = append(lines, stateBadge(s.State))
+	row := func(fields ...string) {
+		line := fields[0]
+		for _, field := range fields[1:] {
+			if ansi.StringWidth(line)+4+ansi.StringWidth(field) > w {
+				lines = append(lines, line)
+				line = field
+			} else {
+				line += "    " + field
+			}
+		}
+		lines = append(lines, line)
 	}
-	lines = append(lines, fieldLine("Core", orDash(s.Core)+" "+s.CoreVersion))
-	lines = append(lines, fieldLine("Profile", orDash(s.ActiveProfile)+" · rev "+shortRev(s.Revision)))
+	badge := stateBadge(s.State)
+	if m.coreStopped() {
+		badge = styleDim.Render("Press space to connect and start the core.")
+	}
+	row(badge, fieldLine("Core", strings.TrimSpace(orDash(s.Core)+" "+s.CoreVersion)))
 
 	mode := s.Mode
 	switch mode {
@@ -235,7 +225,7 @@ func (m *Model) statusSummaryLines(w int) []string {
 	if up := shortUptime(s.UptimeSeconds); up != "—" {
 		mode += " · uptime " + up
 	}
-	lines = append(lines, fieldLine("Mode", orDash(mode)))
+	row(fieldLine("Profile", orDash(s.ActiveProfile)+" · rev "+shortRev(s.Revision)), fieldLine("Mode", orDash(mode)))
 
 	mixed, httpAddr, socksAddr, tunAddr := "", "", "", ""
 	for _, in := range s.Inbounds {
@@ -253,18 +243,11 @@ func (m *Model) statusSummaryLines(w int) []string {
 			}
 		}
 	}
-	lines = append(lines, fieldLine("Mixed", orDash(mixed)))
-	lines = append(lines, fieldLine("HTTP/SOCKS", orDash(httpAddr)+" / "+orDash(socksAddr)))
+	ports := []string{fieldLine("Mixed", orDash(mixed)), fieldLine("HTTP/SOCKS", orDash(httpAddr)+" / "+orDash(socksAddr))}
 	if tunAddr != "" {
-		lines = append(lines, fieldLine("TUN", tunAddr))
+		ports = append(ports, fieldLine("TUN", tunAddr))
 	}
-
-	up, down, upTotal, downTotal := "—", "—", "—", "—"
-	if t := s.Traffic; t != nil {
-		up, down = formatRate(t.Up), formatRate(t.Down)
-		upTotal, downTotal = formatBytes(t.UploadTotal), formatBytes(t.DownloadTotal)
-	}
-	lines = append(lines, fieldLine("Traffic", fmt.Sprintf("↑ %s · ↓ %s · total %s / %s", up, down, upTotal, downTotal)))
+	row(ports...)
 
 	switch {
 	case s.LastError != "":
@@ -291,10 +274,10 @@ func (m *Model) proxyListLines(w, h int) []string {
 			if len(body) > 0 {
 				body = append(body, "") // air between group sections
 			}
-			body = append(body, styleFocused.Render(e.Text))
+			body = append(body, styleFocused.Render(displayName(e.Text)))
 			continue
 		}
-		line := cells([]string{e.Tag, e.Name, e.Type, e.Group, e.Delay, e.Alive, e.Sel}, widths)
+		line := cells([]string{displayName(e.Tag), displayName(e.Name), e.Type, displayName(e.Group), e.Delay, e.Alive, e.Sel}, widths)
 		if ord == m.cursorNodes {
 			cursorLine = len(body)
 			line = styleOK.Render(line)
@@ -358,7 +341,7 @@ func (m *Model) groupsContent(w, h int) []string {
 	rows := make([][]string, 0, len(m.groups))
 	for _, g := range m.groups {
 		alive, total := m.groupAlive(g)
-		rows = append(rows, []string{g.Tag, g.Strategy, orDash(g.Selected), fmt.Sprintf("%d/%d", alive, total)})
+		rows = append(rows, []string{displayName(g.Tag), g.Strategy, orDash(displayName(g.Selected)), fmt.Sprintf("%d/%d", alive, total)})
 	}
 	return fitLines(textTable([]string{"Tag", "Strategy", "Selected node", "Alive"},
 		widths, rows, m.cursorGroups, w), w, h)
@@ -383,7 +366,7 @@ func (m *Model) groupDetailContent(w, h int) []string {
 		if sel == "" && tag == g.Selected {
 			sel = "■"
 		}
-		rows = append(rows, []string{tag, name, delay, alive, sel})
+		rows = append(rows, []string{displayName(tag), displayName(name), delay, alive, sel})
 	}
 	lines = append(lines, styleDim.Render("Strategy: "+orDash(g.Strategy)+" · members: "+fmt.Sprint(len(g.Outbounds))))
 	lines = append(lines, "")
@@ -394,7 +377,7 @@ func (m *Model) groupDetailContent(w, h int) []string {
 	}
 	table, _ := textTableWindow([]string{"Tag", "Name", "Delay", "Alive", "Selected"}, widths, rows, m.cursorDetail, w-4, tableH)
 	lines = append(lines, table...)
-	return splitLines(renderBox("Group "+g.Tag, w, h, lines))
+	return splitLines(renderBox("Group "+textName(g.Tag), w, h, lines))
 }
 
 // Profiles screen.
@@ -472,7 +455,7 @@ func (m *Model) settingsContent(w, h int) []string {
 		sideW = max(12, w/3)
 	}
 	rightW := w - sideW - 1
-	side := renderBox("Pages", sideW, h, m.settingsSidebarLines(sideW-4))
+	side := renderBox("Pages", sideW, h, m.settingsSidebarLines(sideW-4, max(1, h-2)))
 	pageLines := m.settingsPageLines(rightW, h)
 	for i := range pageLines {
 		pageLines[i] = " " + pageLines[i]
@@ -481,8 +464,11 @@ func (m *Model) settingsContent(w, h int) []string {
 }
 
 // settingsSidebarLines is the page list with the square cursor marker.
-func (m *Model) settingsSidebarLines(w int) []string {
-	lines := []string{""}
+func (m *Model) settingsSidebarLines(w, h int) []string {
+	var lines []string
+	if h > len(settingsPageTitles) {
+		lines = append(lines, "")
+	}
 	for i, t := range settingsPageTitles {
 		marker := "  "
 		if i == m.settingsPage {
@@ -496,7 +482,8 @@ func (m *Model) settingsSidebarLines(w int) []string {
 		}
 		lines = append(lines, line)
 	}
-	return lines
+	start := clamp(m.settingsPage-h+1, 0, max(0, len(lines)-h))
+	return lines[start:]
 }
 
 // settingsPageLines renders the right side: the page title, a blank line and
@@ -522,6 +509,8 @@ func (m *Model) settingsPageLines(w, h int) []string {
 		body = m.coresContent(w-2, bodyH)
 	case settingsGroups:
 		body = m.groupsContent(w-2, bodyH)
+	case settingsLayout:
+		body = m.dashboardLayoutLines(bodyH)
 	}
 	return fitLines(append(header, body...), w, h)
 }
@@ -576,7 +565,7 @@ func (m *Model) sourcesContent(w, h int) []string {
 	} else {
 		rows := make([][]string, 0, len(nodes))
 		for _, n := range nodes {
-			rows = append(rows, []string{orDash(n.Name), orDash(n.Protocol), n.Tag})
+			rows = append(rows, []string{orDash(displayName(n.Name)), orDash(n.Protocol), displayName(n.Tag)})
 		}
 		sel := -1
 		if m.sourcesFocus == 1 {
@@ -748,7 +737,7 @@ func (m *Model) connectionsContent(w, h int) []string {
 	rows := make([][]string, 0, len(m.connections))
 	for _, c := range m.connections {
 		rows = append(rows, []string{
-			c.Host, orDash(c.Node), orDash(c.Network),
+			c.Host, orDash(displayName(c.Node)), orDash(c.Network),
 			formatBytes(c.Upload), formatBytes(c.Download), connDuration(now, c.Start),
 		})
 	}
@@ -801,7 +790,12 @@ func (m *Model) helpView() string {
 	tail = append(tail, wrapText("Text fields: type, enter moves to the next field, ctrl+s saves, esc cancels.", inner)...)
 	tail = append(tail, wrapText("Choice fields: enter opens the list, type to filter, enter picks, esc closes; a list of ids keeps the chosen set on esc.", inner)...)
 	var lines []string
-	for _, sec0 := range m.helpSections() {
+	sections := m.helpSections()
+	if m.tab == tabSettings && m.settingsPage == settingsLayout {
+		last := len(sections) - 1
+		sections = append([]helpSection{sections[last]}, sections[:last]...)
+	}
+	for _, sec0 := range sections {
 		sec := []string{styleFocused.Render(sec0.title)}
 		sec = append(sec, splitLines(wrapHints(inner, sec0.hints))...)
 		sec = append(sec, "")
@@ -826,7 +820,7 @@ func (m *Model) confirmView(w int) string {
 	if dw < 12 {
 		dw = 12
 	}
-	body := wrapText(c.text, dw-6)
+	body := wrapText(textName(c.text), dw-6)
 	body = append(body, "")
 	body = append(body, hint(keyHint{"y", "Yes"})+"    "+hint(keyHint{"n", "No"}))
 	return dialog("Confirm", dw, strings.Join(body, "\n"))
@@ -1095,14 +1089,10 @@ func trunc(s string, n int) string {
 	if n < 1 {
 		return ""
 	}
-	r := []rune(s)
-	if len(r) <= n {
-		return s
-	}
 	if n == 1 {
-		return string(r[:1])
+		return ansi.Truncate(s, n, "")
 	}
-	return string(r[:n-1]) + "…"
+	return ansi.Truncate(s, n, "…")
 }
 
 func shortRev(s string) string {

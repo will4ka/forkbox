@@ -18,14 +18,17 @@ var globalHints = []keyHint{
 	{"q", "Quit"},
 }
 
+var statusProxyHints = []keyHint{
+	{"↑/↓", "Select"}, {"enter", "Use proxy"}, {"b", "Balancer"},
+	{"t", "Test node"}, {"T", "Test all"}, {"/", "Filter"}, {"o", "Sort"}, {"x", "Delete node"},
+}
+
 // tabHints are the keys of one screen; esc closes a dialog or goes back.
 var tabHints = map[int][]keyHint{
-	tabStatus: {
-		{"↑/↓", "Select"}, {"enter", "Use proxy"}, {"b", "Balancer"},
-		{"t", "Test node"}, {"T", "Test all"}, {"/", "Filter"}, {"o", "Sort"},
-		{"n", "Add source"}, {"x", "Delete node"}, {"space", "Connect"},
-		{"A", "Apply & restart"}, {"r", "Restart core"}, {"e", "Settings"}, {"g", "Groups"},
-	},
+	tabStatus: append(statusProxyHints,
+		keyHint{"PgUp/PgDn", "Blocks"}, keyHint{"n", "Add source"}, keyHint{"space", "Connect"},
+		keyHint{"A", "Apply & restart"}, keyHint{"r", "Restart core"}, keyHint{"e", "Settings"}, keyHint{"g", "Groups"},
+	),
 	tabLogs:        {{"↑/↓", "Scroll"}, {"l", "Source"}, {"/", "Search"}, {"f", "Follow"}, {"g", "Top"}, {"G", "Bottom"}},
 	tabConnections: {{"↑/↓", "Select"}, {"x", "Close"}},
 	tabRouting: {
@@ -47,6 +50,7 @@ var settingsHints = map[int][]keyHint{
 	settingsProfiles: {{"↑/↓", "Select"}, {"enter", "Activate"}, {"n", "New"}, {"e", "Edit"}, {"c", "Clone"}, {"x", "Delete"}},
 	settingsCores:    {{"↑/↓", "Select"}, {"enter", "Use for profile"}, {"i", "Install"}, {"r", "Update"}, {"x", "Remove version"}, {"d", "Default"}},
 	settingsGroups:   {{"↑/↓", "Select"}, {"enter", "Open group"}},
+	settingsLayout:   {{"↑/↓", "Select"}, {"enter/space", "Toggle"}, {"J/K", "Move up/down"}},
 }
 
 // groupDetailHints are the keys inside an opened group.

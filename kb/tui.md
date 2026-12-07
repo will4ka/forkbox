@@ -29,6 +29,10 @@
 - FACT: реальный кейс пользователя (20:15): одновременно работал sing-box из singbox-launcher (pid 2460, tun + mixed 2080) → forkbox падал на bind 2080 и на `set routes: add route: file exists`; rollback не мог поднять прошлый конфиг по той же причине.
 - TODO: визуализация выбора версии ядра для X ограничена current/последней установленной — отдельного курсора версий нет.
 
+- FACT: Settings → Layout управляет видимостью и вертикальным порядком блоков Status. `cmd/forkbox` включает локальное сохранение `forkbox/ui.yaml` через `os.UserConfigDir` и атомарную замену (`internal/tui/ui_preferences.go`); daemon/profile не меняются.
+- FACT: Live traffic берёт до 60 замеров из status poll, считает шкалы ↓/↑ независимо, а при остановке сохраняет график и показывает `—` (`internal/tui/traffic.go`). На маленьком экране `PgUp`/`PgDn` переключают видимые блоки; действие над нодой сначала раскрывает список, если он вне экрана (`dashboard.go`).
+- FACT: regional indicator flags рисуются цветными ячейками либо `[CC]` без цвета. `displayName` используется только на слое рендера, `ansi.Truncate` сохраняет ширину ячейки и SGR (`flags.go`, `view.go`).
+
 ## AWG (AmneziaWG) conf
 - sing-box-lx: peer = `peers[].address` (хост) + `peers[].port` отдельно. `host:port` в address уходит в DNS как имя → `NXDOMAIN`.
 - WG endpoint нуждается в `domain_resolver` = резолвер без detour, иначе ждёт outbound, который сам должен поднять.

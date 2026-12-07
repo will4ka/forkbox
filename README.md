@@ -103,5 +103,9 @@ forkbox-cli down
 `--json` печатает ответ API вместо таблицы, `--socket` задаёт путь к сокету
 (по умолчанию `$FORKBOX_SOCKET` или `/run/forkbox/control.sock`).
 
-TUI: `forkbox` без аргументов. Управление сервисом — обычное:
-`sudo systemctl restart forkbox`, `journalctl -u forkbox -f`.
+TUI: `forkbox` без аргументов. В **Settings → Layout** выберите блок стрелками,
+`Enter` или `Space` — показать/скрыть, `J`/`K` — выше/ниже. Раскладка сохраняется
+сразу в `$XDG_CONFIG_HOME/forkbox/ui.yaml` (по умолчанию `~/.config/forkbox/ui.yaml`).
+На маленьком экране `PgUp`/`PgDn` листают блоки на **Status**.
+
+Управление сервисом: `sudo systemctl restart forkbox`, `journalctl -u forkbox -f`.

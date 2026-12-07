@@ -36,11 +36,12 @@ const (
 	settingsProfiles
 	settingsCores
 	settingsGroups
+	settingsLayout
 	settingsPageCount
 )
 
 // settingsPageTitles are the sidebar entries in page order.
-var settingsPageTitles = []string{"Profile", "Sources", "Profiles", "Cores", "Groups"}
+var settingsPageTitles = []string{"Profile", "Sources", "Profiles", "Cores", "Groups", "Layout"}
 
 const (
 	maxLogLines  = 1000
@@ -56,8 +57,9 @@ const (
 
 // Options tunes the model.
 type Options struct {
-	PollEvery time.Duration    // status/nodes/groups poll, default 2s
-	Now       func() time.Time // clock, default time.Now
+	PollEvery     time.Duration    // status/nodes/groups poll, default 2s
+	Now           func() time.Time // clock, default time.Now
+	PersistLayout bool             // load and save the layout in the user's config directory
 }
 
 // Model is the TUI state. Update and View are pure state functions so tests
@@ -75,6 +77,7 @@ type Model struct {
 	profiles    api.ProfilesList
 	cores       api.CoresList
 	connections []api.Connection
+	traffic     trafficHistory
 	subs        []api.SubscriptionInfo
 
 	jobs     map[string]api.Job
@@ -96,8 +99,12 @@ type Model struct {
 	cursorDetail      int
 	pending           []tea.Cmd
 
-	settingsPage int // the selected Settings sub-page
-	sourcesFocus int // Sources page: 0 subscriptions, 1 manual nodes
+	settingsPage    int // the selected Settings sub-page
+	sourcesFocus    int // Sources page: 0 subscriptions, 1 manual nodes
+	dashboardLayout []layoutBlock
+	dashboardCursor int
+	dashboardOffset int
+	dashboardPath   string
 
 	groupDetail bool
 	nodeIndex   []nodeRowRef // selectable proxy-list rows, top to bottom
@@ -172,22 +179,24 @@ func New(c API, opts Options) *Model {
 		opts.Now = time.Now
 	}
 	m := &Model{
-		api:         c,
-		opts:        opts,
-		ctx:         context.Background(),
-		tab:         tabStatus,
-		jobs:        map[string]api.Job{},
-		progress:    map[string]api.JobProgress{},
-		logFollow:   true,
-		sortByDelay: true,
-		width:       defaultWidth,
-		height:      defaultHeigh,
-		sseDelay:    sseMinDelay,
-		logVP:       viewport.New(defaultWidth-10, defaultHeigh-16),
-		filterIn:    textinput.New(),
-		searchIn:    textinput.New(),
-		progressBar: progress.New(progress.WithDefaultGradient()),
+		api:             c,
+		opts:            opts,
+		ctx:             context.Background(),
+		tab:             tabStatus,
+		jobs:            map[string]api.Job{},
+		progress:        map[string]api.JobProgress{},
+		logFollow:       true,
+		sortByDelay:     true,
+		dashboardLayout: defaultDashboardLayout(),
+		width:           defaultWidth,
+		height:          defaultHeigh,
+		sseDelay:        sseMinDelay,
+		logVP:           viewport.New(defaultWidth-10, defaultHeigh-16),
+		filterIn:        textinput.New(),
+		searchIn:        textinput.New(),
+		progressBar:     progress.New(progress.WithDefaultGradient()),
 	}
+	m.initDashboardPreferences()
 	m.filterIn.Placeholder = "filter by tag or name"
 	m.searchIn.Placeholder = "search in logs"
 	m.filterIn.Prompt = ""
@@ -458,7 +467,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case tickMsg:
 		cmds := []tea.Cmd{m.cmdStatus(), m.cmdNodes(), m.cmdGroups(), m.cmdTick()}
-		if m.tab == tabConnections {
+		if m.tab == tabConnections || (m.tab == tabStatus && !m.coreStopped() && m.dashboardEnabled(layoutConnections)) {
 			cmds = append(cmds, m.cmdConnections())
 		}
 		return m, tea.Batch(cmds...)
@@ -572,6 +581,9 @@ func (m *Model) applyAPI(msg apiMsg) tea.Cmd {
 	case "routingload", "routingsave", "geodownload", "ruleupdate", "rulesetdelete":
 		return m.applyRoutingMsg(msg)
 	case "settingsopen", "settingsreload":
+		if m.tab != tabSettings || m.settingsPage != settingsProfile {
+			return nil
+		}
 		if msg.err != nil {
 			return m.setErr(msg.err)
 		}
@@ -665,12 +677,19 @@ func (m *Model) applyAPI(msg apiMsg) tea.Cmd {
 	}
 
 	if msg.err != nil {
+		if msg.key == "connections" && m.tab != tabConnections {
+			m.connections = nil
+			return nil
+		}
 		return m.setErr(msg.err)
 	}
 	switch msg.key {
 	case "status":
 		if v, ok := msg.val.(api.Status); ok {
 			m.status = v
+			if v.Traffic != nil && !m.coreStopped() {
+				m.traffic.add(*v.Traffic)
+			}
 		}
 	case "nodes":
 		if v, ok := msg.val.([]api.Node); ok {

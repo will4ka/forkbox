@@ -54,7 +54,7 @@ func TestSettingsSidebarPages(t *testing.T) {
 		t.Fatalf("page = %d, want Profile", m.settingsPage)
 	}
 	update(m, flowKey("left"))
-	if m.settingsPage != settingsGroups {
+	if m.settingsPage != settingsLayout {
 		t.Fatalf("left at the first page did not wrap: %d", m.settingsPage)
 	}
 }
