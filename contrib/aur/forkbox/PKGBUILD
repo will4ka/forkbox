@@ -1,0 +1,30 @@
+# Maintainer: will4ka <mishkor111@gmail.com>
+pkgname=forkbox
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='VPN client for Linux: subscriptions and nodes become a core config, traffic goes through TUN or HTTP/SOCKS5 ports'
+arch=('x86_64' 'aarch64')
+url='https://github.com/will4ka/forkbox'
+license=('MIT')
+depends=('systemd' 'sh')
+makedepends=('go' 'git')
+optdepends=(
+  'sing-box-lx: recommended core'
+  'sing-box: core'
+  'mihomo: core'
+)
+source=("$pkgname-$pkgver.tar.gz::https://github.com/will4ka/forkbox/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('SKIP')
+
+build() {
+	cd "$pkgname-$pkgver"
+	export CGO_ENABLED=0
+	make VERSION="v$pkgver" build
+}
+
+package() {
+	cd "$pkgname-$pkgver"
+	# -o build: the binaries are already built, and `make install` must not
+	# touch the host (the DESTDIR install skips systemd-sysusers).
+	make -o build VERSION="v$pkgver" DESTDIR="$pkgdir" PREFIX=/usr install
+}

@@ -1,48 +1,71 @@
 # FORKBOX
 
-<!-- Одно-два предложения: что это и для кого. -->
+VPN TUI Client written in Go
 
 <!--
-Скриншоты TUI: закинь в docs/screenshots/ и вставь сюда.
+TUI screenshots: drop them into docs/screenshots/ and reference them here.
 ![Status](docs/screenshots/status.png)
 -->
 
-## Возможности
+## Features
 
-<!-- Список того, что умеет клиент. Каркас: -->
+<!-- What the client can do. Skeleton: -->
 
-- Подписки и отдельные ноды → конфиг ядра, системный TUN или локальные HTTP/SOCKS5-порты.
-- Группы нод с балансировкой: `fastest`, `round-robin`, `sticky`, `failover`.
-- Маршрутизация: пресеты, geo-правила (GEOIP/GEOSITE), rule-sets.
-- Сменные ядра: `sing-box-lx`, `sing-box`, `hiddify-sing-box`, `Xray-core`, `mihomo`.
-- TUI, CLI и Control API над одним демоном.
+- Subscriptions and single nodes become a core configuration; traffic goes through a system TUN or local HTTP/SOCKS5 ports.
+- Node groups with `fastest`, `round-robin`, `sticky` and `failover` balancing.
+- Routing: presets, geo rules (GEOIP/GEOSITE), rule-sets.
+- Swappable cores: `sing-box-lx`, `sing-box`, `hiddify-sing-box`, `Xray-core`, `mihomo`.
+- TUI, CLI and a Control API on top of one daemon.
 
-## Состав
+## Components
 
-| Компонент   | Что это                                                     |
-|-------------|-------------------------------------------------------------|
-| `forkboxd`  | демон под systemd, владелец состояния и Control API         |
-| `forkbox-cli`| CLI для скриптов и офлайн-генерации конфига                 |
-| `forkbox`   | TUI (Bubble Tea)                                             |
+| Component     | What it is                                         |
+|---------------|----------------------------------------------------|
+| `forkboxd`    | systemd daemon, owns the state and the Control API |
+| `forkbox-cli` | CLI for scripts and offline config generation      |
+| `forkbox`     | TUI (Bubble Tea)                                   |
 
-## Требования
+## Requirements
 
-<!-- ОС, ядро, права. Ядра скачиваются отдельно и не входят в пакет. -->
+<!-- OS, kernel, privileges. Cores are downloaded separately and are not part of the package. -->
 
-## Установка
+## Installation
 
-<!-- Пакет/релиз или сборка из исходников. -->
+<!-- Package repository or release; building from source is below. -->
+
+### Debian / Ubuntu
+
+```sh
+sudo apt install ./forkbox_<version>_amd64.deb
+```
+
+### Fedora
+
+```sh
+sudo dnf install ./forkbox-<version>-1.x86_64.rpm
+```
+
+### Arch Linux (AUR)
+
+```sh
+# from source
+paru -S forkbox
+# prebuilt binaries from the latest release
+paru -S forkbox-bin
+```
+
+### From source
 
 ```sh
 make build
 sudo make install
-sudo usermod -aG forkbox "$USER"   # перелогиниться, чтобы группа применилась
+sudo usermod -aG forkbox "$USER"   # log out and back in for the group to apply
 sudo systemctl enable --now forkbox
 ```
 
-При обновлении со старого имени (forklient): `sudo ./contrib/migrate-to-forkbox.sh`.
+Upgrading from the old name (forklient): `sudo ./contrib/migrate-to-forkbox.sh`.
 
-## Быстрый старт
+## Quick start
 
 ```sh
 forkbox-cli core install sing-box-lx
@@ -53,27 +76,30 @@ forkbox-cli up
 forkbox          # TUI
 ```
 
-<!-- Полный синтаксис — forkbox-cli --help. -->
+<!-- Full syntax: forkbox-cli --help -->
 
-## Сборка из исходников
+## Building from source
 
-Нужен Go 1.27+, CGO не используется.
+Go 1.27+ is required; CGO is not used.
 
 ```sh
 make build        # build/forkboxd, build/forkbox-cli, build/forkbox
-make test         # unit-тесты
-make race         # тесты с -race
+make test         # unit tests
+make race         # tests with -race
 make vet
 make fmt-check
+make package      # dist/: .deb, .rpm and a tarball for the current arch
 ```
 
-## Документация
+`make package TARGET_ARCH=arm64` cross-compiles static binaries for another arch.
 
-- [Архитектура и контракты](docs/architecture.md)
-- [Лицензии сторонних компонентов](THIRD_PARTY_NOTICES.md)
+## Documentation
 
-<!-- Как добавить ядро/профиль, как устроен Control API — по мере надобности. -->
+- [Architecture and contracts](docs/architecture.md)
+- [Third-party notices](THIRD_PARTY_NOTICES.md)
 
-## Лицензия
+<!-- How to add a core or a profile, how the Control API works: as needed. -->
 
-<!-- Какая лицензия (см. LICENSE), что это значит для пользователей. -->
+## License
+
+<!-- Which license (see LICENSE) and what it means for users. -->

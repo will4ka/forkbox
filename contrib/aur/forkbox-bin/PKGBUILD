@@ -1,0 +1,28 @@
+# Maintainer: will4ka <mishkor111@gmail.com>
+pkgname=forkbox-bin
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='VPN client for Linux (prebuilt): subscriptions and nodes become a core config, traffic goes through TUN or HTTP/SOCKS5 ports'
+arch=('x86_64' 'aarch64')
+url='https://github.com/will4ka/forkbox'
+license=('MIT')
+depends=('systemd' 'sh')
+optdepends=(
+  'sing-box-lx: recommended core'
+  'sing-box: core'
+  'mihomo: core'
+)
+source_x86_64=("$pkgname-$pkgver.tar.gz::https://github.com/will4ka/forkbox/releases/download/v$pkgver/forkbox_${pkgver}_linux_amd64.tar.gz")
+source_aarch64=("$pkgname-$pkgver.tar.gz::https://github.com/will4ka/forkbox/releases/download/v$pkgver/forkbox_${pkgver}_linux_arm64.tar.gz")
+sha256sums_x86_64=('SKIP')
+sha256sums_aarch64=('SKIP')
+
+package() {
+	cd "forkbox-$pkgver"
+	install -Dm755 forkboxd forkbox-cli forkbox -t "$pkgdir/usr/bin"
+	install -Dm644 forkbox.service "$pkgdir/usr/lib/systemd/system/forkbox.service"
+	install -Dm644 forkbox.conf "$pkgdir/usr/lib/sysusers.d/forkbox.conf"
+	install -Dm644 README.md "$pkgdir/usr/share/doc/forkbox/README.md"
+	install -Dm644 LICENSE "$pkgdir/usr/share/licenses/forkbox/LICENSE"
+	install -Dm755 migrate-to-forkbox.sh "$pkgdir/usr/share/forkbox/migrate-to-forkbox.sh"
+}

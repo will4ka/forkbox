@@ -1,0 +1,49 @@
+# Package description shared by every format nfpm builds (deb, rpm, apk).
+# The binaries are taken from dist/stage, see `make package`.
+name: forkbox
+arch: "${FORKBOX_ARCH}"
+platform: linux
+version: "${FORKBOX_VERSION}"
+release: 1
+section: net
+priority: optional
+maintainer: will4ka <mishkor111@gmail.com>
+description: |-
+  VPN client for Linux: subscriptions and single nodes become a core
+  configuration, traffic goes through a system TUN or local HTTP/SOCKS5
+  ports. Node groups balance traffic with fastest, round-robin, sticky and
+  failover strategies. The core (sing-box-lx, sing-box, hiddify-sing-box,
+  Xray-core or mihomo) is downloaded separately.
+homepage: https://github.com/will4ka/forkbox
+license: MIT
+vendor: FORKBOX contributors
+
+overrides:
+  deb:
+    depends: [systemd]
+  rpm:
+    depends: [systemd]
+
+contents:
+  - src: dist/stage/forkboxd
+    dst: /usr/bin/forkboxd
+  - src: dist/stage/forkbox-cli
+    dst: /usr/bin/forkbox-cli
+  - src: dist/stage/forkbox
+    dst: /usr/bin/forkbox
+  - src: contrib/systemd/forkbox.service
+    dst: /usr/lib/systemd/system/forkbox.service
+  - src: contrib/sysusers.d/forkbox.conf
+    dst: /usr/lib/sysusers.d/forkbox.conf
+  - src: contrib/migrate-to-forkbox.sh
+    dst: /usr/share/forkbox/migrate-to-forkbox.sh
+  - src: README.md
+    dst: /usr/share/doc/forkbox/README.md
+  - src: docs/architecture.md
+    dst: /usr/share/doc/forkbox/architecture.md
+  - src: LICENSE
+    dst: /usr/share/licenses/forkbox/LICENSE
+
+scripts:
+  postinstall: contrib/packaging/postinstall.sh
+  postremove: contrib/packaging/postremove.sh
