@@ -22,11 +22,11 @@ var dashboardBlocks = []struct {
 	id, title, description string
 	minHeight              int
 }{
-	{layoutStatus, "Connection status", "Core, profile, mode and local ports", 2},
-	{layoutTitle, "FORKBOX banner", "Large ASCII title", 1},
+	{layoutStatus, "Connection status", "Core, profile, mode and local ports", 3},
+	{layoutTitle, "FORKBOX banner", "Large ASCII title", 3},
 	{layoutProxies, "Proxies", "Select and test proxy nodes", proxySlotMin},
 	{layoutTraffic, "Live traffic", "Download, upload and session totals", 4},
-	{layoutConnections, "Active connections", "Connection count and busiest hosts", 2},
+	{layoutConnections, "Active connections", "Connection count and busiest hosts", 3},
 }
 
 type layoutBlock struct {
@@ -122,8 +122,9 @@ type dashboardSlot struct {
 	height int
 }
 
-// dashboardSlots reserves space for all panels that can fit. Extra space
-// expands the summaries and banner; the proxy list uses the remaining rows.
+// dashboardSlots reserves space, frame rows included, for every block that
+// fits. Extra space expands the banner, the summaries and the connections;
+// the proxy list uses the remaining rows.
 func (m *Model) dashboardSlots(w, h int) []dashboardSlot {
 	var slots []dashboardSlot
 	index := -1
@@ -143,12 +144,8 @@ func (m *Model) dashboardSlots(w, h int) []dashboardSlot {
 				break
 			}
 		}
-		if len(slots) > 0 {
-			room-- // one blank line between panels
-			if room < minimum {
-				room++
-				break
-			}
+		if len(slots) > 0 && room < minimum {
+			break
 		}
 		height := min(room, minimum)
 		slots = append(slots, dashboardSlot{b.ID, height})
@@ -163,12 +160,12 @@ func (m *Model) dashboardSlots(w, h int) []dashboardSlot {
 			want := slots[i].height
 			switch id {
 			case layoutStatus:
-				want = 1 + len(m.statusSummaryLines(w))
+				want = 2 + len(m.statusSummaryLines(w-4))
 			case layoutTitle:
 				// The wordmark is a luxury: on short terminals the single-line
 				// title keeps the proxy list on screen.
-				if h >= 26 && w >= ansi.StringWidth(asciiBanner[0]) && room >= len(asciiBanner)-1 {
-					want = len(asciiBanner)
+				if h >= 26 && w-4 >= ansi.StringWidth(asciiBanner[0]) && room >= len(asciiBanner)-1 {
+					want = len(asciiBanner) + 2
 				}
 			case layoutConnections:
 				if !m.coreStopped() {
@@ -186,7 +183,7 @@ func (m *Model) dashboardSlots(w, h int) []dashboardSlot {
 	return slots
 }
 
-const proxySlotMin = 4 // title, column headings, spacer and one selectable row
+const proxySlotMin = 4 // frame and one two-line card
 
 func (m *Model) moveDashboard(d int) {
 	last := -1
@@ -206,7 +203,7 @@ func (m *Model) focusDashboardProxies() bool {
 	}
 	w, h := max(m.width, 20), max(m.height, 6)
 	_, _, bodyH := m.screenChrome(w, h)
-	for _, slot := range m.dashboardSlots(w-4, bodyH-2) {
+	for _, slot := range m.dashboardSlots(w, bodyH) {
 		if slot.id == layoutProxies {
 			return slot.height >= proxySlotMin
 		}
@@ -246,37 +243,37 @@ var asciiBanner = func() []string {
 	return out
 }()
 
+// statusContent stacks the enabled dashboard blocks, each in its own frame
+// of the full body width w; the heights come from dashboardSlots.
 func (m *Model) statusContent(w, h int) []string {
+	inner := max(w-4, 1)
 	var lines []string
 	for _, slot := range m.dashboardSlots(w, h) {
-		if len(lines) > 0 {
-			lines = append(lines, "")
-		}
+		var title string
 		var panel []string
 		switch slot.id {
 		case layoutStatus:
-			panel = append([]string{styleSection.Render("Connection status")}, m.statusSummaryLines(w)...)
+			title = "Connection status"
+			panel = m.statusSummaryLines(inner)
 		case layoutTitle:
 			panel = []string{styleTitle.Render("FORKBOX")}
-			if slot.height >= len(asciiBanner) {
-				panel = splitLines(styleTitle.Render(strings.Join(asciiBanner, "\n")))
-			}
-			if slot.height >= len(asciiBanner) {
+			if slot.height >= len(asciiBanner)+2 {
 				panel = splitLines(styleTitle.Render(strings.Join(asciiBanner, "\n")))
 			}
 		case layoutProxies:
-			panel = []string{styleSection.Render(fmt.Sprintf("Proxies · %d", len(m.nodeIndex)))}
+			title = fmt.Sprintf("Proxies · %d", len(m.nodeIndex))
 			if len(m.nodeIndex) == 0 {
-				panel = append(panel, styleDim.Render("No proxy nodes."))
+				panel = []string{styleDim.Render("No proxy nodes.")}
 			} else {
-				panel = append(panel, m.proxyListLines(w, slot.height-1)...)
+				panel = m.proxyListLines(inner, slot.height-2)
 			}
 		case layoutTraffic:
-			panel = m.liveTrafficLines(w, slot.height)
+			title = "Live traffic"
+			panel = m.liveTrafficLines(inner)
 		case layoutConnections:
-			panel = m.dashboardConnections()
+			title, panel = m.dashboardConnections()
 		}
-		lines = append(lines, panel[:min(len(panel), slot.height)]...)
+		lines = append(lines, splitLines(renderBox(title, w, slot.height, panel))...)
 	}
 	if len(lines) == 0 {
 		return []string{styleDim.Render("No blocks enabled. Open Settings → Layout to enable them.")}
@@ -284,10 +281,11 @@ func (m *Model) statusContent(w, h int) []string {
 	return lines
 }
 
-func (m *Model) dashboardConnections() []string {
-	lines := []string{styleSection.Render("Active connections")}
+// dashboardConnections returns the frame title, with the live count, and
+// the busiest hosts of the active connections.
+func (m *Model) dashboardConnections() (string, []string) {
 	if m.coreStopped() || len(m.connections) == 0 {
-		return append(lines, styleDim.Render("No active connections."))
+		return "Active connections", []string{styleDim.Render("No active connections.")}
 	}
 	type hostTraffic struct {
 		host  string
@@ -307,9 +305,9 @@ func (m *Model) dashboardConnections() []string {
 		}
 		return hosts[i].host < hosts[j].host
 	})
-	lines = append(lines, fmt.Sprintf("%d active", len(m.connections)))
+	lines := make([]string, 0, min(5, len(hosts)))
 	for _, host := range hosts[:min(5, len(hosts))] {
-		lines = append(lines, fmt.Sprintf("  %s  %s", host.host, formatBytes(host.bytes)))
+		lines = append(lines, "  "+styleValue.Render(host.host)+"  "+formatBytes(host.bytes))
 	}
-	return lines
+	return fmt.Sprintf("Active connections · %d", len(m.connections)), lines
 }

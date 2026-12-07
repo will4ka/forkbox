@@ -49,7 +49,7 @@ func sparkline(samples []int64) string {
 	return out.String()
 }
 
-func (m *Model) liveTrafficLines(w, h int) []string {
+func (m *Model) liveTrafficLines(w int) []string {
 	dl, ul, dlTotal, ulTotal := "—", "—", "—", "—"
 	if t := m.status.Traffic; t != nil && !m.coreStopped() {
 		dl, ul = formatRate(t.Down), formatRate(t.Up)
@@ -57,18 +57,16 @@ func (m *Model) liveTrafficLines(w, h int) []string {
 	}
 	rates := styleKey.Render("↓") + " " + dl + "   " + styleOK.Render("↑") + " " + ul
 	totals := "Session " + styleKey.Render("↓") + " " + dlTotal + "   " + styleOK.Render("↑") + " " + ulTotal
-	head := styleSection.Render("Live traffic")
-	if m.traffic.count == 0 || h < 4 {
-		return []string{head, rates, styleDim.Render(totals)}
+	if m.traffic.count == 0 {
+		return []string{rates, styleDim.Render(totals)}
 	}
 	plain := fmt.Sprintf("↓ %s   ↑ %s", dl, ul)
 	graphW := w - 10 - ansi.StringWidth(plain)
 	if graphW < 3 {
-		return []string{head, rates, styleDim.Render(totals)}
+		return []string{rates, styleDim.Render(totals)}
 	}
 	down, up := m.traffic.graphs(graphW)
 	return []string{
-		head,
 		rates + "    " + styleFocused.Render("dl "+down),
 		styleDim.Render(totals) + "    " + styleOK.Render("ul "+up),
 	}

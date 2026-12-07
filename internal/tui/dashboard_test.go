@@ -103,7 +103,7 @@ func TestDashboardListsHostsByTotalTraffic(t *testing.T) {
 	}})
 	view := ansi.Strip(m.View())
 	a, b := strings.Index(view, "one.example  2.0 KiB"), strings.Index(view, "two.example  150 B")
-	if !strings.Contains(view, "3 active") || a < 0 || b < 0 || a >= b {
+	if !strings.Contains(view, "Active connections · 3") || a < 0 || b < 0 || a >= b {
 		t.Fatalf("expected active count and hosts ranked by traffic:\n%s", view)
 	}
 }

@@ -20,7 +20,7 @@ var (
 	colOnTab  = lipgloss.Color("16")
 )
 
-// Styles. Design rule (kb/contracts.md): square corners only, so every border
+// Styles. Design rule: square corners only, so every border
 // is lipgloss.NormalBorder() and every marker is a square.
 var (
 	styleTitle   = lipgloss.NewStyle().Bold(true).Foreground(colAccent)

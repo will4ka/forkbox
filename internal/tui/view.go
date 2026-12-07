@@ -27,17 +27,15 @@ func (m *Model) View() string {
 	lines := []string{m.titleLine(w)}
 	tabs, hintLines, bodyH := m.screenChrome(w, h)
 	lines = append(lines, tabs...)
-	innerW := w - 4
-	innerH := bodyH - 2
-	if innerW < 4 {
-		innerW = 4
+	if m.tab == tabStatus {
+		// The dashboard blocks draw their own frames and get the whole body.
+		lines = append(lines, m.statusContent(w, bodyH)...)
+	} else {
+		innerW, innerH := max(w-4, 4), max(bodyH-2, 1)
+		content := m.screenContent(innerW, innerH)
+		frame := box(tabTitles[m.tab], w, strings.Join(content, "\n"))
+		lines = append(lines, splitLines(frame)...)
 	}
-	if innerH < 1 {
-		innerH = 1
-	}
-	content := m.screenContent(innerW, innerH)
-	frame := box(tabTitles[m.tab], w, strings.Join(content, "\n"))
-	lines = append(lines, splitLines(frame)...)
 
 	lines = append(lines, m.infoLine(w))
 	lines = append(lines, hintLines...)
@@ -79,13 +77,11 @@ func (m *Model) screenChrome(w, h int) (tabs, hintLines []string, bodyH int) {
 	return
 }
 
-// screenContent renders the inside of the body frame: exactly h lines of w
-// cells each, without the outer border.
+// screenContent renders the inside of the body frame of every tab except
+// Status (whose blocks frame themselves): exactly h lines of w cells each.
 func (m *Model) screenContent(w, h int) []string {
 	var lines []string
 	switch {
-	case m.tab == tabStatus:
-		lines = m.statusContent(w, h)
 	case m.tab == tabLogs:
 		lines = m.logsContent(w, h)
 	case m.tab == tabConnections:
@@ -183,9 +179,9 @@ func tabBarLines(w, cur int) []string {
 func (m *Model) infoLine(w int) string {
 	switch {
 	case m.infoText != "":
-		return padWidth(fitWidth(styleOK.Render(textName(m.infoText)), w), w)
+		return padWidth(fitWidth(styleOK.Render(cleanName(m.infoText)), w), w)
 	case m.errText != "":
-		return padWidth(fitWidth(styleErr.Render(textName(m.errText)), w), w)
+		return padWidth(fitWidth(styleErr.Render(cleanName(m.errText)), w), w)
 	}
 	return ""
 }
@@ -261,7 +257,8 @@ func (m *Model) statusSummaryLines(w int) []string {
 
 // proxyListLines renders the proxy list as two-line cards around the cursor:
 // the name and the selected marker on top, tag · type · group · delay under
-// it. Section headers cost one line apiece and are never selectable.
+// it. Section headers cost one line apiece and are never selectable. w is the
+// width inside the frame, h the rows inside it.
 func (m *Model) proxyListLines(w, h int) []string {
 	var body []string
 	ord, cursorLine := 0, 0
@@ -270,7 +267,7 @@ func (m *Model) proxyListLines(w, h int) []string {
 			if len(body) > 0 {
 				body = append(body, "") // air between group sections
 			}
-			body = append(body, styleSection.Render(displayName(e.Text)))
+			body = append(body, styleSection.Render(cleanName(e.Text)))
 			continue
 		}
 		nameStyle := styleValue
@@ -278,17 +275,14 @@ func (m *Model) proxyListLines(w, h int) []string {
 			cursorLine = len(body)
 			nameStyle = styleFocused
 		}
-		line1 := nameStyle.Render(trunc(displayName(orDash(e.Name)), max(6, w-12)))
+		// Names never carry flags or emoji: cleanName turns them into plain
+		// text so every card starts at the same column.
+		line1 := "  " + nameStyle.Render(trunc(orDash(cleanName(e.Name)), max(6, w-14)))
 		if e.Sel != "" {
 			line1 += "  " + styleOK.Render("■")
 		}
-		meta := displayName(orDash(e.Tag)) + " · " + e.Type + " · " + displayName(orDash(e.Group))
-		line2 := styleDim.Render(trunc(meta, max(8, w-18))) + "  " + delayStyle(e.Delay) + " " + aliveStyle(e.Alive)
-		if top, bottom, ok := flagBlockOf(e.Name); ok {
-			line1, line2 = top+" "+line1, bottom+" "+line2
-		} else {
-			line1, line2 = "    "+line1, "    "+line2
-		}
+		meta := orDash(cleanName(e.Tag)) + " · " + e.Type + " · " + orDash(cleanName(e.Group))
+		line2 := "  " + styleDim.Render(trunc(meta, max(8, w-20))) + "  " + delayStyle(e.Delay) + " " + aliveStyle(e.Alive)
 		body = append(body, line1, line2)
 		ord++
 	}
@@ -308,15 +302,6 @@ func (m *Model) proxyListLines(w, h int) []string {
 		end = len(body)
 	}
 	return body[start:end]
-}
-
-// flagBlockOf resolves the flag of a node name into its two card lines.
-func flagBlockOf(name string) (string, string, bool) {
-	cc, ok := flagCodeOf(name)
-	if !ok {
-		return "", "", false
-	}
-	return flagBlock(cc)
 }
 
 // delayStyle colors the latency: fast green, usable yellow, slow red.
@@ -386,7 +371,7 @@ func (m *Model) groupsContent(w, h int) []string {
 	rows := make([][]string, 0, len(m.groups))
 	for _, g := range m.groups {
 		alive, total := m.groupAlive(g)
-		rows = append(rows, []string{displayName(g.Tag), g.Strategy, orDash(displayName(g.Selected)), fmt.Sprintf("%d/%d", alive, total)})
+		rows = append(rows, []string{cleanName(g.Tag), g.Strategy, orDash(cleanName(g.Selected)), fmt.Sprintf("%d/%d", alive, total)})
 	}
 	return fitLines(textTable([]string{"Tag", "Strategy", "Selected node", "Alive"},
 		widths, rows, m.cursorGroups, w), w, h)
@@ -413,7 +398,7 @@ func (m *Model) groupDetailContent(w, h int) []string {
 		if sel == "" && tag == g.Selected {
 			sel = styleOK.Render("■")
 		}
-		rows = append(rows, []string{displayName(tag), displayName(name), delay, alive, sel})
+		rows = append(rows, []string{cleanName(tag), cleanName(name), delay, alive, sel})
 	}
 	lines = append(lines, styleDim.Render("Strategy: "+orDash(g.Strategy)+" · members: "+fmt.Sprint(len(g.Outbounds))))
 	lines = append(lines, "")
@@ -424,7 +409,7 @@ func (m *Model) groupDetailContent(w, h int) []string {
 	}
 	table, _ := textTableWindow([]string{"Tag", "Name", "Delay", "Alive", "Selected"}, widths, rows, m.cursorDetail, w-4, tableH)
 	lines = append(lines, table...)
-	return splitLines(renderBox("Group "+textName(g.Tag), w, h, lines))
+	return splitLines(renderBox("Group "+cleanName(g.Tag), w, h, lines))
 }
 
 // Profiles screen.
@@ -616,7 +601,7 @@ func (m *Model) sourcesContent(w, h int) []string {
 	} else {
 		rows := make([][]string, 0, len(nodes))
 		for _, n := range nodes {
-			rows = append(rows, []string{orDash(displayName(n.Name)), orDash(n.Protocol), displayName(n.Tag)})
+			rows = append(rows, []string{orDash(cleanName(n.Name)), orDash(n.Protocol), cleanName(n.Tag)})
 		}
 		sel := -1
 		if m.sourcesFocus == 1 {
@@ -788,7 +773,7 @@ func (m *Model) connectionsContent(w, h int) []string {
 	rows := make([][]string, 0, len(m.connections))
 	for _, c := range m.connections {
 		rows = append(rows, []string{
-			c.Host, orDash(displayName(c.Node)), orDash(c.Network),
+			c.Host, orDash(cleanName(c.Node)), orDash(c.Network),
 			formatBytes(c.Upload), formatBytes(c.Download),
 			styleDim.Render(connDuration(now, c.Start)),
 		})
@@ -872,7 +857,7 @@ func (m *Model) confirmView(w int) string {
 	if dw < 12 {
 		dw = 12
 	}
-	body := wrapText(textName(c.text), dw-6)
+	body := wrapText(cleanName(c.text), dw-6)
 	body = append(body, "")
 	body = append(body, hint(keyHint{"y", "Yes"})+"    "+hint(keyHint{"n", "No"}))
 	return dialog("Confirm", dw, strings.Join(body, "\n"))
