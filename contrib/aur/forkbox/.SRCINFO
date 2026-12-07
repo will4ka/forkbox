@@ -14,6 +14,6 @@ pkgbase = forkbox
 	optdepends = sing-box: core
 	optdepends = mihomo: core
 	source = forkbox-0.1.0.tar.gz::https://github.com/will4ka/forkbox/archive/refs/tags/v0.1.0.tar.gz
-	sha256sums = 344b0d9d5119086755d1f6dd358a0e768ba0ef767a16f9746f2893cfaba2c2b7
+	sha256sums = 46480f9b72f1b9c877bcff1a02973792edf89369480c4d71e95fee7683f32873
 
 pkgname = forkbox
