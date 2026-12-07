@@ -150,6 +150,14 @@ func TestApplyCheckFailureKeepsRunning(t *testing.T) {
 	*marker = "FAIL"
 	if _, err := e.Apply(context.Background(), "rev-2"); err == nil {
 		t.Fatal("expected check failure")
+	} else if !strings.Contains(err.Error(), "config.failed.json") {
+		t.Fatalf("check error must name the kept config: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(filepath.Dir(e.cfgPath()), "config.new.json")); !os.IsNotExist(err) {
+		t.Fatalf("config.new.json must not survive a failed check: %v", err)
+	}
+	if data, err := os.ReadFile(filepath.Join(filepath.Dir(e.cfgPath()), "config.failed.json")); err != nil || !strings.Contains(string(data), "FAIL") {
+		t.Fatalf("rejected config must be kept for diagnosis: %v", err)
 	}
 	st = e.Status()
 	if st.State != Running || st.PID != pid || st.Revision != "rev-1" {

@@ -194,8 +194,14 @@ func (e *Engine) Apply(ctx context.Context, revision string) (ApplyResult, error
 	e.in = &in
 	e.mu.Unlock()
 	if err := e.opts.Adapter.Check(e.opts.Binary, newPath); err != nil {
-		os.Remove(newPath)
-		return ApplyResult{}, fmt.Errorf("core check: %w", err)
+		// The rejected config stays next to the running one for diagnosis: the
+		// core owns the config semantics and may print nothing useful.
+		failedPath := filepath.Join(runDir, "config.failed.json")
+		if err2 := os.Rename(newPath, failedPath); err2 != nil {
+			os.Remove(newPath)
+			return ApplyResult{}, fmt.Errorf("core check: %w", err)
+		}
+		return ApplyResult{}, fmt.Errorf("core check: %w (config kept at %s)", err, failedPath)
 	}
 	e.saveLastGood(revision)
 	e.mu.Lock()
