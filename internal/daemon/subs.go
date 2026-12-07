@@ -53,6 +53,7 @@ func (d *Daemon) subInfo(s *profile.Subscription) api.SubscriptionInfo {
 		FilterInclude: append([]string(nil), s.Filter.Include...),
 		FilterExclude: append([]string(nil), s.Filter.Exclude...),
 		NodeCount:     d.nodeCount(s.ID),
+		Disabled:      s.Disabled,
 	}
 	if u, err := url.Parse(s.URL); err == nil {
 		info.Host = u.Host

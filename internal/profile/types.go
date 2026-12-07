@@ -148,6 +148,9 @@ type Subscription struct {
 	// (tag = ID) instead of spreading its nodes, empty to spread nodes.
 	Fold   string `yaml:"fold" json:"fold"`
 	Filter Filter `yaml:"filter" json:"filter"`
+	// Disabled keeps the subscription in the profile but out of everything
+	// else: no fetch, no nodes, as if it were absent.
+	Disabled bool `yaml:"disabled,omitempty" json:"disabled,omitempty"`
 }
 
 // RuleSetRef is a custom rule-set with its own download URL. Geo catalog ids
@@ -162,6 +165,9 @@ type RuleSetRef struct {
 type ManualNode struct {
 	Name string `yaml:"name" json:"name"`
 	URI  string `yaml:"uri" json:"uri"`
+	// Disabled keeps the node and its group references in the profile but
+	// out of the rendered configuration.
+	Disabled bool `yaml:"disabled,omitempty" json:"disabled,omitempty"`
 }
 
 // Profile is the whole user configuration of one VPN setup. Name equals the

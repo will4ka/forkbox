@@ -146,19 +146,22 @@ type SubscriptionUserInfo struct {
 
 // SubscriptionInfo describes a subscription; URL is redacted.
 type SubscriptionInfo struct {
-	ID            string                `json:"id"`
-	URL           string                `json:"url"`
-	Host          string                `json:"host"`
-	Refresh       string                `json:"refresh,omitempty"`
-	HWID          string                `json:"hwid,omitempty"`
-	Fold          string                `json:"fold,omitempty"`
-	FilterInclude []string              `json:"filter_include,omitempty"`
-	FilterExclude []string              `json:"filter_exclude,omitempty"`
-	NodeCount     int                   `json:"node_count"`
-	UpdatedAt     *time.Time            `json:"updated_at,omitempty"`
-	Stale         bool                  `json:"stale"`
-	UserInfo      *SubscriptionUserInfo `json:"user_info,omitempty"`
-	Error         string                `json:"error,omitempty"`
+	ID            string     `json:"id"`
+	URL           string     `json:"url"`
+	Host          string     `json:"host"`
+	Refresh       string     `json:"refresh,omitempty"`
+	HWID          string     `json:"hwid,omitempty"`
+	Fold          string     `json:"fold,omitempty"`
+	FilterInclude []string   `json:"filter_include,omitempty"`
+	FilterExclude []string   `json:"filter_exclude,omitempty"`
+	NodeCount     int        `json:"node_count"`
+	UpdatedAt     *time.Time `json:"updated_at,omitempty"`
+	Stale         bool       `json:"stale"`
+	// Disabled is true when the subscription is switched off: it stays in
+	// the profile but contributes no nodes.
+	Disabled bool                  `json:"disabled,omitempty"`
+	UserInfo *SubscriptionUserInfo `json:"user_info,omitempty"`
+	Error    string                `json:"error,omitempty"`
 }
 
 // CoreInfo describes an installable core, see architecture §4.1. Custom cores
