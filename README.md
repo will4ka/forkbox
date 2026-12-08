@@ -1,19 +1,28 @@
 # FORKBOX
 
+### WE NEED TUI
 VPN client for Linux written in Go: a TUI, a CLI and a systemd daemon over one
 Control API, with swappable cores on top.
 
 ![Status screen](docs/screenshots/status.png)
 
-## Features
+### Proxy and TUN modesHttp/Socks
+- HTTP
+- SOCKS
+- TUN
+### Customizable  layout
+- Create your main menu
 
-- HTTP/SOCKS proxy and TUN modes
-- Automatic balancing: fastest node, failover, round-robin or sticky across a
-  pool of nodes
-- Routing rules by domain, CIDR and rule-set, with GeoIP/GeoSite lists
-  downloaded in-app
-- Swappable cores: sing-box-lx, sing-box, hiddify-sing-box, Xray-core, mihomo
-- One daemon for the TUI, the CLI and the Control API
+### SPEED SPEED SPEED 
+- Round-robin balancing
+- Fastest/failover/sticky strategies
+### No more switching
+- Flexible routing settings
+- GeoIP downloadable in-app
+
+### YES I SUPPORT SYSTEMD PROPAGANDA
+- forkboxd running as a systemctl service
+- forkbox and forkbox-cli as clients
 
 ## Installation
 
@@ -46,8 +55,6 @@ sudo systemctl enable --now forkbox
 ```
 
 Log out and back in after `usermod` so the new group applies.
-
-Upgrading from the old name (forklient): `sudo ./contrib/migrate-to-forkbox.sh`.
 
 ## Quick start
 
