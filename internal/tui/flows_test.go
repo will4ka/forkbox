@@ -300,6 +300,7 @@ func TestSettingsSave(t *testing.T) {
 	openSettings(t, m)
 
 	m.form.set("Mode", "proxy")
+	m.form.set("DNS strategy", "ipv4_only")
 	m.form.set("Mixed proxy port", "1234")
 
 	msg := runCmd(flowUpdate(m, flowKey("ctrl+s")))
@@ -326,6 +327,9 @@ func TestSettingsSave(t *testing.T) {
 	}
 	if p.Inbounds.Mixed.Port != 1234 || !p.Inbounds.Mixed.Enabled {
 		t.Fatalf("saved mixed inbound = %+v, want port 1234 enabled", p.Inbounds.Mixed)
+	}
+	if p.DNS.Strategy != "ipv4_only" {
+		t.Fatalf("saved dns strategy = %q, want ipv4_only", p.DNS.Strategy)
 	}
 	if m.form != nil {
 		t.Fatal("form still open after a successful save")

@@ -1069,6 +1069,8 @@ func (m *Model) openSettingsForm(doc api.ProfileDoc) {
 		{Kind: fText, Label: "HTTP proxy port", Note: "0 = off", Value: portValue(p.Inbounds.HTTP)},
 		{Kind: fText, Label: "SOCKS proxy port", Note: "0 = off", Value: portValue(p.Inbounds.Socks)},
 		{Kind: fInfo, Label: "DNS"},
+		{Kind: fSelect, Label: "DNS strategy", Value: strategyValue(p.DNS.Strategy),
+			Options: []string{"prefer_ipv4", "prefer_ipv6", "ipv4_only", "ipv6_only"}},
 	}
 
 	remoteIdx, directIdx := dnsIndexes(p)
@@ -1116,6 +1118,7 @@ func (m *Model) openSettingsForm(doc api.ProfileDoc) {
 		}
 		p.Engine.Mode = profile.Mode(f.value("Mode"))
 		p.Engine.LogLevel = f.value("Log level")
+		p.DNS.Strategy = f.value("DNS strategy")
 		p.Inbounds.TUN.Enabled = f.value("TUN enabled") == "yes"
 		p.Inbounds.TUN.MTU = atoiOr(f.value("TUN MTU"), p.Inbounds.TUN.MTU)
 		p.Inbounds.TUN.Stack = f.value("TUN stack")
@@ -1228,6 +1231,14 @@ func setPort(in *profile.PortInbound, text string) {
 	}
 	in.Port = n
 	in.Enabled = n > 0
+}
+
+// strategyValue shows an unset DNS strategy as the default the core gets.
+func strategyValue(s string) string {
+	if s == "" {
+		return "prefer_ipv4"
+	}
+	return s
 }
 
 // durationText is the form representation of a probe interval: 3m0s is
