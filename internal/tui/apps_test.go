@@ -73,6 +73,20 @@ func TestExecToEntry(t *testing.T) {
 	if id != "" || !strings.HasPrefix(entry, "/") {
 		t.Fatalf("sh entry = %q id = %q", entry, id)
 	}
+	// a symlinked launcher resolves to the real binary
+	dir := t.TempDir()
+	real := filepath.Join(dir, "real-browser")
+	if err := os.WriteFile(real, []byte("#!/bin/sh\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(dir, "browser")
+	if err := os.Symlink(real, link); err != nil {
+		t.Fatal(err)
+	}
+	entry, _ = execToEntry(link)
+	if entry != real {
+		t.Fatalf("symlink entry = %q, want %q", entry, real)
+	}
 	if entry, _ = execToEntry("no-such-binary-anywhere"); entry != "" {
 		t.Fatalf("missing binary resolved to %q", entry)
 	}

@@ -146,6 +146,11 @@ func execToEntry(line string) (entry, flatpakID string) {
 	if _, err := os.Stat(bin); err != nil {
 		return "", ""
 	}
+	// The process matcher compares /proc/<pid>/exe, which resolves symlinks:
+	// offer the real binary, not the launcher (chromium ships one).
+	if real, err := filepath.EvalSymlinks(bin); err == nil {
+		bin = real
+	}
 	return bin, ""
 }
 
