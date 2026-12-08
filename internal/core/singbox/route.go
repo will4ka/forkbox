@@ -29,6 +29,9 @@ func compileRules(in core.RenderInput, p *profile.Profile) (compiled, error) {
 	if err != nil {
 		return compiled{}, fmt.Errorf("singbox: load geo catalog: %w", err)
 	}
+	// IP-only rules resolve before matching. The resolver that serves direct
+	// answers is pinned to A records: a direct AAAA is a black hole whenever
+	// the host has no IPv6 route (proxy answers keep both families).
 	res, err := routing.Compile(p.Routing.Rules, routing.CompileOptions{
 		Catalog: catalog,
 		RuleSetPath: func(id string) string {
@@ -37,6 +40,7 @@ func compileRules(in core.RenderInput, p *profile.Profile) (compiled, error) {
 		DNSTag: func(rule routing.Rule) (string, error) {
 			return dnsServerFor(p, rule), nil
 		},
+		ResolveStrategy: resolveStrategy(p),
 	})
 	if err != nil {
 		return compiled{}, err
@@ -111,6 +115,17 @@ func dnsServerFor(p *profile.Profile, rule routing.Rule) string {
 // addresses the core needs before any outbound is chosen.
 func (r *renderer) defaultResolver() string {
 	return r.directResolver()
+}
+
+// resolveStrategy is the address family for the resolve action: A-only when
+// the profile has a direct resolver, the core default otherwise.
+func resolveStrategy(p *profile.Profile) string {
+	for _, s := range p.DNS.Servers {
+		if s.Detour == "" {
+			return "ipv4_only"
+		}
+	}
+	return ""
 }
 
 // directResolver is the first DNS server without a detour.

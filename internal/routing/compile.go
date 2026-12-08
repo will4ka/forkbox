@@ -26,6 +26,9 @@ type CompileOptions struct {
 	RuleSetPath func(id string) string
 	// DNSTag returns the DNS server tag for a rule with domain matchers.
 	DNSTag func(r Rule) (string, error)
+	// ResolveStrategy is the address family the resolve action resolves with
+	// ("ipv4_only", ...). Empty means the core default.
+	ResolveStrategy string
 }
 
 // Compile turns rules into core route rules and, for rules with domain
@@ -171,7 +174,11 @@ func Compile(rules []Rule, o CompileOptions) (Compiled, error) {
 		// see the address. It routes through the DNS rules, so matched domains
 		// keep their own resolver.
 		if needsResolve && tag != "" {
-			out.RouteRules = append(out.RouteRules, map[string]any{"action": "resolve"})
+			resolve := map[string]any{"action": "resolve"}
+			if o.ResolveStrategy != "" {
+				resolve["strategy"] = o.ResolveStrategy
+			}
+			out.RouteRules = append(out.RouteRules, resolve)
 		}
 		// One user rule with process matchers becomes one compiled rule per
 		// process kind: sing-box ANDs different fields of a rule, while the

@@ -134,7 +134,8 @@
         ]
       },
       {
-        "action": "resolve"
+        "action": "resolve",
+        "strategy": "ipv4_only"
       },
       {
         "domain_suffix": [

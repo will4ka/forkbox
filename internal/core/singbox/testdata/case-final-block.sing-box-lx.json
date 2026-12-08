@@ -157,7 +157,8 @@
         ]
       },
       {
-        "action": "resolve"
+        "action": "resolve",
+        "strategy": "ipv4_only"
       },
       {
         "ip_cidr": [
@@ -167,7 +168,8 @@
         "outbound": "direct"
       },
       {
-        "action": "resolve"
+        "action": "resolve",
+        "strategy": "ipv4_only"
       },
       {
         "outbound": "direct",
