@@ -287,7 +287,10 @@ func (m *Model) proxyListLines(w, h int) []string {
 			line1 += "  " + styleOK.Render("■")
 		}
 		meta := orDash(cleanName(e.Tag)) + " · " + e.Type + " · " + orDash(cleanName(e.Group))
-		line2 := "  " + styleDim.Render(trunc(meta, max(8, w-20))) + "  " + delayStyle(e.Delay) + " " + aliveStyle(e.Alive)
+		line2 := "  " + styleDim.Render(trunc(meta, max(8, w-20))) + "  " + delayStyle(e.Delay)
+		if dead := aliveStyle(e.Alive); dead != "" {
+			line2 += " " + dead
+		}
 		body = append(body, line1, line2)
 		ord++
 	}
@@ -332,10 +335,11 @@ func delayStyle(text string) string {
 	}
 }
 
-// aliveStyle marks reachability with a colored square.
+// aliveStyle marks reachability: live nodes stay clean (the delay carries
+// the state), dead ones get a dim marker.
 func aliveStyle(alive string) string {
 	if alive == "yes" {
-		return styleOK.Render("■")
+		return ""
 	}
 	return styleDim.Render("□")
 }
@@ -385,16 +389,15 @@ func (m *Model) groupsContent(w, h int) []string {
 func (m *Model) groupDetailContent(w, h int) []string {
 	g := m.groups[m.cursorGroups]
 	var lines []string
-	widths := []int{22, 20, 8, 6, 9}
+	widths := []int{22, 20, 8, 9}
 	rows := make([][]string, 0, len(g.Outbounds))
 	for _, tag := range g.Outbounds {
-		name, delay, alive, sel := "", delayStyle("—"), aliveStyle("no"), ""
+		name, delay, dead, sel := "", delayStyle("—"), "", ""
 		if n, ok := m.nodeByTag(tag); ok {
 			name = n.Name
 			delay = delayStyle(delayText(n.Delay))
-			alive = aliveStyle("no")
-			if n.Alive {
-				alive = aliveStyle("yes")
+			if !n.Alive {
+				dead = aliveStyle("no")
 			}
 			if n.Selected {
 				sel = styleOK.Render("■")
@@ -403,7 +406,7 @@ func (m *Model) groupDetailContent(w, h int) []string {
 		if sel == "" && tag == g.Selected {
 			sel = styleOK.Render("■")
 		}
-		rows = append(rows, []string{cleanName(tag), cleanName(name), delay, alive, sel})
+		rows = append(rows, []string{cleanName(tag), cleanName(name), delay, dead, sel})
 	}
 	lines = append(lines, styleDim.Render("Strategy: "+orDash(g.Strategy)+" · members: "+fmt.Sprint(len(g.Outbounds))))
 	lines = append(lines, "")
@@ -412,7 +415,7 @@ func (m *Model) groupDetailContent(w, h int) []string {
 	if tableH < 2 {
 		tableH = 2
 	}
-	table, _ := textTableWindow([]string{"Tag", "Name", "Delay", "Alive", "Selected"}, widths, rows, m.cursorDetail, w-4, tableH)
+	table, _ := textTableWindow([]string{"Tag", "Name", "Delay", "Dead", "Selected"}, widths, rows, m.cursorDetail, w-4, tableH)
 	lines = append(lines, table...)
 	return splitLines(renderBox("Group "+cleanName(g.Tag), w, h, lines))
 }
