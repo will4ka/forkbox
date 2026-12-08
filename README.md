@@ -50,7 +50,11 @@ yay -S forkbox-bin   # or the prebuilt package
 ```sh
 make build
 sudo make install
-sudo usermod -aG forkbox "$USER"   # access to the control socket
+```
+
+### Setup 
+```sh
+sudo usermod -aG forkbox "$USER"
 sudo systemctl enable --now forkbox
 ```
 
@@ -78,6 +82,6 @@ forkbox-cli up
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+[MIT](LICENSE)
 
 Copyright (c) 2026 FORKBOX contributors.
