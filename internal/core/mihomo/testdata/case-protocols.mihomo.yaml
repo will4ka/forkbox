@@ -125,7 +125,7 @@ proxies:
       port: 51820
       pre-shared-key: FpCyhws9B4MkdzGhRcOtIdZzQSrPnhWqFxQcmkS1FHU=
       private-key: mPvoNxt1cuFcDCnnD4CpnBXT1uchVW8tX0SH/AdM8V0=
-      public-key: aDkVwy1e2jVl0q8bVmVm5bU5bWdY1b0m0M0o0=
+      public-key: eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHg=
       server: 192.0.2.26
       type: wireguard
       udp: true

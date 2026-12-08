@@ -114,7 +114,7 @@ test_nodes:
       jmax: 70
       peers:
         - address: 192.0.2.30:51820
-          public_key: aDkVwy1e2jVl0q8bVmVm5bU5bWdY1b0m0M0o0=
+          public_key: eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHg=
   - tag: mieru
     name: Mieru
     source: "manual:mieru"

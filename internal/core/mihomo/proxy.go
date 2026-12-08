@@ -251,16 +251,6 @@ func defaultPath(p string) string {
 // as plain WireGuard.
 func (r *renderer) wireguard(n subscription.Node) (map[string]any, bool, error) {
 	ob := n.Outbound
-	// AmneziaWG is wireguard plus obfuscation parameters. mihomo has no
-	// AmneziaWG support: the handshake against such a server never completes,
-	// and the group would stick to a dead node. Exclude the node instead of
-	// degrading it silently.
-	for _, k := range awgKeys {
-		if _, ok := ob[k]; ok {
-			r.warn("node %s: AmneziaWG obfuscation is not supported by core %s, excluded from the build", n.Tag, r.ad.name)
-			return nil, false, nil
-		}
-	}
 	peers, _ := ob["peers"].([]any)
 	if len(peers) == 0 {
 		return nil, false, fmt.Errorf("node %q: wireguard has no peer", n.Tag)
@@ -303,6 +293,12 @@ func (r *renderer) wireguard(n subscription.Node) (map[string]any, bool, error) 
 	if psk := strVal(first["pre_shared_key"]); psk != "" {
 		p["pre-shared-key"] = psk
 	}
+	// AmneziaWG extras map onto mihomo's per-peer amnezia-wg-option: the
+	// fields pass through with the names mihomo wants, and version 3
+	// activates its modern engine.
+	if awg := amneziaOption(ob, first); awg != nil {
+		p["amnezia-wg-option"] = awg
+	}
 	if reserved := intList(first["reserved"]); len(reserved) > 0 {
 		p["reserved"] = reserved
 	}
@@ -332,6 +328,42 @@ func (r *renderer) wireguard(n subscription.Node) (map[string]any, bool, error) 
 		p["peers"] = list
 	}
 	return p, true, nil
+}
+
+// amneziaOption collects the AmneziaWG parameters of a wireguard node into
+// mihomo's amnezia-wg-option map: version 3 activates the modern engine,
+// header_protection_key becomes header-protection-key, and keepalive moves
+// into the option block when the profile set it. nil when the node is plain
+// WireGuard.
+func amneziaOption(ob, first map[string]any) map[string]any {
+	opt := map[string]any{"version": 3}
+	any := false
+	if v, ok := ob["header_protection_key"]; ok {
+		opt["header-protection-key"] = strVal(v)
+		any = true
+	}
+	for _, k := range []string{"jc", "jmin", "jmax", "s1", "s2", "s3", "s4", "h1", "h2", "h3", "h4"} {
+		if v, ok := ob[k]; ok {
+			if n := intVal(v); n != 0 {
+				opt[k] = n
+				any = true
+			}
+		}
+	}
+	for _, k := range []string{"random_trailers", "disable_cookies"} {
+		if v, ok := ob[k]; ok {
+			opt[strings.ReplaceAll(k, "_", "-")] = v == true || v == "true"
+			any = true
+		}
+	}
+	if ka := intVal(first["persistent_keepalive"]); ka > 0 {
+		opt["keepalive-timeout"] = ka
+		any = true
+	}
+	if !any {
+		return nil
+	}
+	return opt
 }
 
 // splitEndpoint turns the sing-box "host:port" peer address into mihomo's

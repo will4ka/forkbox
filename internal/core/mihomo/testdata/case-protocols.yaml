@@ -161,6 +161,6 @@ test_nodes:
       mtu: 1280
       peers:
         - address: 192.0.2.26:51820
-          public_key: aDkVwy1e2jVl0q8bVmVm5bU5bWdY1b0m0M0o0=
+          public_key: eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHg=
           allowed_ips: ["0.0.0.0/0", "::/0"]
           pre_shared_key: FpCyhws9B4MkdzGhRcOtIdZzQSrPnhWqFxQcmkS1FHU=
