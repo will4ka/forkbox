@@ -38,8 +38,8 @@ var tabHints = map[int][]keyHint{
 // page also carries the shared "←/→ Page" hint.
 var settingsHints = map[int][]keyHint{
 	settingsRouting: {
-		{"↑/↓", "Select"}, {"1-3", "Pane"}, {"n", "Add rule"}, {"enter", "Edit"},
-		{"d", "Delete"}, {"x", "Delete rule-set"}, {"J/K", "Move rule"}, {"f", "Cycle final"}, {"s", "Save profile"},
+		{"↑/↓", "Select"}, {"1-2", "Pane"}, {"n", "Add rule"}, {"enter", "Edit"},
+		{"d", "Delete"}, {"x", "Delete rule-set"}, {"J/K", "Move rule"}, {"f", "Cycle final"},
 		{"/", "Search"}, {"r", "Update rule-sets"}, {"D", "Geo pane"}, {"R", "Reload"},
 	},
 	settingsProfile: {

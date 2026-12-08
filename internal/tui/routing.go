@@ -17,12 +17,11 @@ import (
 // Panes of the Routing tab, in header order.
 const (
 	routingPaneRules = iota
-	routingPaneRule
 	routingPaneGeo
 )
 
 // routingPaneTitles are the pane names in pane order.
-var routingPaneTitles = []string{"Rules", "Rule editor", "Geo & rule-sets"}
+var routingPaneTitles = []string{"Rules", "Geo & rule-sets"}
 
 // routingModel is the state of the Routing tab. The profile is loaded as a
 // document, edited locally and written back on 's', so a half-finished edit
@@ -423,21 +422,15 @@ func (m *Model) handleRoutingKeys(k string) tea.Cmd {
 	switch m.routing.pane {
 	case routingPaneRules:
 		return m.handleRoutingRulesKeys(k)
-	case routingPaneRule:
-		return m.handleRoutingRulePaneKeys(k)
 	case routingPaneGeo:
 		return m.handleRoutingGeoKeys(k)
 	}
 	return nil
 }
 
-// setRoutingPane switches pane; the rule pane opens the form of the selected
-// rule, so moving into it is the same as pressing enter in the rules list.
+// setRoutingPane switches pane.
 func (m *Model) setRoutingPane(n int) tea.Cmd {
 	m.routing.pane = n
-	if n == routingPaneRule && m.routing.loaded && m.form == nil {
-		m.openRoutingRuleForm(m.routing.cursor)
-	}
 	return nil
 }
 
@@ -467,14 +460,17 @@ func (m *Model) handleRoutingRulesKeys(k string) tea.Cmd {
 	case "J":
 		if !r.moveRule(r.cursor, 1) {
 			m.flash("The rule is already last.")
+			return nil
 		}
+		return m.cmdRoutingSave()
 	case "K":
 		if !r.moveRule(r.cursor, -1) {
 			m.flash("The rule is already first.")
+			return nil
 		}
+		return m.cmdRoutingSave()
 	case "f":
 		m.flash("Final route: " + r.cycleFinal())
-	case "s":
 		return m.cmdRoutingSave()
 	case "u":
 		return nil
@@ -485,16 +481,6 @@ func (m *Model) handleRoutingRulesKeys(k string) tea.Cmd {
 		m.flash("Geo pane: enter downloads the highlighted catalog entry.")
 	case "R":
 		return m.cmdRoutingLoad()
-	}
-	return nil
-}
-
-func (m *Model) handleRoutingRulePaneKeys(k string) tea.Cmd {
-	switch k {
-	case "n":
-		m.openRoutingRuleForm(-1)
-	case "enter", "e":
-		m.openRoutingRuleForm(m.routing.cursor)
 	}
 	return nil
 }
@@ -549,8 +535,7 @@ func (m *Model) confirmDeleteRule(arg string) tea.Cmd {
 	if err != nil || !m.routing.deleteRule(idx) {
 		return nil
 	}
-	m.flash(fmt.Sprintf("Rule %d removed; press s to save the profile.", idx+1))
-	return nil
+	return m.cmdRoutingSave()
 }
 
 // Rule form.
@@ -621,10 +606,8 @@ func (m *Model) openRoutingRuleForm(idx int) {
 			return nil
 		}
 		m.routing.putRule(idx, next)
-		m.routing.pane = routingPaneRules
 		m.form = nil
-		m.flash(fmt.Sprintf("Rule %d ready; press s to save the profile.", m.routing.cursor+1))
-		return nil
+		return m.cmdRoutingSave()
 	}
 	m.form = f
 }

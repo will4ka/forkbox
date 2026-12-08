@@ -174,7 +174,7 @@ func TestRoutingGeoDownload(t *testing.T) {
 	m.settingsPage = settingsRouting
 	loadRouting(t, m)
 
-	flowUpdate(m, flowKey("3")) // the Geo pane
+	flowUpdate(m, flowKey("2")) // the Geo pane
 	cmd := flowUpdate(m, flowKey("enter"))
 	msg := runCmd(cmd)
 	flowUpdate(m, msg)
@@ -238,7 +238,7 @@ func TestRoutingSaveRejectsInvalidRule(t *testing.T) {
 	}
 }
 
-// TestRoutingPaneKeysMovePane switches the panes with 1/2/3; the arrows
+// TestRoutingPaneKeysMovePane switches the panes with 1/2; the arrows
 // always switch the Settings page.
 func TestRoutingPaneKeysMovePane(t *testing.T) {
 	f := &Fake{}
@@ -248,13 +248,13 @@ func TestRoutingPaneKeysMovePane(t *testing.T) {
 	m.settingsPage = settingsRouting
 	loadRouting(t, m)
 
-	flowUpdate(m, flowKey("3"))
+	flowUpdate(m, flowKey("2"))
 	if m.routing.pane != routingPaneGeo {
 		t.Fatalf("pane = %d, want %d", m.routing.pane, routingPaneGeo)
 	}
-	flowUpdate(m, flowKey("2"))
-	if m.routing.pane != routingPaneRule {
-		t.Fatalf("pane = %d, want %d", m.routing.pane, routingPaneRule)
+	flowUpdate(m, flowKey("1"))
+	if m.routing.pane != routingPaneRules {
+		t.Fatalf("pane = %d, want %d", m.routing.pane, routingPaneRules)
 	}
 }
 

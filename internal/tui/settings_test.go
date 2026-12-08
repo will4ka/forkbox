@@ -173,7 +173,7 @@ func TestProfileFormArrowsSwitchPages(t *testing.T) {
 	}
 }
 
-// TestRoutingPageDigitsSwitchPanes: on the Routing page 1-3 switch the panes
+// TestRoutingPageDigitsSwitchPanes: on the Routing page 1-2 switch the panes
 // instead of the tabs, and the arrows still switch the page.
 func TestRoutingPageDigitsSwitchPanes(t *testing.T) {
 	f := &Fake{}
@@ -184,8 +184,8 @@ func TestRoutingPageDigitsSwitchPanes(t *testing.T) {
 	m.routing.loaded = true
 
 	update(m, flowKey("2"))
-	if m.routing.pane != routingPaneRule {
-		t.Fatalf("pane = %d, want Rule", m.routing.pane)
+	if m.routing.pane != routingPaneGeo {
+		t.Fatalf("pane = %d, want Geo", m.routing.pane)
 	}
 	update(m, flowKey("1"))
 	if m.routing.pane != routingPaneRules {

@@ -54,8 +54,8 @@ func (m *Model) handleKey(k string) tea.Cmd {
 		return nil
 	}
 
-	if m.tab == tabSettings && m.settingsPage == settingsRouting && len(k) == 1 && k[0] >= '1' && k[0] <= '3' {
-		return m.handleRoutingKeys(k) // the routing panes own 1-3
+	if m.tab == tabSettings && m.settingsPage == settingsRouting && len(k) == 1 && k[0] >= '1' && k[0] <= '2' {
+		return m.handleRoutingKeys(k) // the routing panes own 1-2
 	}
 	if len(k) == 1 && k[0] >= '1' && k[0] < '1'+byte(tabCount) {
 		return m.setTab(int(k[0] - '1'))

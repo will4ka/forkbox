@@ -8,7 +8,7 @@ import (
 	"forkbox/internal/api"
 )
 
-// Routing tab: three panes switched with left/right or 1/2/3.
+// Routing tab: two panes switched with left/right or 1/2.
 
 // routingContent renders the inside of the body frame: the pane bar, the pane
 // body and the status line.
@@ -44,10 +44,10 @@ func (m *Model) routingStatusLine(w int) string {
 	switch {
 	case r.saveErr != "":
 		return styleErr.Render("Validation: " + r.saveErr)
-	case r.dirty:
-		return styleWarn.Render("Unsaved changes: press [s] to validate and save.")
 	case r.status != "":
 		return styleDim.Render(r.status)
+	case r.dirty:
+		return styleDim.Render("Saving…")
 	}
 	return ""
 }
@@ -64,8 +64,6 @@ func (m *Model) routingPaneBody(w, h int) []string {
 	switch m.routing.pane {
 	case routingPaneRules:
 		return m.routingRulesPane(w, h)
-	case routingPaneRule:
-		return m.routingRulePane(w, h)
 	case routingPaneGeo:
 		return m.routingGeoPane(w, h)
 	}
@@ -82,7 +80,7 @@ func (m *Model) routingRulesPane(w, h int) []string {
 		"",
 	}
 	tail := []string{"", styleDim.Render(
-		"n adds, enter edits, d deletes, J/K move the rule; the list is evaluated top to bottom."),
+		"n adds, enter edits, d deletes, J/K move the rule; changes save at once."),
 	}
 	rows := make([][]string, 0, len(r.rules()))
 	for i, rule := range r.rules() {
@@ -101,34 +99,6 @@ func (m *Model) routingRulesPane(w, h int) []string {
 	out = append(out, table...)
 	out = append(out, tail...)
 	return fitLines(out, w, h)
-}
-
-// routingRulePane is the editor pane: it shows the rule the form will write.
-func (m *Model) routingRulePane(w, h int) []string {
-	r := &m.routing
-	if m.form != nil {
-		return fitLines([]string{
-			styleDim.Render("The form is open above: ctrl+s saves, esc cancels."),
-		}, w, h)
-	}
-	i := r.cursor
-	rules := r.rules()
-	if i < 0 || i >= len(rules) {
-		return fitLines([]string{
-			styleDim.Render("No rule selected."),
-			"",
-			"Press n to add one, or pick a rule in the Rules pane and press enter.",
-		}, w, h)
-	}
-	rule := rules[i]
-	lines := []string{
-		styleFocused.Render(fmt.Sprintf("Rule %d of %d", i+1, len(rules))),
-		fieldLine("Matchers", ruleSummary(rule)),
-		fieldLine("Target", string(rule.Target)),
-		"",
-		styleDim.Render("Press enter to edit this rule, n to add one, s to save the profile."),
-	}
-	return fitLines(lines, w, h)
 }
 
 // routingGeoPane lists the installed rule-sets on top and the catalog entries

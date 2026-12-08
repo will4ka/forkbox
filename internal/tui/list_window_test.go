@@ -117,7 +117,7 @@ func TestRoutingGeoSearchFiltersCatalog(t *testing.T) {
 	m.tab = tabSettings
 	m.settingsPage = settingsRouting
 	loadRouting(t, m)
-	flowUpdate(m, flowKey("3"))
+	flowUpdate(m, flowKey("2"))
 
 	if got := len(m.routing.geoVisibleRows()); got != 4 { // installed plus three
 		t.Fatalf("geo rows = %d, want 4", got)
@@ -197,7 +197,7 @@ func TestRoutingGeoPaneKeepsCursorVisible(t *testing.T) {
 	m.tab = tabSettings
 	m.settingsPage = settingsRouting
 	loadRouting(t, m)
-	flowUpdate(m, flowKey("3"))
+	flowUpdate(m, flowKey("2"))
 	flowUpdate(m, flowKey("G"))
 
 	if got := m.routing.geoCursor; got != 99 {
