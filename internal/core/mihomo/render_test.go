@@ -237,9 +237,15 @@ func TestUnsupportedNodeSkipped(t *testing.T) {
 			}
 		}
 	}
-	awg := names["awg"]
-	if awg == nil || awg["type"] != "wireguard" {
-		t.Fatalf("AmneziaWG node must degrade to plain wireguard: %+v", awg)
+	if _, ok := names["awg"]; ok {
+		t.Fatal("AmneziaWG node must be excluded from proxies")
+	}
+	for _, g := range doc.ProxyGroups {
+		for _, m := range g.Proxies {
+			if m == "awg" {
+				t.Fatalf("group %s references the excluded AmneziaWG node", g.Name)
+			}
+		}
 	}
 	var awgWarn, mieruWarn bool
 	for _, w := range warns {

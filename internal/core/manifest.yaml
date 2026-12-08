@@ -81,23 +81,3 @@ cores:
         asset: mihomo-linux-arm64-v1.19.34.gz
         sha256: daaf78a6240a282cdfd75bcbf98fe321f6bd52765cc29e79f344191198f0b50f
         size: 20684679
-
-  - name: xray
-    title: Xray-core (experimental)
-    repo: XTLS/Xray-core
-    version: v26.11.9
-    license: MPL-2.0
-    recommended: false
-    experimental: true
-    features: [tun, http, socks, leastPing, grpc]
-    binary: xray
-    version_args: [version]
-    platforms:
-      linux-amd64:
-        asset: Xray-linux-64.zip
-        sha256: b651f7e1d9966ee2c1b1ee1bf8b52c72771824d3065dce96bbc8bcc19ed95f82
-        size: 16754078
-      linux-arm64:
-        asset: Xray-linux-arm64-v8a.zip
-        sha256: 64ed6858982a7f5eb85d88b811089063bd4f17561f4c8f44e0f1dc8e6f6430be
-        size: 15231921

@@ -18,7 +18,7 @@
                       │ fork/exec + config.json + control API ядра
         ┌─────────────┼──────────────┬───────────────┐
    ┌────┴─────┐  ┌────┴─────┐   ┌────┴─────┐   ┌─────┴────┐
-   │sing-box  │  │sing-box  │   │ hiddify  │   │  xray    │  ← активно ровно
+   │sing-box  │  │sing-box  │   │ hiddify  │                ← активно ровно
    │  -lx     │  │ upstream │   │ sing-box │   │          │    одно ядро
    └──────────┘  └──────────┘   └──────────┘   └──────────┘
                  /var/lib/forkbox/cores/<name>/<version>/
@@ -39,7 +39,7 @@ CLI для скриптов и TUI для людей, установка и пе
 | Компонент | Что это | Ответственность |
 |---|---|---|
 | `forkboxd` | демон, root, `forkbox.service` | профили, подписки, сеть, менеджер ядер, API |
-| ядро (`core`) | внешний бинарь: sing-box-lx / sing-box / hiddify-sing-box / xray | датаплейн: TUN, инбаунды, аутбаунды, балансер, health-check |
+| ядро (`core`) | внешний бинарь: sing-box-lx / sing-box / hiddify-sing-box | датаплейн: TUN, инбаунды, аутбаунды, балансер, health-check |
 | `forkbox-cli` | CLI (cobra), отдельный бинарь | команды и скрипты, `--json`, офлайн-генерация конфига |
 | `forkbox` | Bubble Tea, отдельный бинарь | TUI: статус, ноды, группы, настройки, экран «Ядра» |
 | Control API | HTTP/JSON на unix-сокете + SSE | единственный канал CLI/TUI → демон |
@@ -55,12 +55,12 @@ bubbletea; общий только `internal/api`.
 
 Демон не линкует ядро, а запускает его бинарём: пишет `config.json` в
 `/run/forkbox/cores/<name>/`, делает fork/exec, следит за процессом и читает
-статистику через control API ядра (clash API у семейства sing-box, gRPC у Xray).
+статистику через control API ядра (clash API у семейства sing-box).
 
 Почему не библиотека (пересмотрено из-за сменных ядер):
 
 - **Два sing-box-форка нельзя слинковать в один бинарь** — все они держат module
-  path `github.com/sagernet/sing-box`; Xray вообще другая модель конфига и API.
+  path `github.com/sagernet/sing-box`.
   Библиотечный путь жёстко фиксирует одно ядро.
 - **Скачивание и обновление ядра** не требует пересборки клиента и релиза.
 - **Изоляция**: падение или зависание ядра не роняет демон (надзор + backoff).
@@ -142,15 +142,6 @@ AmneziaWG-обфускации (такая нода рендерится обы�
 `load-balance` с `consistent-hashing` привязывает ключ к узлу, но пул живых нод
 не ведёт (аналога `pool`/`pool_tolerance` нет).
 
-### Xray-core — экспериментальное
-
-Своя модель конфига (не sing-box JSON), нативный `tun` inbound (Linux/macOS/
-Windows/FreeBSD), балансер в routing: `random`, `leastPing`, `leastLoad` +
-`observatory` для проб. Round-robin и sticky отсутствуют; `fallbackTag` — не
-failover. Статистика — gRPC API (`api` inbound + stats). Значит: отдельный
-рендерер конфига, отдельный клиент статистики и честная деградация стратегий
-(см. §7). Держим как эксперимент, не как MVP-путь.
-
 ## 4.1 Сменное ядро: контракт и менеджер
 
 Статическая часть адаптера (без процесса):
@@ -161,7 +152,7 @@ type Adapter interface {
     Capabilities() Caps                        // tun, http, socks, strategies, stats, delay test
     Render(p *profile.Profile) (cfg []byte, warnings []string, err error)
     Args(cfgPath string) []string              // ["run","-c",cfgPath] / ["-c",cfgPath]
-    Check(cfgPath string) error                // sing-box check / xray -test
+    Check(cfgPath string) error                // sing-box check / mihomo -t
 }
 ```
 
@@ -174,7 +165,6 @@ type Adapter interface {
 | sing-box-lx | ✓ | ✓ | `fastest` | `balancer` + `none` | `balancer` + hash | `failover` | clash API |
 | hiddify-sing-box | ✓ | ✓ | `lowest-delay` | `round-robin` | `sticky-sessions` | не заявлен | clash API |
 | mihomo | ✓ | ✓ | `url-test` | `load-balance` round-robin | `load-balance` consistent-hashing | `fallback` | clash API |
-| xray | ✓ (tun inbound) | ✓ | `leastPing` | `random` (приближение) | — | `fallbackTag` (не то же) | gRPC |
 
 Манифест рекомендуемых ядер вшит в клиент (`internal/core/manifest.yaml`):
 репозиторий, версия, шаблон asset'а под `linux/amd64`, sha256, лицензия, фичи.
@@ -207,7 +197,7 @@ type Adapter interface {
 Пользовательское ядро (`custom-cores.yaml`) — определение с полями `name`
 (строчные буквы, цифры, дефис; не совпадает с id манифеста), `title`,
 `renderer` (id существующего адаптера: `sing-box`, `sing-box-lx`,
-`hiddify-sing-box`, `xray`), `source` (`path` или `url`), `path` (абсолютный
+`hiddify-sing-box`), `source` (`path` или `url`), `path` (абсолютный
 путь к исполняемому файлу) либо `url` (http/https) с необязательным `sha256`,
 и `version_args` (по умолчанию `-v`). Ядро ведёт себя как ядро манифеста: его
 можно выбрать в профиле и сделать основным, версия читается запуском бинаря с
@@ -241,8 +231,8 @@ API для UI (добавляется к §6):
 2. **Рендерер ядра** — `Adapter.Render(profile) → config.json` для конкретного
    ядра. Семейство sing-box — один рендерер с гейтами по `Caps` (поля
    `mode`/`balancer` только для lx, `balancer`-outbound для hiddify, чистый
-   `urltest` для upstream). Xray — второй рендерер.
-3. **Проверка ядром** — `sing-box check` / `xray -test` до запуска. Своя схема не
+   `urltest` для upstream).
+3. **Проверка ядром** — `sing-box check` / `mihomo -t` до запуска. Своя схема не
    дублирует семантику ядра: ошибки приходят от него.
 4. **runtime** — конфиг запущенного процесса; в API отдаётся с вырезанными
    секретами (UUID/пароли/токены подписок).
@@ -387,9 +377,9 @@ block`, `routing list|move|toggle`. TUI: экран «Маршрутизация
 размера и возраста, кнопка скачивания с прогрессом из SSE. Форма добавления:
 тип → матчер → цель, внизу живой предпросмотр сгенерированного правила.
 
-Для xray geo-списки в таком виде не поддерживаются (у него свои `geoip.dat`/
-`geosite.dat`): предупреждение в UI и деградация до TLD/`geoip:cc`, если ядро
-умеет.
+Формат: sing-box `.srs` rule-set'ы с зеркалом в каталоге (для mihomo —
+`geoip.dat`/`geosite.dat` через geodata-mode): предупреждение в UI и деградация
+до TLD/`geoip:cc`, если ядро умеет.
 
 ### Наследие `parse-subscription`
 
@@ -397,7 +387,7 @@ block`, `routing list|move|toggle`. TUI: экран «Маршрутизация
 
 Берём:
 
-- парсеры URI (`vless/vmess/ss/trojan/hy2`) и конвертер Xray→sing-box — как корпус
+- парсеры URI (`vless/vmess/ss/trojan/hy2`) и конвертер форматов подписок — как корпус
   golden-тестов для Go-порта (M0), с их краевыми случаями;
 - `extract_links` — четыре формата подписки (raw, base64, Clash YAML, sing-box JSON);
 - классификацию direct/block/proxy из файлов — заготовка `routing`;
@@ -461,7 +451,7 @@ Unix-сокет `/run/forkbox/control.sock`, `root:forkbox 0660`, HTTP/1.1 + JSO
 Политика — в профиле, выбор ноды — в ядре. Один и тот же `strategy` разворачивается
 по-разному; если ядро не умеет — `warnings[]`, а не тихая подмена.
 
-| `strategy` | sing-box-lx | hiddify-sing-box | xray | sing-box |
+| `strategy` | sing-box-lx | hiddify-sing-box | sing-box |
 |---|---|---|---|---|
 | `fastest` | `mode: fastest` + `tolerance` | `balancer` + `lowest-delay` | `leastPing` + observatory | `urltest` |
 | `round-robin` | `mode: balancer`, `sticky_hash: ["none"]` | `balancer` + `round-robin` | `random` (приближение, warning) | — |
@@ -479,8 +469,8 @@ Unix-сокет `/run/forkbox/control.sock`, `root:forkbox 0660`, HTTP/1.1 + JSO
 - UDP/QUIC: сессия остаётся на одной ноде.
 - Пробы: URL (204), интервал, таймаут; рекорд задержки общий для ядра, поэтому
   ручной тест и провал соединения влияют на выбор группы.
-- Тест одной ноды: clash API `/proxies/{tag}/delay` у семейства sing-box; у xray —
-  пробы `observatory` (отдельного «дёрнуть ноду» API нет).
+- Тест одной ноды: clash API `/proxies/{tag}/delay` у семейства sing-box и у
+  mihomo.
 - Точный состав пула в lx (`GetPool`) отдаёт CommandClient под тегом
   `with_lx_command`; для MVP не обязателен — TUI живёт на задержках и выбранной
   ноде.
@@ -539,7 +529,7 @@ forkbox/
 ├── internal/state/     # активный профиль, applied revision, атомарные записи
 ├── internal/core/      # Adapter, Caps, манифест, installer, runner
 │   ├── singbox/        # рендерер семейства sing-box (lx/upstream/hiddify)
-│   ├── xray/           # рендерер + gRPC-статистика
+│   ├── mihomo/         # рендерер Clash.Meta
 │   └── clash/          # клиент clash API (трафик, задержки, соединения)
 ├── internal/configgen/ # профиль → Adapter.Render → config (общая обвязка)
 ├── internal/subscription/ # fetch, кэш, парсеры (порт parse-subscription)
@@ -563,7 +553,7 @@ forkbox/
 - `configgen`/рендереры: golden-тесты (profile → JSON) на каждое ядро, паритет с
   текущим `parse-subscription` для семейства sing-box.
 - `subscription`: табличные тесты парсеров (vless/vmess/ss/trojan/hy2/tuic,
-  base64/Clash/Xray/sing-box), включая битые ссылки.
+  base64/Clash/sing-box), включая битые ссылки.
 - `profiles`: сохранение не трогает ядро; `dirty` считается по ревизии;
   атомарная запись (kill -9); миграции `state.yaml`; удаление активного запрещено.
 - `routing`/`geo`: порядок правил и материализация пресетов; отсутствующий SRS
@@ -585,7 +575,7 @@ forkbox/
 | M2 | профили и переключение, подписки, ноды, группы, три стратегии, `/v1/*` + SSE, экран «Ядра» | fastest/round-robin/sticky на 3+ нодах; переключение профиля поднимает его ядро; `dirty` виден в TUI |
 | M3 | TUI: редакторы профиля, маршрутизации, инбаундов, DNS, geo-каталог, логи | всё из M1–M2 и загрузка списков делаются из TUI без CLI |
 | M4 | второе ядро (sing-box upstream) через тот же контракт; деградация стратегий | смена ядра из TUI без правки кода, warnings корректны |
-| M5 | xray (экспериментально), откат, маскировка, пакеты | смена ядра не ломает профиль; упавший конфиг откатывается |
+| M5 | откат, маскировка, пакеты | смена ядра не ломает профиль; упавший конфиг откатывается |
 
 ## 12. Решения и открытые вопросы
 
@@ -597,7 +587,7 @@ geo-списки, скачивание по кнопке.
 
 Открыто:
 
-1. Xray реально нужен аудитории или хватит семейства sing-box? Он тянет второй
+1. Что ещё нужно аудитории, если семейства sing-box хватает?
    рендерер + gRPC-статистику + вечную деградацию стратегий.
 2. Автообновление ядер: только кнопкой или ещё при старте демона (риск: подмена
    бинаря, который работает от root).
@@ -644,7 +634,7 @@ geo-списки, скачивание по кнопке.
 
 Код FORKBOX (демон, CLI, TUI, схемы, документация) — **MIT**, файл `LICENSE`.
 Ядра — отдельные процессы со своими лицензиями: sing-box, sing-box-lx и
-hiddify-sing-box — GPL-3.0, Xray-core — MPL-2.0. Демон их не линкует, только
+hiddify-sing-box — GPL-3.0. Демон их не линкует, только
 запускает и общается через конфиг и API, поэтому MIT клиента сохраняется
 (не юридическая консультация). Ядра качаются с релизов по кнопке; если ядро
 кладётся в один пакет с клиентом, к пакету прикладываются уведомления и исходники
@@ -661,4 +651,3 @@ geo-базы несут лицензии источников, они там ж�
   `docs/ParserConfig.md`, `docs/API.md`, `docs/ARCHITECTURE.md`
 - hiddify-sing-box — https://github.com/hiddify/hiddify-sing-box,
   балансер: https://hiddify.com/core/features/groups/balancer/
-- Xray-core — https://xtls.github.io (routing/balancer, tun inbound, api/stats)

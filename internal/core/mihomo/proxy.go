@@ -251,13 +251,14 @@ func defaultPath(p string) string {
 // as plain WireGuard.
 func (r *renderer) wireguard(n subscription.Node) (map[string]any, bool, error) {
 	ob := n.Outbound
-	// AmneziaWG is wireguard plus obfuscation parameters. The node keeps
-	// working as plain wireguard only if the server accepts an unobfuscated
-	// handshake; the loss is reported instead of silent.
+	// AmneziaWG is wireguard plus obfuscation parameters. mihomo has no
+	// AmneziaWG support: the handshake against such a server never completes,
+	// and the group would stick to a dead node. Exclude the node instead of
+	// degrading it silently.
 	for _, k := range awgKeys {
 		if _, ok := ob[k]; ok {
-			r.warn("node %s: AmneziaWG obfuscation is not supported by core %s, rendered as plain WireGuard", n.Tag, r.ad.name)
-			break
+			r.warn("node %s: AmneziaWG obfuscation is not supported by core %s, excluded from the build", n.Tag, r.ad.name)
+			return nil, false, nil
 		}
 	}
 	peers, _ := ob["peers"].([]any)

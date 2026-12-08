@@ -390,7 +390,7 @@ func TestManifestEmbedded(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{"sing-box-lx", "sing-box", "hiddify-sing-box", "xray"} {
+	for _, name := range []string{"sing-box-lx", "sing-box", "hiddify-sing-box"} {
 		c, ok := m.Get(name)
 		if !ok {
 			t.Fatalf("missing core %s", name)

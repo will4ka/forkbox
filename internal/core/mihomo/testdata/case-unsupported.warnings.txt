@@ -1,4 +1,4 @@
-node awg: AmneziaWG obfuscation is not supported by core mihomo, rendered as plain WireGuard
+node awg: AmneziaWG obfuscation is not supported by core mihomo, excluded from the build
 node mieru: type mieru is not supported by core mihomo, skipped
 rule-set tld-zw: mihomo has no TLD rule-set, skipped
 rule has no matcher mihomo can express, skipped
