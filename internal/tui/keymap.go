@@ -50,7 +50,7 @@ var settingsHints = map[int][]keyHint{
 	settingsProfiles: {{"↑/↓", "Select"}, {"enter", "Activate"}, {"n", "New"}, {"e", "Edit"}, {"c", "Clone"}, {"x", "Delete"}},
 	settingsCores:    {{"↑/↓", "Select"}, {"enter", "Use for profile"}, {"i", "Install"}, {"r", "Update"}, {"x", "Remove version"}, {"d", "Default"}},
 	settingsGroups:   {{"↑/↓", "Select"}, {"enter", "Open group"}},
-	settingsLayout:   {{"↑/↓", "Select"}, {"enter/space", "Toggle"}, {"J/K", "Move up/down"}},
+	settingsLayout:   {{"↑/↓", "Select"}, {"enter/space", "Toggle"}, {"J/K", "Move up/down"}}, // the last row is the action bar
 }
 
 // groupDetailHints are the keys inside an opened group.

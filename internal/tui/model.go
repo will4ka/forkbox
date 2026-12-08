@@ -109,6 +109,7 @@ type Model struct {
 	dashboardLayout []layoutBlock
 	dashboardCursor int
 	dashboardOffset int
+	hideHints       bool // the action bar is switched off in Settings → Layout
 	dashboardPath   string
 
 	groupDetail bool

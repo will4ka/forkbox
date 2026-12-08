@@ -14,6 +14,8 @@ import (
 
 type uiPreferences struct {
 	Blocks []layoutBlock `yaml:"blocks"`
+	// HideHints switches off the action bar; absent means shown.
+	HideHints bool `yaml:"hide_hints,omitempty"`
 }
 
 func (m *Model) initDashboardPreferences() {
@@ -56,6 +58,7 @@ func (m *Model) readDashboardPreferences() error {
 		}
 	}
 	m.dashboardLayout = layout
+	m.hideHints = prefs.HideHints
 	return nil
 }
 
@@ -66,7 +69,7 @@ func (m *Model) saveDashboardPreferences(layout []layoutBlock) error {
 	if m.dashboardPath == "" {
 		return errors.New("no user configuration directory")
 	}
-	data, err := yaml.Marshal(uiPreferences{Blocks: layout})
+	data, err := yaml.Marshal(uiPreferences{Blocks: layout, HideHints: m.hideHints})
 	if err != nil {
 		return err
 	}

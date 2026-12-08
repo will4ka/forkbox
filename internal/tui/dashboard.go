@@ -52,10 +52,14 @@ func (m *Model) dashboardEnabled(id string) bool {
 	return false
 }
 
+// The Layout page lists the dashboard blocks and, as the last row, the
+// action bar; the cursor may sit on any of them.
+func (m *Model) layoutRowCount() int { return len(m.dashboardLayout) + 1 }
+
 func (m *Model) editDashboard(k string) tea.Cmd {
 	i := m.dashboardCursor
 	layout := slices.Clone(m.dashboardLayout)
-	last := len(layout) - 1
+	last := m.layoutRowCount() - 1
 	switch k {
 	case "up", "down":
 		d := 1
@@ -65,8 +69,15 @@ func (m *Model) editDashboard(k string) tea.Cmd {
 		m.dashboardCursor = clamp(i+d, 0, last)
 		return nil
 	case "enter", " ":
+		if i == len(layout) {
+			m.hideHints = !m.hideHints
+			break
+		}
 		layout[i].Enabled = !layout[i].Enabled
 	case "J", "K":
+		if i >= len(layout) {
+			return nil
+		}
 		j := i + 1
 		if k == "J" {
 			j = i - 1
@@ -90,31 +101,38 @@ func (m *Model) editDashboard(k string) tea.Cmd {
 }
 
 func (m *Model) dashboardLayoutLines(h int) []string {
-	first := clamp(m.dashboardCursor-h+1, 0, max(0, len(m.dashboardLayout)-h))
 	var lines []string
-	for i, b := range m.dashboardLayout[first:] {
+	for i, b := range m.dashboardLayout {
 		for _, spec := range dashboardBlocks {
 			if spec.id != b.ID {
 				continue
 			}
-			mark, cursor := "□", " "
-			if b.Enabled {
-				mark = "■"
-			}
-			if i+first == m.dashboardCursor {
-				cursor = ">"
-			}
-			row := fmt.Sprintf("%s %s %d. %s", cursor, mark, b.Order, spec.title)
-			if cursor == ">" {
-				row = styleOK.Render(row)
-			}
-			lines = append(lines, row+"  "+styleDim.Render(spec.description))
+			lines = append(lines, layoutRow(i == m.dashboardCursor, b.Enabled, fmt.Sprintf("%d. %s", b.Order, spec.title), spec.description))
 		}
 	}
+	lines = append(lines, "", layoutRow(m.dashboardCursor == len(m.dashboardLayout), !m.hideHints, "Action bar", "keys of the current screen; ? shows them any time"))
 	if h > len(lines)+1 {
 		lines = append(lines, "", styleDim.Render("Changes save immediately."))
 	}
-	return lines
+	first := clamp(m.dashboardCursor-h+1, 0, max(0, len(lines)-h))
+	return lines[first:min(first+h, len(lines))]
+}
+
+// layoutRow is one toggleable line of the Layout page: cursor, square mark,
+// title and a dim description.
+func layoutRow(cursor, on bool, title, description string) string {
+	mark, cur := "□", " "
+	if on {
+		mark = "■"
+	}
+	if cursor {
+		cur = ">"
+	}
+	row := fmt.Sprintf("%s %s %s", cur, mark, title)
+	if cursor {
+		row = styleOK.Render(row)
+	}
+	return row + "  " + styleDim.Render(description)
 }
 
 type dashboardSlot struct {

@@ -37,7 +37,9 @@ func (m *Model) View() string {
 		lines = append(lines, splitLines(frame)...)
 	}
 
-	lines = append(lines, m.infoLine(w))
+	if info := m.infoLine(w); info != "" || !m.hideHints {
+		lines = append(lines, info)
+	}
 	lines = append(lines, hintLines...)
 
 	out := padWidth(strings.Join(lines, "\n"), w)
@@ -60,6 +62,9 @@ func (m *Model) screenChrome(w, h int) (tabs, hintLines []string, bodyH int) {
 
 	hints := m.screenHints()
 	hintLines = splitLines(wrapHints(w, hints))
+	if m.hideHints {
+		hintLines = nil
+	}
 	if len(tabs) > 1 && h-1-len(tabs)-1-len(hintLines) < 3 {
 		tabs = tabs[:1]
 	}
