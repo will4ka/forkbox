@@ -429,8 +429,10 @@ func TestRenderNodeDNSOverride(t *testing.T) {
 	}
 }
 
-// The core must leave the system resolver alone in TUN mode.
-func TestRenderTUNLeavesSystemDNS(t *testing.T) {
+// The core must take over the system resolver in TUN mode: per-rule address
+// families (ipv4_only for direct answers) only reach the apps when their
+// queries flow through the core.
+func TestRenderTUNTakesSystemDNS(t *testing.T) {
 	p := baseProfile()
 	p.Engine.Mode = "tun"
 	nodes := []subscription.Node{vlessNode("a", "sub:work")}
@@ -439,14 +441,8 @@ func TestRenderTUNLeavesSystemDNS(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		var cfg struct {
-			Inbounds []map[string]any `json:"inbounds"`
-		}
-		if err := json.Unmarshal(buf, &cfg); err != nil {
-			t.Fatal(err)
-		}
-		if cfg.Inbounds[0]["dns_mode"] != "disabled" {
-			t.Fatalf("%s: tun inbound dns_mode = %v, want disabled", name, cfg.Inbounds[0]["dns_mode"])
+		if bytes.Contains(buf, []byte("dns_mode")) {
+			t.Fatalf("%s: tun inbound still pins dns_mode:\n%s", name, buf)
 		}
 	}
 	buf, _, err := adapterByName(t, CoreHiddify).Render(core.RenderInput{Profile: p, Nodes: nodes})

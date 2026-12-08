@@ -491,11 +491,12 @@ Unix-сокет `/run/forkbox/control.sock`, `root:forkbox 0660`, HTTP/1.1 + JSO
 ## 8. Сеть, права, файлы
 
 Режимы: `tun` (весь трафик, root + CAP_NET_ADMIN) и `proxy` (только
-mixed/http/socks порты, можно без TUN). TUN — основной; DNS перехватывается
-правилом `hijack-dns`, системный резолвер не трогаем. Для этого tun-инбаунд
-рендерится с `dns_mode: disabled`: без него sing-tun при `auto_route` сам
-прописывает линки через `resolvectl` (`~.` на TUN-адрес), и системный DNS
-оказывается заложником DNS ядра.
+mixed/http/socks порты, можно без TUN). TUN — основной; при `auto_route`
+sing-tun сам прописывает системному резолверу TUN-линк (`resolvectl dns/domain
+~.`), поэтому все системные запросы идут через ядро: это делает осмысленными
+пер-правильные семейства адресов (`ipv4_only` у direct-ответов гасит AAAA,
+иначе приложения получают v6 от DNS провайдера мимо ядра и падают на direct
+без IPv6-маршрута). Правило `hijack-dns` ловит оставшиеся udp/tcp:53.
 
 MVP — Linux x86_64 (Arch/deb/rpm), статический демон (`CGO_ENABLED=0`); ядра —
 готовые релизы под linux/amd64 (arm64 позже, манифест уже per-arch).
