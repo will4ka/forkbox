@@ -5,6 +5,7 @@ import (
 	"net"
 	"strconv"
 	"strings"
+	"time"
 
 	"gopkg.in/yaml.v3"
 
@@ -23,7 +24,7 @@ const (
 
 const (
 	defaultTestURL      = "https://www.gstatic.com/generate_204"
-	groupTestInterval   = 300
+	groupTestInterval   = 300 // seconds, when the profile leaves the interval unset
 	defaultTolerance    = 50
 	defaultLoadStrategy = "round-robin"
 )
@@ -439,6 +440,15 @@ func (r *renderer) groups() ([]proxyGroup, error) {
 	return out, nil
 }
 
+// testInterval is the probe interval of a group in the seconds mihomo wants:
+// the one from the profile, the default otherwise.
+func testInterval(d profile.Duration) int {
+	if secs := int(time.Duration(d) / time.Second); secs > 0 {
+		return secs
+	}
+	return groupTestInterval
+}
+
 // groupPair builds the select group and its balancing subgroup.
 func (r *renderer) groupPair(tag string, strategy profile.Strategy, test profile.TestOptions, bal profile.BalancerOptions, members []string) ([]proxyGroup, error) {
 	if r.ad.caps.Supports(strategy) == core.Unsupported {
@@ -454,7 +464,7 @@ func (r *renderer) groupPair(tag string, strategy profile.Strategy, test profile
 	if g.URL == "" {
 		g.URL = defaultTestURL
 	}
-	g.Interval = groupTestInterval
+	g.Interval = testInterval(test.Interval)
 	switch strategy {
 	case profile.Fastest:
 		g.Type = "url-test"

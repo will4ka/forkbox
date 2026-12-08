@@ -126,8 +126,8 @@ clash API семейства sing-box, `dns` с `enhanced-mode: redir-host` (fak
 Группы зеркалят структуру sing-box: `select` на профильную группу (первым
 идёт авто-подгруппа `<tag>-auto`), авто-подгруппа — `url-test` (fastest,
 tolerance), `fallback` (failover) или `load-balance` со стратегией
-`round-robin`/`consistent-hashing` (sticky), `interval: 300`, url
-`https://www.gstatic.com/generate_204`. Правила транслируются по порядку:
+`round-robin`/`consistent-hashing` (sticky), интервал и url пробы из
+`groups[].test` (дефолт 3m и `https://www.gstatic.com/generate_204`). Правила транслируются по порядку:
 `DOMAIN-SUFFIX/KEYWORD/REGEX`, `IP-CIDR`/`IP-CIDR6` (+`no-resolve`, когда
 sing-box не просит резолвить), `GEOIP,xx` из `geoip-xx` и `GEOSITE,...` из
 `geosite-...`, финал — `MATCH,<target>`.

@@ -83,7 +83,7 @@ proxy-groups:
         - work-ss
         - home
       url: https://www.gstatic.com/generate_204
-      interval: 300
+      interval: 180
       strategy: consistent-hashing
       lazy: true
 rules:

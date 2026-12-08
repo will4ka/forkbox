@@ -3,6 +3,7 @@ package mihomo
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"gopkg.in/yaml.v3"
 
@@ -52,11 +53,12 @@ func TestGroups(t *testing.T) {
 		typ      string
 		strategy string
 		lazy     bool
+		interval int
 	}{
-		{"fastest", "url-test", "", false},
-		{"failover", "fallback", "", false},
-		{"round-robin", "load-balance", "round-robin", true},
-		{"sticky", "load-balance", "consistent-hashing", true},
+		{"fastest", "url-test", "", false, 300},
+		{"failover", "fallback", "", false, 180},
+		{"round-robin", "load-balance", "round-robin", true, 180},
+		{"sticky", "load-balance", "consistent-hashing", true, 180},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -75,7 +77,8 @@ func TestGroups(t *testing.T) {
 			if auto.Name != "proxy-auto" || auto.Type != c.typ || auto.Strategy != c.strategy || auto.Lazy != c.lazy {
 				t.Fatalf("auto group = %+v", auto)
 			}
-			if auto.Interval != 300 || auto.URL != "https://www.gstatic.com/generate_204" {
+			// case-fastest sets test.interval: 5m, the others keep the default 3m.
+			if auto.Interval != c.interval || auto.URL != "https://www.gstatic.com/generate_204" {
 				t.Fatalf("auto test = %+v", auto)
 			}
 			// Every member must exist as a proxy.
@@ -348,6 +351,53 @@ func TestDisabledMembers(t *testing.T) {
 	if _, _, err := Adapters()[0].Render(core.RenderInput{Profile: p, Nodes: nodes}); err == nil ||
 		!strings.Contains(err.Error(), "has no supported members") {
 		t.Fatalf("a group left without enabled members must error, got %v", err)
+	}
+}
+
+// TestGroupIntervalFollowsProfile: the probe interval of the auto group is
+// the one from the profile, the default only when it is unset.
+func TestGroupIntervalFollowsProfile(t *testing.T) {
+	for _, tc := range []struct {
+		interval profile.Duration
+		want     int
+	}{
+		{0, groupTestInterval},
+		{profile.Duration(2 * time.Minute), 120},
+		{profile.Duration(45 * time.Second), 45},
+	} {
+		p := profile.Default("t")
+		p.Groups[0].Test.Interval = tc.interval
+		p.Groups[0].Members = []string{"manual:home"}
+		nodes := []subscription.Node{{Tag: "home-x", Name: "home", Source: "manual:home", Protocol: "vless", Outbound: map[string]any{
+			"type": "vless", "server": "192.0.2.1", "server_port": 443,
+			"uuid": "00000000-0000-0000-0000-000000000001",
+		}}}
+		cfg, _, err := Adapters()[0].Render(core.RenderInput{Profile: p, Nodes: nodes})
+		if err != nil {
+			t.Fatalf("interval %v: %v", tc.interval, err)
+		}
+		var doc struct {
+			Groups []struct {
+				Name     string `yaml:"name"`
+				Interval int    `yaml:"interval"`
+			} `yaml:"proxy-groups"`
+		}
+		if err := yaml.Unmarshal(cfg, &doc); err != nil {
+			t.Fatal(err)
+		}
+		found := false
+		for _, g := range doc.Groups {
+			if g.Name != p.Groups[0].Tag+"-auto" {
+				continue
+			}
+			found = true
+			if g.Interval != tc.want {
+				t.Fatalf("interval %v: group interval = %d, want %d", tc.interval, g.Interval, tc.want)
+			}
+		}
+		if !found {
+			t.Fatalf("interval %v: auto group is missing:\n%s", tc.interval, cfg)
+		}
 	}
 }
 

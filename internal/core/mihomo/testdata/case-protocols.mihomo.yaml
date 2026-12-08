@@ -152,7 +152,7 @@ proxy-groups:
         - tuic
         - wg
       url: https://www.gstatic.com/generate_204
-      interval: 300
+      interval: 180
       tolerance: 50
 rules:
     - MATCH,proxy

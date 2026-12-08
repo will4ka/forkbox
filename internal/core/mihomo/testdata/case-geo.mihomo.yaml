@@ -81,7 +81,7 @@ proxy-groups:
         - work-vless
         - work-ss
       url: https://www.gstatic.com/generate_204
-      interval: 300
+      interval: 180
       tolerance: 50
 rules:
     - OR,((GEOSITE,category-ru),(GEOIP,RU)),DIRECT
