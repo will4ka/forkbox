@@ -237,21 +237,20 @@ func TestUnsupportedNodeSkipped(t *testing.T) {
 			}
 		}
 	}
-	awg := names["awg"]
-	if awg == nil || awg["type"] != "wireguard" {
-		t.Fatalf("AmneziaWG node must render as wireguard with amnezia-wg-option: %+v", awg)
+	if _, ok := names["awg"]; ok {
+		t.Fatal("AmneziaWG node must be excluded from proxies")
 	}
-	if _, ok := awg["amnezia-wg-option"]; !ok {
-		t.Fatalf("AmneziaWG node lost its amnezia-wg-option: %+v", awg)
-	}
-	var mieruWarn bool
+	var awgWarn, mieruWarn bool
 	for _, w := range warns {
 		if strings.Contains(w, "AmneziaWG") {
-			t.Fatalf("AmneziaWG must not warn anymore: %v", warns)
+			awgWarn = true
 		}
 		if strings.Contains(w, "mieru") {
 			mieruWarn = true
 		}
+	}
+	if !awgWarn || !mieruWarn {
+		t.Fatalf("warnings = %v", warns)
 	}
 	if !mieruWarn {
 		t.Fatalf("warnings = %v", warns)

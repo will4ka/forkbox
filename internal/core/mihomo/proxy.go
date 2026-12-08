@@ -9,15 +9,6 @@ import (
 	"forkbox/internal/subscription"
 )
 
-// awgKeys are the AmneziaWG obfuscation fields the wireguard outbound may
-// carry. Mihomo has no AmneziaWG support, so such a node is skipped.
-var awgKeys = []string{
-	"jc", "jmin", "jmax", "s1", "s2", "s3", "s4",
-	"h1", "h2", "h3", "h4", "header_protection_key",
-	"reject_after_time", "keepalive_timeout", "max_handshake_attempts",
-	"random_trailers", "disable_cookies",
-}
-
 // proxies converts every node into a mihomo proxy object. Nodes the core
 // cannot express are left out with a warning and never reach a group.
 func (r *renderer) proxies() ([]map[string]any, error) {
@@ -251,6 +242,15 @@ func defaultPath(p string) string {
 // as plain WireGuard.
 func (r *renderer) wireguard(n subscription.Node) (map[string]any, bool, error) {
 	ob := n.Outbound
+	// Mihomo's AWG 3 engine completes the handshake but never carries data
+	// against Amnezia 3.x servers (checked 1.19.34 and alpha-8800161): url-test
+	// would stick to such a zombie. Exclude the node instead of rendering it.
+	for _, k := range []string{"jc", "jmin", "jmax", "header_protection_key"} {
+		if _, ok := ob[k]; ok {
+			r.warn("node %s: AmneziaWG does not carry data in core %s, excluded from the build", n.Tag, r.ad.name)
+			return nil, false, nil
+		}
+	}
 	peers, _ := ob["peers"].([]any)
 	if len(peers) == 0 {
 		return nil, false, fmt.Errorf("node %q: wireguard has no peer", n.Tag)
@@ -293,12 +293,6 @@ func (r *renderer) wireguard(n subscription.Node) (map[string]any, bool, error) 
 	if psk := strVal(first["pre_shared_key"]); psk != "" {
 		p["pre-shared-key"] = psk
 	}
-	// AmneziaWG extras map onto mihomo's per-peer amnezia-wg-option: the
-	// fields pass through with the names mihomo wants, and version 3
-	// activates its modern engine.
-	if awg := amneziaOption(ob, first); awg != nil {
-		p["amnezia-wg-option"] = awg
-	}
 	if reserved := intList(first["reserved"]); len(reserved) > 0 {
 		p["reserved"] = reserved
 	}
@@ -328,42 +322,6 @@ func (r *renderer) wireguard(n subscription.Node) (map[string]any, bool, error) 
 		p["peers"] = list
 	}
 	return p, true, nil
-}
-
-// amneziaOption collects the AmneziaWG parameters of a wireguard node into
-// mihomo's amnezia-wg-option map: version 3 activates the modern engine,
-// header_protection_key becomes header-protection-key, and keepalive moves
-// into the option block when the profile set it. nil when the node is plain
-// WireGuard.
-func amneziaOption(ob, first map[string]any) map[string]any {
-	opt := map[string]any{"version": 3}
-	any := false
-	if v, ok := ob["header_protection_key"]; ok {
-		opt["header-protection-key"] = strVal(v)
-		any = true
-	}
-	for _, k := range []string{"jc", "jmin", "jmax", "s1", "s2", "s3", "s4", "h1", "h2", "h3", "h4"} {
-		if v, ok := ob[k]; ok {
-			if n := intVal(v); n != 0 {
-				opt[k] = n
-				any = true
-			}
-		}
-	}
-	for _, k := range []string{"random_trailers", "disable_cookies"} {
-		if v, ok := ob[k]; ok {
-			opt[strings.ReplaceAll(k, "_", "-")] = v == true || v == "true"
-			any = true
-		}
-	}
-	if ka := intVal(first["persistent_keepalive"]); ka > 0 {
-		opt["keepalive-timeout"] = ka
-		any = true
-	}
-	if !any {
-		return nil
-	}
-	return opt
 }
 
 // splitEndpoint turns the sing-box "host:port" peer address into mihomo's
