@@ -9,6 +9,7 @@ import (
 
 	"forkbox/internal/core"
 	"forkbox/internal/profile"
+	"forkbox/internal/routing"
 	"forkbox/internal/subscription"
 )
 
@@ -351,6 +352,49 @@ func TestDisabledMembers(t *testing.T) {
 	if _, _, err := Adapters()[0].Render(core.RenderInput{Profile: p, Nodes: nodes}); err == nil ||
 		!strings.Contains(err.Error(), "has no supported members") {
 		t.Fatalf("a group left without enabled members must error, got %v", err)
+	}
+}
+
+// TestProcessRules: a process rule renders as PROCESS-NAME, PROCESS-PATH and
+// PROCESS-PATH-REGEX lines; values of one field are ORed.
+func TestProcessRules(t *testing.T) {
+	p := profile.Default("t")
+	p.Groups[0].Members = []string{"manual:home"}
+	p.Routing.Rules = []routing.Rule{{
+		ID:      "apps",
+		Process: []string{"curl", "/usr/bin/wget", "/usr/lib/firefox/"},
+		Target:  routing.Direct,
+	}}
+	nodes := []subscription.Node{{Tag: "home-x", Name: "home", Source: "manual:home", Protocol: "vless", Outbound: map[string]any{
+		"type": "vless", "server": "192.0.2.1", "server_port": 443,
+		"uuid": "00000000-0000-0000-0000-000000000001",
+	}}}
+	cfg, warnings, err := Adapters()[0].Render(core.RenderInput{Profile: p, Nodes: nodes})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc struct {
+		Rules []string `yaml:"rules"`
+	}
+	if err := yaml.Unmarshal(cfg, &doc); err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]bool{
+		"PROCESS-NAME,curl,DIRECT":                     true,
+		"PROCESS-PATH,/usr/bin/wget,DIRECT":            true,
+		"PROCESS-PATH-REGEX,^/usr/lib/firefox/,DIRECT": true,
+	}
+	var got int
+	for _, line := range doc.Rules {
+		if want[line] {
+			got++
+		}
+	}
+	if got != len(want) {
+		t.Fatalf("process rules = %v (want %d):\n%s", doc.Rules, len(want), cfg)
+	}
+	if len(warnings) != 0 {
+		t.Fatalf("unexpected warnings: %v", warnings)
 	}
 }
 

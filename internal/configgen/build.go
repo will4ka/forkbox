@@ -3,6 +3,8 @@ package configgen
 import (
 	"errors"
 	"fmt"
+	"os"
+	"strings"
 
 	"forkbox/internal/core"
 	"forkbox/internal/profile"
@@ -54,5 +56,40 @@ func Build(p *profile.Profile, subNodes map[string][]subscription.Node, o Option
 	if err != nil {
 		return nil, fmt.Errorf("configgen: render: %w", err)
 	}
+	warnings = append(warnings, processWarnings(p)...)
 	return &BuildResult{Config: cfg, Warnings: warnings, Nodes: nodes}, nil
+}
+
+// processWarnings checks the process matchers of routing rules: a path that
+// does not exist on this machine is almost certainly a typo, and in proxy mode
+// only the apps that use the local proxy themselves can be matched.
+func processWarnings(p *profile.Profile) []string {
+	var out []string
+	// Process matchers only matter when at least one rule carries one: in
+	// proxy mode the scope is narrower than in TUN.
+	hasProcess := false
+	for _, r := range p.Routing.Rules {
+		if !r.Disabled && len(r.Process) > 0 {
+			hasProcess = true
+			break
+		}
+	}
+	for _, r := range p.Routing.Rules {
+		if r.Disabled {
+			continue
+		}
+		for _, e := range r.Process {
+			e = strings.TrimSpace(e)
+			if e == "" || !strings.Contains(e, "/") || strings.HasSuffix(e, "/") {
+				continue
+			}
+			if _, err := os.Stat(e); err != nil {
+				out = append(out, fmt.Sprintf("rule %s: process path %q does not exist on this machine", r.ID, e))
+			}
+		}
+	}
+	if hasProcess && p.Engine.Mode != profile.ModeTUN {
+		out = append(out, "process matchers reach only the apps that use the local proxy themselves")
+	}
+	return out
 }

@@ -289,6 +289,9 @@ func matchers(r routing.Rule) string {
 	if len(r.Protocol) > 0 {
 		parts = append(parts, "proto:"+strings.Join(r.Protocol, ","))
 	}
+	if len(r.Process) > 0 {
+		parts = append(parts, "app:"+strings.Join(r.Process, ","))
+	}
 	if len(parts) == 0 {
 		return "—"
 	}

@@ -31,6 +31,87 @@ func baseProfile() *profile.Profile {
 	return p
 }
 
+// routedRule is the subset of a sing-box route rule the tests look at.
+type routedRule struct {
+	ProcessName      []string `json:"process_name"`
+	ProcessPath      []string `json:"process_path"`
+	ProcessPathRegex []string `json:"process_path_regex"`
+	Outbound         string   `json:"outbound"`
+}
+
+// TestProcessRules: a process rule renders the three process matchers and
+// turns find_process on; without such rules the search stays off.
+func TestProcessRules(t *testing.T) {
+	render := func(rules []routing.Rule) ([]map[string]any, bool, error) {
+		p := baseProfile()
+		p.Routing.Rules = rules
+		cfg, _, err := adapterByName(t, CoreLX).Render(core.RenderInput{Profile: p, Nodes: []subscription.Node{vlessNode("x", "sub:work")}})
+		if err != nil {
+			return nil, false, err
+		}
+		var doc struct {
+			Route struct {
+				FindProcess bool         `json:"find_process"`
+				Rules       []routedRule `json:"rules"`
+			} `json:"route"`
+		}
+		if err := json.Unmarshal(cfg, &doc); err != nil {
+			return nil, false, err
+		}
+		var hits []map[string]any
+		for _, r := range doc.Route.Rules {
+			if len(r.ProcessName)+len(r.ProcessPath)+len(r.ProcessPathRegex) > 0 {
+				raw, _ := json.Marshal(r)
+				var m map[string]any
+				if json.Unmarshal(raw, &m) == nil {
+					hits = append(hits, m)
+				}
+			}
+		}
+		return hits, doc.Route.FindProcess, nil
+	}
+	hits, find, err := render(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if find || hits != nil {
+		t.Fatalf("no process rules expected, find_process = %v hits = %v", find, hits)
+	}
+	hits, find, err = render([]routing.Rule{{
+		ID:      "apps",
+		Process: []string{"curl", "/usr/bin/wget", "/usr/lib/firefox/"},
+		Target:  routing.Direct,
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// One compiled rule per process kind, each pointing at the target; the
+	// process search is on only because the rules need it.
+	if !find {
+		t.Fatal("find_process = false, want true")
+	}
+	if len(hits) != 3 {
+		t.Fatalf("process rules = %d, want 3: %v", len(hits), hits)
+	}
+	want := []struct {
+		key  string
+		list []string
+	}{
+		{"process_name", []string{"curl"}},
+		{"process_path", []string{"/usr/bin/wget"}},
+		{"process_path_regex", []string{"^/usr/lib/firefox/"}},
+	}
+	for i, w := range want {
+		got, _ := hits[i][w.key].([]any)
+		if len(got) != 1 || got[0] != w.list[0] {
+			t.Fatalf("rule %d %s = %v, want %v", i, w.key, hits[i][w.key], w.list)
+		}
+		if hits[i]["outbound"] != "direct" {
+			t.Fatalf("rule %d outbound = %v", i, hits[i]["outbound"])
+		}
+	}
+}
+
 // TestRenderDisabledMembers: a switched-off subscription or manual node is
 // dropped from every group, even when its nodes are still in the input.
 func TestRenderDisabledMembers(t *testing.T) {

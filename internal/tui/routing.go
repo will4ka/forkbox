@@ -590,6 +590,7 @@ func (m *Model) openRoutingRuleForm(idx int) {
 		{Kind: fText, Label: "IP CIDR", Note: "10.0.0.0/8, one per line", Value: joinValues(rule.IPCIDR)},
 		{Kind: fMulti, Label: "Rule sets", Note: "enter opens the catalog", Value: joinValues(rule.RuleSet), Choices: m.ruleSetChoices()},
 		{Kind: fMulti, Label: "Protocols", Note: "sniffed protocols", Value: strings.Join(rule.Protocol, ", "), Split: ", ", Options: sniffProtocols},
+		{Kind: fMulti, Label: "Apps", Note: "binary name, path or dir/ prefix; enter opens the picker", Value: joinValues(rule.Process), Choices: m.appChoices(), Free: true},
 		{Kind: fToggle, Label: "Private IP", Note: "match private and loopback addresses", Value: yesNo(rule.IPIsPrivate)},
 		{Kind: fInfo, Label: "Action"},
 		{Kind: fSelect, Label: "Target", Note: "proxy group, direct or block", Value: target, Options: targets},
@@ -607,6 +608,7 @@ func (m *Model) openRoutingRuleForm(idx int) {
 			DomainRegex:   splitValues(f.value("Domain regex")),
 			IPCIDR:        splitValues(f.value("IP CIDR")),
 			Protocol:      splitList(f.value("Protocols")),
+			Process:       splitValues(f.value("Apps")),
 			IPIsPrivate:   f.value("Private IP") == "yes",
 			RuleSet:       splitValues(f.value("Rule sets")),
 			Target:        routing.Target(f.value("Target")),
@@ -615,7 +617,7 @@ func (m *Model) openRoutingRuleForm(idx int) {
 			next.ID = routing.NewID()
 		}
 		if !ruleHasMatcher(next) {
-			f.errText = "A rule needs at least one matcher: a domain, an IP range, a rule-set, a protocol or private IP."
+			f.errText = "A rule needs at least one matcher: a domain, an IP range, a rule-set, a protocol, an app or private IP."
 			return nil
 		}
 		m.routing.putRule(idx, next)
@@ -660,7 +662,8 @@ func (m *Model) ruleSetChoices() []pickerItem {
 // ruleHasMatcher reports whether a rule would match anything.
 func ruleHasMatcher(r routing.Rule) bool {
 	return r.Geo != nil || r.IPIsPrivate || len(r.DomainSuffix) > 0 || len(r.DomainKeyword) > 0 ||
-		len(r.DomainRegex) > 0 || len(r.IPCIDR) > 0 || len(r.RuleSet) > 0 || len(r.Protocol) > 0
+		len(r.DomainRegex) > 0 || len(r.IPCIDR) > 0 || len(r.RuleSet) > 0 || len(r.Protocol) > 0 ||
+		len(r.Process) > 0
 }
 
 // ruleSummary renders the matchers of a rule on one line.
@@ -686,6 +689,9 @@ func ruleSummary(r routing.Rule) string {
 	}
 	if len(r.Protocol) > 0 {
 		parts = append(parts, "protocol: "+strings.Join(r.Protocol, ", "))
+	}
+	if len(r.Process) > 0 {
+		parts = append(parts, "process: "+strings.Join(r.Process, ", "))
 	}
 	if r.Geo != nil {
 		geo := "geo: " + r.Geo.Code

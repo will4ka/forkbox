@@ -2,6 +2,7 @@ package routing
 
 import (
 	"fmt"
+	"regexp"
 	"slices"
 	"sort"
 	"strings"
@@ -60,6 +61,16 @@ func Compile(rules []Rule, o CompileOptions) (Compiled, error) {
 		if len(r.Protocol) > 0 {
 			route["protocol"] = append([]string(nil), r.Protocol...)
 		}
+		names, paths, prefixes := processMatchers(r.Process)
+		if len(names) > 0 {
+			route["process_name"] = names
+		}
+		if len(paths) > 0 {
+			route["process_path"] = paths
+		}
+		if len(prefixes) > 0 {
+			route["process_path_regex"] = prefixes
+		}
 		var setsRoute []string
 		for _, id := range r.RuleSet {
 			setsRoute = append(setsRoute, id)
@@ -114,11 +125,6 @@ func Compile(rules []Rule, o CompileOptions) (Compiled, error) {
 		if len(setsRoute) > 0 {
 			route["rule_set"] = setsRoute
 		}
-		if r.Target == Block {
-			route["action"] = "reject"
-		} else {
-			route["outbound"] = string(r.Target)
-		}
 
 		// DNS rules only make sense for domain matchers. An IP-only rule still
 		// needs one: the core resolves the domain to match the rule, and a
@@ -167,13 +173,81 @@ func Compile(rules []Rule, o CompileOptions) (Compiled, error) {
 		if needsResolve && tag != "" {
 			out.RouteRules = append(out.RouteRules, map[string]any{"action": "resolve"})
 		}
-		out.RouteRules = append(out.RouteRules, route)
+		// One user rule with process matchers becomes one compiled rule per
+		// process kind: sing-box ANDs different fields of a rule, while the
+		// profile list means "any of these" (a name, a path or a directory).
+		// The other matchers repeat in every copy, so (domains AND process)
+		// keeps its meaning; a resolve action sits once before the group.
+		for _, sub := range splitProcessRule(route) {
+			if r.Target == Block {
+				sub["action"] = "reject"
+			} else {
+				sub["outbound"] = string(r.Target)
+			}
+			out.RouteRules = append(out.RouteRules, sub)
+		}
 	}
 	for id := range sets {
 		out.RuleSets = append(out.RuleSets, id)
 	}
 	sort.Strings(out.RuleSets)
 	return out, nil
+}
+
+// processMatchers sorts the process entries of a rule into the three core
+// matchers: binary names, exact paths and directory prefixes as anchored
+// regular expressions.
+func processMatchers(entries []string) (names, paths, prefixes []string) {
+	for _, e := range entries {
+		e = strings.TrimSpace(e)
+		switch {
+		case e == "":
+		case !strings.Contains(e, "/"):
+			names = append(names, e)
+		case strings.HasSuffix(e, "/"):
+			prefixes = append(prefixes, "^"+regexp.QuoteMeta(e))
+		default:
+			paths = append(paths, e)
+		}
+	}
+	return
+}
+
+// splitProcessRule fans one compiled rule with process matchers out into one
+// rule per process kind, each carrying the non-process matchers of the rule.
+// A rule without process matchers, or with a single kind, is unchanged.
+func splitProcessRule(route map[string]any) []map[string]any {
+	kinds := []string{"process_name", "process_path", "process_path_regex"}
+	var base map[string]any
+	present := 0
+	for _, k := range kinds {
+		if _, ok := route[k]; ok {
+			present++
+		}
+	}
+	if present <= 1 {
+		return []map[string]any{route}
+	}
+	base = map[string]any{}
+	for k, v := range route {
+		if !slices.Contains(kinds, k) {
+			base[k] = v
+		}
+	}
+	var out []map[string]any
+	for _, k := range kinds {
+		vals, ok := route[k]
+		if !ok {
+			continue
+		}
+		sub := map[string]any{}
+		for bk, bv := range base {
+			sub[bk] = bv
+		}
+		sub[k] = vals
+		out = append(out, sub)
+	}
+	return out
 }
 
 // ruleMatchesIPOnly reports whether a rendered rule matches on addresses:

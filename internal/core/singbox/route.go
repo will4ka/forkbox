@@ -162,6 +162,14 @@ func (r *renderer) route(userRules []map[string]any, ruleSets []any) (map[string
 		"rules":                 rules,
 		"auto_detect_interface": true,
 	}
+	for _, rule := range userRules {
+		if rule["process_name"] != nil || rule["process_path"] != nil || rule["process_path_regex"] != nil {
+			// Process matchers need the process search; it costs a /proc
+			// lookup per new connection, so it is off without them.
+			out["find_process"] = true
+			break
+		}
+	}
 	if final != "" && final != routing.Block {
 		out["final"] = string(final)
 	}

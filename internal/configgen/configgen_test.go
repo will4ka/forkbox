@@ -8,6 +8,7 @@ import (
 
 	"forkbox/internal/core"
 	"forkbox/internal/profile"
+	"forkbox/internal/routing"
 	"forkbox/internal/subscription"
 )
 
@@ -272,6 +273,34 @@ func buildProfile() *profile.Profile {
 	p.Groups = []profile.Group{{Tag: "proxy", Strategy: profile.Fastest, Members: []string{"sub:sub1", "manual:m1"}}}
 	p.Routing.Final = "proxy"
 	return p
+}
+
+// TestProcessWarnings: an exact path that is missing on this machine is a
+// warning; in proxy mode every process matcher gets a scope warning.
+func TestProcessWarnings(t *testing.T) {
+	p := buildProfile()
+	p.Engine.Mode = profile.ModeTUN
+	p.Routing.Rules = []routing.Rule{{
+		ID: "apps", Process: []string{"curl", "/usr/bin/env", "/usr/lib/firefox/"}, Target: routing.Direct,
+	}}
+	if w := processWarnings(p); len(w) != 0 {
+		t.Fatalf("warnings = %v, want none", w)
+	}
+	p.Routing.Rules[0].Process = []string{"curl", "/no/such/binary"}
+	p.Routing.Rules[0].Disabled = true
+	if w := processWarnings(p); len(w) != 0 {
+		t.Fatalf("disabled rules must not warn: %v", w)
+	}
+	p.Routing.Rules[0].Disabled = false
+	w := processWarnings(p)
+	if len(w) != 1 || !strings.Contains(w[0], "/no/such/binary") {
+		t.Fatalf("warnings = %v, want the missing path", w)
+	}
+	p.Engine.Mode = profile.ModeProxy
+	w = processWarnings(p)
+	if len(w) != 2 || !strings.Contains(w[1], "local proxy") {
+		t.Fatalf("warnings = %v, want the proxy-mode scope", w)
+	}
 }
 
 func TestBuild(t *testing.T) {

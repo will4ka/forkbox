@@ -46,6 +46,12 @@ type Rule struct {
 	RuleSet []string `yaml:"rule_set,omitempty" json:"rule_set,omitempty"`
 	// Protocol matches sniffed protocols (bittorrent, dns, ...).
 	Protocol []string `yaml:"protocol,omitempty" json:"protocol,omitempty"`
+	// Process matches the process that owns the connection. An entry with a
+	// slash is a binary path: with a trailing slash it is a directory prefix
+	// (every binary under it), without one an exact path. An entry without a
+	// slash is a binary name. Only meaningful in TUN mode; in proxy mode it
+	// reaches just the apps that use the proxy themselves.
+	Process []string `yaml:"process,omitempty" json:"process,omitempty"`
 	// Target is a group tag, "direct" or "block".
 	Target Target `yaml:"target" json:"target"`
 	// DNS overrides the resolver used for domains matched by this rule. Empty

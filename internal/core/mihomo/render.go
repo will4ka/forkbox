@@ -662,6 +662,21 @@ func (r *renderer) ruleLine(rule map[string]any, resolve bool) (string, bool, er
 	}
 	addGroup(exprs)
 	exprs = nil
+	for _, v := range strList(rule["process_name"]) {
+		exprs = append(exprs, "PROCESS-NAME,"+v)
+	}
+	addGroup(exprs)
+	exprs = nil
+	for _, v := range strList(rule["process_path"]) {
+		exprs = append(exprs, "PROCESS-PATH,"+v)
+	}
+	addGroup(exprs)
+	exprs = nil
+	for _, v := range strList(rule["process_path_regex"]) {
+		exprs = append(exprs, "PROCESS-PATH-REGEX,"+v)
+	}
+	addGroup(exprs)
+	exprs = nil
 	noResolve := !resolve
 	for _, v := range strList(rule["ip_cidr"]) {
 		typ := "IP-CIDR"

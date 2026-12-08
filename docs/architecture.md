@@ -287,6 +287,11 @@ routing:
     - geo: { code: ru, kinds: [domains, ips], target: direct }
     - { domain_suffix: ["example.com"], target: proxy }
     - { ip_cidr: ["10.0.0.0/8"], target: direct }
+    - { process: [curl, /usr/bin/wget, /usr/lib/firefox/], target: direct }
+      # имя, точный путь или каталог (со слэшем на конце = всё внутри);
+      # sing-box: process_name / process_path / process_path_regex (+
+      # find_process: true), mihomo: PROCESS-NAME / -PATH / -PATH-REGEX.
+      # Виды матчеров внутри одного правила — ИЛИ, с остальными — И.
 subscriptions:
   - id: work
     url: https://example/sub
@@ -341,6 +346,7 @@ nodes: []                        # ручные ноды: vless/vmess/ss/trojan/
 | `domain` | suffix / keyword / regex | то же |
 | `ip` | CIDR, private | то же |
 | `rule_set` | любой SRS, включая свой URL | то же |
+| `process` | приложение: имя, путь или `dir/` (все бинарники внутри); TUI берёт имена из запущенных процессов и .desktop | то же |
 
 Пресет при добавлении **материализуется** в правила (копия, как в
 sing-box-launcher): профиль остаётся явным и детерминированным, обновление

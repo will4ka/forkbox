@@ -32,7 +32,10 @@ type field struct {
 	// dim annotations shown after it. When empty the Options become the rows.
 	Choices []pickerItem
 	// Split joins the chosen ids of a fMulti field; newline when empty.
-	Split   string
+	Split string
+	// Free lets a multi picker add the typed query as a custom value when no
+	// row matches it exactly.
+	Free    bool
 	Note    string                 // dim text after the field
 	OnEnter func(m *Model) tea.Cmd // fAction only
 }
@@ -82,7 +85,9 @@ type form struct {
 type picker struct {
 	field   int
 	multi   bool
+	free    bool
 	title   string
+	base    []pickerItem // the rows without the synthetic custom-value row
 	items   []pickerItem
 	checked map[string]bool
 	order   []string
@@ -284,7 +289,7 @@ func (f *form) openPicker() {
 	if fl.Kind != fSelect && fl.Kind != fMulti {
 		return
 	}
-	p := &picker{field: f.cursor, multi: fl.Kind == fMulti, title: fl.Label}
+	p := &picker{field: f.cursor, multi: fl.Kind == fMulti, free: fl.Free, title: fl.Label}
 	p.items = fl.choices()
 	if p.multi {
 		p.checked = map[string]bool{}
@@ -305,6 +310,7 @@ func (f *form) openPicker() {
 		}
 		p.items = append(extras, p.items...)
 	}
+	p.base = append([]pickerItem{}, p.items...)
 	p.applyFilter("")
 	if !p.multi {
 		p.cursor = 0
@@ -322,11 +328,27 @@ func (f *form) openPicker() {
 // contains q, case-insensitively, and clamps the cursor into the new list.
 func (p *picker) applyFilter(q string) {
 	p.query = q
-	q = lower(strings.TrimSpace(q))
+	typed := strings.TrimSpace(q)
+	lq := lower(typed)
 	p.shown = p.shown[:0]
+	if p.free && lq != "" {
+		exact := false
+		for i := range p.base {
+			if p.base[i].id == typed {
+				exact = true
+				break
+			}
+		}
+		if exact {
+			p.items = p.base
+		} else {
+			p.items = append(append([]pickerItem{}, p.base...),
+				pickerItem{id: typed, text: "Add \"" + typed + "\"", note: "custom value"})
+		}
+	}
 	for i := range p.items {
 		it := &p.items[i]
-		if q != "" && !contains(lower(it.id+" "+it.text+" "+it.note), q) {
+		if lq != "" && !contains(lower(it.id+" "+it.text+" "+it.note), lq) {
 			continue
 		}
 		p.shown = append(p.shown, i)
@@ -434,6 +456,8 @@ func (f *form) pickerView(width int) string {
 	lines = append(lines, styleDim.Render(f.title))
 	if p.query != "" {
 		lines = append(lines, styleFocused.Render("Filter: "+p.query))
+	} else if p.free && p.multi {
+		lines = append(lines, styleDim.Render("Type to filter; a value that matches no row can be added as a custom one."))
 	} else {
 		lines = append(lines, styleDim.Render("Type to filter the list."))
 	}
