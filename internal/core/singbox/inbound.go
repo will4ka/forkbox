@@ -98,6 +98,13 @@ func (r *renderer) dns(autoRules []map[string]any) (map[string]any, error) {
 		}
 	}
 	for _, rule := range autoRules {
+		// Auto rules point at the resolver a direct target needs. A direct
+		// answer must not hand out AAAA: the host may have no IPv6 route, and
+		// every v6 connection the app then tries black-holes. Proxied domains
+		// keep both families: the remote server has its own v6.
+		if r.directResolver() != "" && rule["server"] == r.directResolver() {
+			rule["strategy"] = "ipv4_only"
+		}
 		rules = append(rules, rule)
 	}
 	if len(rules) > 0 {

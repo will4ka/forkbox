@@ -14,7 +14,8 @@
         "rule_set": [
           "geosite-category-ru"
         ],
-        "server": "direct-dns"
+        "server": "direct-dns",
+        "strategy": "ipv4_only"
       }
     ],
     "servers": [

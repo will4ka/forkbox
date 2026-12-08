@@ -110,6 +110,11 @@ func dnsServerFor(p *profile.Profile, rule routing.Rule) string {
 // defaultResolver is the first DNS server without a detour: it resolves the
 // addresses the core needs before any outbound is chosen.
 func (r *renderer) defaultResolver() string {
+	return r.directResolver()
+}
+
+// directResolver is the first DNS server without a detour.
+func (r *renderer) directResolver() string {
 	for _, s := range r.p.DNS.Servers {
 		if s.Detour == "" {
 			return s.Tag

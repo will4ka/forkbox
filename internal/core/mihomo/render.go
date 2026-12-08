@@ -218,7 +218,9 @@ func (r *renderer) tun() *tunConfig {
 // nameserver, and nameserver-policy for the rules that pick another server.
 // fake-ip stays off so answers stay real addresses.
 func (r *renderer) dns() *dnsConfig {
-	d := &dnsConfig{Enable: true, IPv6: true, UseHosts: true, EnhancedMode: "redir-host"}
+	// IPv6: false — direct answers must not hand out AAAA records: the host
+	// may have no IPv6 route, and proxied v6 gains nothing over v4.
+	d := &dnsConfig{Enable: true, IPv6: false, UseHosts: true, EnhancedMode: "redir-host"}
 	seen := map[string]bool{}
 	for _, s := range r.p.DNS.Servers {
 		ref, ok := r.dnsRef(s)
