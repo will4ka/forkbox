@@ -473,37 +473,9 @@ func (d *Daemon) TestNodes(ctx context.Context, req api.NodeTestRequest) (api.Jo
 	}
 	j := d.newJob(api.JobNodesTest)
 	go func() {
-		sem := make(chan struct{}, 8)
-		var wg sync.WaitGroup
-		var mu sync.Mutex
-		failed := 0
-		for _, tag := range tags {
-			wg.Add(1)
-			go func(tag string) {
-				defer wg.Done()
-				sem <- struct{}{}
-				defer func() { <-sem }()
-				delay, err := d.clashClient().Delay(context.Background(), tag, url, 5*time.Second)
-				d.mu.Lock()
-				if err != nil {
-					d.rt.nodeErr[tag] = err.Error()
-				} else {
-					delete(d.rt.nodeErr, tag)
-					px := d.rt.proxies[tag]
-					px.History = append(px.History, clash.DelayHistory{Time: time.Now(), Delay: uint32(delay)})
-					d.rt.proxies[tag] = px
-				}
-				d.mu.Unlock()
-				if err != nil {
-					mu.Lock()
-					failed++
-					mu.Unlock()
-				}
-				d.progress(j, api.Progress{ID: tag, Done: true, Downloaded: int64(delay)})
-				d.publishNodesOnly()
-			}(tag)
-		}
-		wg.Wait()
+		failed := d.testAllNodes(tags, url, func(tag string, delay int) {
+			d.progress(j, api.Progress{ID: tag, Done: true, Downloaded: int64(delay)})
+		})
 		nodes, _ := d.Nodes(context.Background())
 		if len(tags) > 0 && failed == len(tags) {
 			d.fail(j, api.Fail(api.CodeUnavailable, nil, "all node tests failed"))
@@ -512,6 +484,99 @@ func (d *Daemon) TestNodes(ctx context.Context, req api.NodeTestRequest) (api.Jo
 		d.done(j, nodes)
 	}()
 	return api.JobRef{JobID: j.ID}, nil
+}
+
+// testConcurrency is how many probes run at once; each is a plain HTTP GET
+// through the core, so even 16 is light.
+const testConcurrency = 16
+
+// testAllNodes probes every tag in parallel and records the delays. onDone,
+// when not nil, is called after each probe (the job progress of TestNodes).
+func (d *Daemon) testAllNodes(tags []string, url string, onDone func(tag string, delay int)) int {
+	sem := make(chan struct{}, testConcurrency)
+	var wg sync.WaitGroup
+	var mu sync.Mutex
+	failed := 0
+	for _, tag := range tags {
+		wg.Add(1)
+		go func(tag string) {
+			defer wg.Done()
+			sem <- struct{}{}
+			defer func() { <-sem }()
+			delay, err := d.clashClient().Delay(context.Background(), tag, url, 5*time.Second)
+			d.mu.Lock()
+			if d.rt.nodeErr == nil {
+				d.rt.nodeErr = map[string]string{}
+			}
+			if d.rt.proxies == nil {
+				d.rt.proxies = map[string]clash.Proxy{}
+			}
+			if err != nil {
+				d.rt.nodeErr[tag] = err.Error()
+			} else {
+				delete(d.rt.nodeErr, tag)
+				px := d.rt.proxies[tag]
+				px.History = append(px.History, clash.DelayHistory{Time: time.Now(), Delay: uint32(delay)})
+				d.rt.proxies[tag] = px
+			}
+			d.mu.Unlock()
+			if err != nil {
+				mu.Lock()
+				failed++
+				mu.Unlock()
+			}
+			d.publishNodesOnly()
+			if onDone != nil {
+				onDone(tag, delay)
+			}
+		}(tag)
+	}
+	wg.Wait()
+	return failed
+}
+
+// testLoop probes the nodes of the active profile in parallel on the group's
+// test interval: the core's own urltest walks the outbounds one by one, which
+// leaves the delays stale for minutes on big profiles.
+func (d *Daemon) testLoop(ctx context.Context) {
+	defer d.wg.Done()
+	for {
+		interval := time.Duration(0)
+		tags, url := []string{}, ""
+		if p, err := d.activeProfile(); err == nil && len(p.Groups) > 0 {
+			interval = time.Duration(p.Groups[0].Test.Interval)
+			if p.Groups[0].Test.URL != "" {
+				url = p.Groups[0].Test.URL
+			}
+			if build := d.lastBuildSnapshot(); build != nil {
+				for _, n := range build.Nodes {
+					tags = append(tags, n.Tag)
+				}
+			}
+		}
+		if interval < 30*time.Second {
+			interval = 30 * time.Second
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(interval):
+		}
+		if !d.coreRunning() || len(tags) == 0 {
+			continue
+		}
+		if url == "" {
+			url = "https://www.gstatic.com/generate_204"
+		}
+		d.testAllNodes(tags, url, nil)
+	}
+}
+
+// lastBuildSnapshot returns the applied build, or nil before the first apply.
+func (d *Daemon) lastBuildSnapshot() *configgen.BuildResult {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return d.lastBuild
 }
 
 func (d *Daemon) publishNodesOnly() {

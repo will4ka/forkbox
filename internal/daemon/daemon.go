@@ -181,9 +181,10 @@ func New(opts Options) (*Daemon, error) {
 // blocks until ctx is cancelled.
 func (d *Daemon) Run(ctx context.Context) error {
 	d.restore(ctx)
-	d.wg.Add(2)
+	d.wg.Add(3)
 	go d.pollLoop(ctx)
 	go d.refreshLoop(ctx)
+	go d.testLoop(ctx)
 	<-ctx.Done()
 	d.wg.Wait()
 	return nil

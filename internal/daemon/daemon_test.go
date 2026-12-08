@@ -455,6 +455,10 @@ func newClashMock(t *testing.T) *clashMock {
 			}
 			_ = json.NewEncoder(w).Encode(payload)
 		case strings.HasPrefix(path, "/proxies/") && strings.HasSuffix(path, "/delay"):
+			if strings.Contains(path, "/proxies/ghost/") {
+				http.Error(w, "an error message", http.StatusServiceUnavailable)
+				return
+			}
 			_, _ = w.Write([]byte(`{"delay":42}`))
 		case strings.HasPrefix(path, "/proxies/"):
 			var body struct {
@@ -522,6 +526,26 @@ func TestNodesGroupsSelect(t *testing.T) {
 	}
 	if err := d.SelectNode(ctx, "nope", "n1"); api.CodeOf(err) != api.CodeNotFound {
 		t.Fatalf("select missing group: %v", err)
+	}
+}
+
+// TestTestAllNodesParallel: the helper records the delays of every tag and
+// marks the failing ones; it must not touch the job machinery.
+func TestTestAllNodesParallel(t *testing.T) {
+	d, _ := setupRuntime(t)
+	failed := d.testAllNodes([]string{"n1", "ghost"}, "https://www.gstatic.com/generate_204", nil)
+	if failed != 1 {
+		t.Fatalf("failed = %d, want 1 (ghost is unknown to the mock)", failed)
+	}
+	d.mu.Lock()
+	errText, hasErr := d.rt.nodeErr["ghost"]
+	hist := len(d.rt.proxies["n1"].History)
+	d.mu.Unlock()
+	if !hasErr || errText == "" {
+		t.Fatalf("ghost is not in nodeErr: %v", d.rt.nodeErr)
+	}
+	if hist == 0 {
+		t.Fatal("n1 history was not extended")
 	}
 }
 
