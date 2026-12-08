@@ -1,37 +1,21 @@
 # FORKBOX
 
-VPN TUI Client written in Go
+VPN client for Linux written in Go: a TUI, a CLI and a systemd daemon over one
+Control API, with swappable cores on top.
 
-<!--
-TUI screenshots: drop them into docs/screenshots/ and reference them here.
-![Status](docs/screenshots/status.png)
--->
+![Status screen](docs/screenshots/status.png)
 
 ## Features
 
-<!-- What the client can do. Skeleton: -->
-
-- Subscriptions and single nodes become a core configuration; traffic goes through a system TUN or local HTTP/SOCKS5 ports.
-- Node groups with `fastest`, `round-robin`, `sticky` and `failover` balancing.
-- Routing: presets, geo rules (GEOIP/GEOSITE), rule-sets.
-- Swappable cores: `sing-box-lx`, `sing-box`, `hiddify-sing-box`, `Xray-core`, `mihomo`.
-- TUI, CLI and a Control API on top of one daemon.4
-
-## Components
-
-| Component     | What it is                                         |
-|---------------|----------------------------------------------------|
-| `forkboxd`    | systemd daemon, owns the state and the Control API |
-| `forkbox-cli` | CLI for scripts and offline config generation      |
-| `forkbox`     | TUI (Bubble Tea)                                   |
-
-## Requirements
-
-<!-- OS, kernel, privileges. Cores are downloaded separately and are not part of the package. -->
+- HTTP/SOCKS proxy and TUN modes
+- Automatic balancing: fastest node, failover, round-robin or sticky across a
+  pool of nodes
+- Routing rules by domain, CIDR and rule-set, with GeoIP/GeoSite lists
+  downloaded in-app
+- Swappable cores: sing-box-lx, sing-box, hiddify-sing-box, Xray-core, mihomo
+- One daemon for the TUI, the CLI and the Control API
 
 ## Installation
-
-<!-- Package repository or release; building from source is below. -->
 
 ### Debian / Ubuntu
 
@@ -48,7 +32,8 @@ sudo dnf install ./forkbox-<version>-1.x86_64.rpm
 ### Arch Linux (AUR)
 
 ```sh
-yay -S forkbox
+yay -S forkbox       # builds from source
+yay -S forkbox-bin   # or the prebuilt package
 ```
 
 ### From source
@@ -56,47 +41,36 @@ yay -S forkbox
 ```sh
 make build
 sudo make install
-sudo usermod -aG forkbox "$USER"   # log out and back in for the group to apply
+sudo usermod -aG forkbox "$USER"   # access to the control socket
 sudo systemctl enable --now forkbox
 ```
+
+Log out and back in after `usermod` so the new group applies.
 
 Upgrading from the old name (forklient): `sudo ./contrib/migrate-to-forkbox.sh`.
 
 ## Quick start
 
 ```sh
+forkbox                # the TUI
+```
+
+```sh
+# the same through the CLI
 forkbox-cli core install sing-box-lx
 forkbox-cli subs add --url 'https://example/sub' --id work --refresh 24h --hwid auto
 forkbox-cli profiles activate work
 forkbox-cli apply
 forkbox-cli up
-forkbox          # TUI
 ```
-
-<!-- Full syntax: forkbox-cli --help -->
-
-## Building from source
-
-Go 1.27+ is required; CGO is not used.
-
-```sh
-make build        # build/forkboxd, build/forkbox-cli, build/forkbox
-make test         # unit tests
-make race         # tests with -race
-make vet
-make fmt-check
-make package      # dist/: .deb, .rpm and a tarball for the current arch
-```
-
-`make package TARGET_ARCH=arm64` cross-compiles static binaries for another arch.
 
 ## Documentation
 
 - [Architecture and contracts](docs/architecture.md)
 - [Third-party notices](THIRD_PARTY_NOTICES.md)
 
-<!-- How to add a core or a profile, how the Control API works: as needed. -->
-
 ## License
 
-<!-- Which license (see LICENSE) and what it means for users. -->
+MIT — see [LICENSE](LICENSE).
+
+Copyright (c) 2026 FORKBOX contributors.
