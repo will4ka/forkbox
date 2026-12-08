@@ -15,7 +15,7 @@ TUI screenshots: drop them into docs/screenshots/ and reference them here.
 - Node groups with `fastest`, `round-robin`, `sticky` and `failover` balancing.
 - Routing: presets, geo rules (GEOIP/GEOSITE), rule-sets.
 - Swappable cores: `sing-box-lx`, `sing-box`, `hiddify-sing-box`, `Xray-core`, `mihomo`.
-- TUI, CLI and a Control API on top of one daemon.
+- TUI, CLI and a Control API on top of one daemon.4
 
 ## Components
 
@@ -48,10 +48,7 @@ sudo dnf install ./forkbox-<version>-1.x86_64.rpm
 ### Arch Linux (AUR)
 
 ```sh
-# from source
-paru -S forkbox
-# prebuilt binaries from the latest release
-paru -S forkbox-bin
+yay -S forkbox
 ```
 
 ### From source
