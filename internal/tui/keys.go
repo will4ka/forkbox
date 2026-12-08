@@ -6,6 +6,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
 
@@ -1096,6 +1097,14 @@ func (m *Model) openSettingsForm(doc api.ProfileDoc) {
 			Kind: fSelect, Label: "Group " + g.Tag, Value: strategy,
 			Options: []string{"fastest", "round-robin", "sticky", "failover"},
 		})
+		fields = append(fields,
+			field{Kind: fText, Label: "Group " + g.Tag + " test URL", Value: g.Test.URL,
+				Note: "empty = https://www.gstatic.com/generate_204"},
+			field{Kind: fText, Label: "Group " + g.Tag + " test interval", Value: durationText(g.Test.Interval),
+				Note: "30s, 3m, 1h; empty = 3m"},
+			field{Kind: fText, Label: "Group " + g.Tag + " test tolerance", Value: intText(g.Test.Tolerance),
+				Note: "ms, fastest only"},
+		)
 	}
 	f := newForm("Settings: "+name, fields)
 	f.inline = true     // shown in the Settings sidebar, not as a dialog
@@ -1122,7 +1131,27 @@ func (m *Model) openSettingsForm(doc api.ProfileDoc) {
 		}
 		p.Routing.Final = routing.Target(f.value("Default route"))
 		for i := range p.Groups {
-			p.Groups[i].Strategy = profile.Strategy(f.value("Group " + p.Groups[i].Tag))
+			g := &p.Groups[i]
+			g.Strategy = profile.Strategy(f.value("Group " + g.Tag))
+			g.Test.URL = strings.TrimSpace(f.value("Group " + g.Tag + " test URL"))
+			g.Test.Interval = 0
+			if v := strings.TrimSpace(f.value("Group " + g.Tag + " test interval")); v != "" {
+				d, err := time.ParseDuration(v)
+				if err != nil || d <= 0 {
+					f.errText = fmt.Sprintf("Group %s test interval: %q is not a duration like 30s, 3m or 1h", g.Tag, v)
+					return nil
+				}
+				g.Test.Interval = profile.Duration(d)
+			}
+			g.Test.Tolerance = 0
+			if v := strings.TrimSpace(f.value("Group " + g.Tag + " test tolerance")); v != "" {
+				n, err := strconv.Atoi(v)
+				if err != nil || n < 0 {
+					f.errText = fmt.Sprintf("Group %s tolerance: %q is not a number of milliseconds", g.Tag, v)
+					return nil
+				}
+				g.Test.Tolerance = n
+			}
 		}
 		label := name
 		if label == "" {
@@ -1199,6 +1228,30 @@ func setPort(in *profile.PortInbound, text string) {
 	}
 	in.Port = n
 	in.Enabled = n > 0
+}
+
+// durationText is the form representation of a probe interval: 3m0s is
+// written as 3m, an unset interval as an empty field.
+func durationText(d profile.Duration) string {
+	if d == 0 {
+		return ""
+	}
+	s := time.Duration(d).String()
+	if strings.HasSuffix(s, "m0s") {
+		s = strings.TrimSuffix(s, "0s")
+	}
+	if strings.HasSuffix(s, "h0m") {
+		s = strings.TrimSuffix(s, "0m")
+	}
+	return s
+}
+
+// intText is the form representation of a number: zero is an empty field.
+func intText(n int) string {
+	if n == 0 {
+		return ""
+	}
+	return strconv.Itoa(n)
 }
 
 func atoiOr(text string, fallback int) int {

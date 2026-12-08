@@ -85,6 +85,61 @@ func TestProfileFormHasNoSourceActions(t *testing.T) {
 	}
 }
 
+// TestGroupTestFieldsInProfileForm: the probe url, interval and tolerance of
+// every group are edited on the Profile page, land in the saved profile and a
+// bare number is refused as an interval.
+func TestGroupTestFieldsInProfileForm(t *testing.T) {
+	f := &Fake{}
+	f.Set.Doc = settingsDoc()
+	f.Set.Cores = api.CoresList{Items: []api.CoreInfo{
+		{Name: "sing-box-lx", Installed: []string{"1.14.7"}, Current: "1.14.7"},
+	}}
+	m := flowModel(f)
+	openSettings(t, m)
+	for _, label := range []string{"Group proxy test URL", "Group proxy test interval", "Group proxy test tolerance"} {
+		found := false
+		for _, fl := range m.form.fields {
+			if fl.Label == label {
+				found = true
+			}
+		}
+		if !found {
+			t.Fatalf("the Profile form lacks %q", label)
+		}
+	}
+
+	m.form.set("Group proxy test URL", "https://example.com/204")
+	m.form.set("Group proxy test interval", "45s")
+	m.form.set("Group proxy test tolerance", "30")
+	msg := runCmd(flowUpdate(m, flowKey("ctrl+s")))
+	if msg == nil {
+		t.Fatal("save returned no message")
+	}
+	flowUpdate(m, msg)
+	if len(f.Saved) != 1 {
+		t.Fatalf("saved %d documents, want 1 (calls: %v)", len(f.Saved), f.Calls)
+	}
+	p, err := profile.Parse([]byte(f.Saved[0].YAML), "work", "saved")
+	if err != nil {
+		t.Fatal(err)
+	}
+	test := p.Groups[0].Test
+	if test.URL != "https://example.com/204" || test.Interval != profile.Duration(45*time.Second) || test.Tolerance != 30 {
+		t.Fatalf("saved test options = %+v", test)
+	}
+
+	flowUpdate(m, flowKey("n")) // keep the saved profile unapplied
+	openSettings(t, m)
+	m.form.set("Group proxy test interval", "45")
+	flowUpdate(m, flowKey("ctrl+s"))
+	if len(f.Saved) != 1 {
+		t.Fatal("a unit-less interval was saved")
+	}
+	if m.form == nil || !strings.Contains(m.form.errText, "not a duration") {
+		t.Fatalf("the form did not report the interval: %+v", m.form)
+	}
+}
+
 // TestProfileFormArrowsSwitchPages: left/right switch the Settings page even
 // while the cursor sits on a text field (the footer promises it everywhere).
 func TestProfileFormArrowsSwitchPages(t *testing.T) {
