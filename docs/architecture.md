@@ -18,7 +18,7 @@
                       │ fork/exec + config.json + control API ядра
         ┌─────────────┼──────────────┬───────────────┐
    ┌────┴─────┐  ┌────┴─────┐   ┌────┴─────┐   ┌─────┴────┐
-   │sing-box  │  │sing-box  │   │ hiddify  │                ← активно ровно
+   │sing-box  │  │sing-box  │                      ← активно ровно
    │  -lx     │  │ upstream │   │ sing-box │   │          │    одно ядро
    └──────────┘  └──────────┘   └──────────┘   └──────────┘
                  /var/lib/forkbox/cores/<name>/<version>/
@@ -39,7 +39,7 @@ CLI для скриптов и TUI для людей, установка и пе
 | Компонент | Что это | Ответственность |
 |---|---|---|
 | `forkboxd` | демон, root, `forkbox.service` | профили, подписки, сеть, менеджер ядер, API |
-| ядро (`core`) | внешний бинарь: sing-box-lx / sing-box / hiddify-sing-box | датаплейн: TUN, инбаунды, аутбаунды, балансер, health-check |
+| ядро (`core`) | внешний бинарь: sing-box-lx / sing-box | датаплейн: TUN, инбаунды, аутбаунды, балансер, health-check |
 | `forkbox-cli` | CLI (cobra), отдельный бинарь | команды и скрипты, `--json`, офлайн-генерация конфига |
 | `forkbox` | Bubble Tea, отдельный бинарь | TUI: статус, ноды, группы, настройки, экран «Ядра» |
 | Control API | HTTP/JSON на unix-сокете + SSE | единственный канал CLI/TUI → демон |
@@ -102,46 +102,6 @@ bubbletea; общий только `internal/api`.
 нативный TUN и CommandClient-наблюдаемость. Это покрывает fastest + round-robin +
 sticky тремя полями одного outbound.
 
-### hiddify-sing-box — опция для протоколов
-
-Форк sing-box v1.15: протоколы и транспорты для обхода DPI (WARP/MASQUE,
-AmneziaWG, XHTTP, mieru, DNSTT и др.), DNS-группы и отдельный outbound
-`type: balancer` со стратегиями `round-robin`, `consistent-hashing`,
-`sticky-sessions`, `lowest-delay` (+ `pool`, `ttl`, `max_retry`, `sticky_hash`).
-TUN, роутер, DNS, clash API — родные sing-box. Берём, когда нужны именно его
-протоколы или consistent-hashing.
-
-### mihomo (Clash.Meta)
-
-Конфиг YAML вместо sing-box JSON: `mixed-port`/`port`/`socks-port`, `tun`
-(`stack: mixed`, `auto-route`, `auto-detect-interface`, `dns-hijack: [any:53]`,
-`strict-route`), `external-controller` на `127.0.0.1` с тем же секретом, что и
-clash API семейства sing-box, `dns` с `enhanced-mode: redir-host` (fake-ip
-выключен, ответы остаются настоящими адресами), `proxy-groups` и строки
-`rules`. Системный резолвер не трогается: mihomo перехватывает DNS только
-внутри TUN. Проверка конфига — `mihomo -t -f config`, запуск —
-`mihomo -d <run-dir> -f config`, где `-d` указывает на writable home ядра
-(туда же mihomo скачивает `geodata-mode`/`geo-auto-update` базы).
-
-Группы зеркалят структуру sing-box: `select` на профильную группу (первым
-идёт авто-подгруппа `<tag>-auto`), авто-подгруппа — `url-test` (fastest,
-tolerance), `fallback` (failover) или `load-balance` со стратегией
-`round-robin`/`consistent-hashing` (sticky), интервал и url пробы из
-`groups[].test` (дефолт 3m и `https://www.gstatic.com/generate_204`). Правила транслируются по порядку:
-`DOMAIN-SUFFIX/KEYWORD/REGEX`, `IP-CIDR`/`IP-CIDR6` (+`no-resolve`, когда
-sing-box не просит резолвить), `GEOIP,xx` из `geoip-xx` и `GEOSITE,...` из
-`geosite-...`, финал — `MATCH,<target>`.
-
-Чего нет: `.srs` rule-set'ов (mihomo читает только `.dat` geodata, `Caps.GeoSRS
-= false`), rule-set'ов вида `tld-*` и произвольных локальных наборов (правило
-пропускается с предупреждением), матчинга по sniffed-протоколам в правилах,
-AmneziaWG-обфускации (такая нода рендерится обычным WireGuard, параметры
-обфускации теряются с предупреждением), hysteria2 port hopping. Неизвестные
-типы нод (не vless/vmess/trojan/ss/hysteria2/tuic/wireguard/socks/http)
-выкидываются из proxies и групп с предупреждением. Стратегия `sticky` приблизительна:
-`load-balance` с `consistent-hashing` привязывает ключ к узлу, но пул живых нод
-не ведёт (аналога `pool`/`pool_tolerance` нет).
-
 ## 4.1 Сменное ядро: контракт и менеджер
 
 Статическая часть адаптера (без процесса):
@@ -151,8 +111,8 @@ type Adapter interface {
     Name() string
     Capabilities() Caps                        // tun, http, socks, strategies, stats, delay test
     Render(p *profile.Profile) (cfg []byte, warnings []string, err error)
-    Args(cfgPath string) []string              // ["run","-c",cfgPath] / ["-c",cfgPath]
-    Check(cfgPath string) error                // sing-box check / mihomo -t
+    Args(cfgPath string) []string              // ["run","-c",cfgPath]
+    Check(cfgPath string) error                // sing-box check
 }
 ```
 
@@ -163,8 +123,6 @@ type Adapter interface {
 |---|---|---|---|---|---|---|---|
 | sing-box | ✓ | ✓ | urltest | — | — | — | clash API |
 | sing-box-lx | ✓ | ✓ | `fastest` | `balancer` + `none` | `balancer` + hash | `failover` | clash API |
-| hiddify-sing-box | ✓ | ✓ | `lowest-delay` | `round-robin` | `sticky-sessions` | не заявлен | clash API |
-| mihomo | ✓ | ✓ | `url-test` | `load-balance` round-robin | `load-balance` consistent-hashing | `fallback` | clash API |
 
 Манифест рекомендуемых ядер вшит в клиент (`internal/core/manifest.yaml`):
 репозиторий, версия, шаблон asset'а под `linux/amd64`, sha256, лицензия, фичи.
@@ -197,7 +155,7 @@ type Adapter interface {
 Пользовательское ядро (`custom-cores.yaml`) — определение с полями `name`
 (строчные буквы, цифры, дефис; не совпадает с id манифеста), `title`,
 `renderer` (id существующего адаптера: `sing-box`, `sing-box-lx`,
-`hiddify-sing-box`), `source` (`path` или `url`), `path` (абсолютный
+`sing-box`), `source` (`path` или `url`), `path` (абсолютный
 путь к исполняемому файлу) либо `url` (http/https) с необязательным `sha256`,
 и `version_args` (по умолчанию `-v`). Ядро ведёт себя как ядро манифеста: его
 можно выбрать в профиле и сделать основным, версия читается запуском бинаря с
@@ -230,9 +188,9 @@ API для UI (добавляется к §6):
    `0640 root:forkbox`; активный профиль — в `/var/lib/forkbox/state.yaml`.
 2. **Рендерер ядра** — `Adapter.Render(profile) → config.json` для конкретного
    ядра. Семейство sing-box — один рендерер с гейтами по `Caps` (поля
-   `mode`/`balancer` только для lx, `balancer`-outbound для hiddify, чистый
+   `mode`/`balancer` только для lx, чистый
    `urltest` для upstream).
-3. **Проверка ядром** — `sing-box check` / `mihomo -t` до запуска. Своя схема не
+3. **Проверка ядром** — `sing-box check` до запуска. Своя схема не
    дублирует семантику ядра: ошибки приходят от него.
 4. **runtime** — конфиг запущенного процесса; в API отдаётся с вырезанными
    секретами (UUID/пароли/токены подписок).
@@ -280,7 +238,7 @@ routing:
     - { process: [curl, /usr/bin/wget, /usr/lib/firefox/], target: direct }
       # имя, точный путь или каталог (со слэшем на конце = всё внутри);
       # sing-box: process_name / process_path / process_path_regex (+
-      # find_process: true), mihomo: PROCESS-NAME / -PATH / -PATH-REGEX.
+      # find_process: true).
       # Виды матчеров внутри одного правила — ИЛИ, с остальными — И.
 subscriptions:
   - id: work
@@ -377,7 +335,7 @@ block`, `routing list|move|toggle`. TUI: экран «Маршрутизация
 размера и возраста, кнопка скачивания с прогрессом из SSE. Форма добавления:
 тип → матчер → цель, внизу живой предпросмотр сгенерированного правила.
 
-Формат: sing-box `.srs` rule-set'ы с зеркалом в каталоге (для mihomo —
+Формат: sing-box `.srs` rule-set'ы с зеркалом в каталоге
 `geoip.dat`/`geosite.dat` через geodata-mode): предупреждение в UI и деградация
 до TLD/`geoip:cc`, если ядро умеет.
 
@@ -394,7 +352,7 @@ block`, `routing list|move|toggle`. TUI: экран «Маршрутизация
 - дефолты TUN `172.19.0.1/30`, mixed `1080`, split-DNS — как стартовый профиль.
 
 Не берём: `type: loadbalance` со `strategy` — устаревший outbound. В lx это
-`urltest.mode: fastest|balancer|failover`, в Hiddify — `type: balancer`; старые
+`urltest.mode: fastest|balancer|failover`; старые
 имена `least_test`/`round_robin` lx принимает только как алиасы с warning.
 Маппинг стратегий — в §7, а не из скрипта.
 
@@ -451,7 +409,7 @@ Unix-сокет `/run/forkbox/control.sock`, `root:forkbox 0660`, HTTP/1.1 + JSO
 Политика — в профиле, выбор ноды — в ядре. Один и тот же `strategy` разворачивается
 по-разному; если ядро не умеет — `warnings[]`, а не тихая подмена.
 
-| `strategy` | sing-box-lx | hiddify-sing-box | sing-box |
+| `strategy` | sing-box-lx | sing-box |
 |---|---|---|---|---|
 | `fastest` | `mode: fastest` + `tolerance` | `balancer` + `lowest-delay` | `leastPing` + observatory | `urltest` |
 | `round-robin` | `mode: balancer`, `sticky_hash: ["none"]` | `balancer` + `round-robin` | `random` (приближение, warning) | — |
@@ -469,8 +427,7 @@ Unix-сокет `/run/forkbox/control.sock`, `root:forkbox 0660`, HTTP/1.1 + JSO
 - UDP/QUIC: сессия остаётся на одной ноде.
 - Пробы: URL (204), интервал, таймаут; рекорд задержки общий для ядра, поэтому
   ручной тест и провал соединения влияют на выбор группы.
-- Тест одной ноды: clash API `/proxies/{tag}/delay` у семейства sing-box и у
-  mihomo.
+- Тест одной ноды: clash API `/proxies/{tag}/delay` у семейства sing-box.
 - Точный состав пула в lx (`GetPool`) отдаёт CommandClient под тегом
   `with_lx_command`; для MVP не обязателен — TUI живёт на задержках и выбранной
   ноде.
@@ -528,8 +485,7 @@ forkbox/
 ├── internal/profile/   # схемы, дефолты, валидация, миграции, ревизии
 ├── internal/state/     # активный профиль, applied revision, атомарные записи
 ├── internal/core/      # Adapter, Caps, манифест, installer, runner
-│   ├── singbox/        # рендерер семейства sing-box (lx/upstream/hiddify)
-│   ├── mihomo/         # рендерер Clash.Meta
+│   ├── singbox/        # рендерер семейства sing-box (lx/upstream)
 │   └── clash/          # клиент clash API (трафик, задержки, соединения)
 ├── internal/configgen/ # профиль → Adapter.Render → config (общая обвязка)
 ├── internal/subscription/ # fetch, кэш, парсеры (порт parse-subscription)
@@ -634,7 +590,7 @@ geo-списки, скачивание по кнопке.
 
 Код FORKBOX (демон, CLI, TUI, схемы, документация) — **MIT**, файл `LICENSE`.
 Ядра — отдельные процессы со своими лицензиями: sing-box, sing-box-lx и
-hiddify-sing-box — GPL-3.0. Демон их не линкует, только
+Демон их не линкует, только
 запускает и общается через конфиг и API, поэтому MIT клиента сохраняется
 (не юридическая консультация). Ядра качаются с релизов по кнопке; если ядро
 кладётся в один пакет с клиентом, к пакету прикладываются уведомления и исходники
@@ -649,5 +605,3 @@ geo-базы несут лицензии источников, они там ж�
 - L×Box (Android на том же ядре) — https://github.com/Leadaxe/LxBox
 - sing-box-launcher (идеи и UX) — https://github.com/Leadaxe/singbox-launcher,
   `docs/ParserConfig.md`, `docs/API.md`, `docs/ARCHITECTURE.md`
-- hiddify-sing-box — https://github.com/hiddify/hiddify-sing-box,
-  балансер: https://hiddify.com/core/features/groups/balancer/

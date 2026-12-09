@@ -193,15 +193,6 @@ func TestRenderErrors(t *testing.T) {
 			want:  "strategy round-robin is not supported by core sing-box",
 		},
 		{
-			name: "hiddify failover",
-			core: CoreHiddify,
-			profile: func(p *profile.Profile) {
-				p.Groups[0].Strategy = profile.Failover
-			},
-			nodes: []subscription.Node{vlessNode("a", "sub:work")},
-			want:  "strategy failover is not supported by core hiddify-sing-box",
-		},
-		{
 			name: "rule sets without directory",
 			core: CoreLX,
 			profile: func(p *profile.Profile) {
@@ -307,13 +298,9 @@ func TestCapsMatrix(t *testing.T) {
 			profile.Fastest: core.Exact, profile.RoundRobin: core.Unsupported,
 			profile.Sticky: core.Unsupported, profile.Failover: core.Unsupported,
 		},
-		CoreHiddify: {
-			profile.Fastest: core.Exact, profile.RoundRobin: core.Exact,
-			profile.Sticky: core.Exact, profile.Failover: core.Unsupported,
-		},
 	}
 	ads := Adapters()
-	if len(ads) != 3 || ads[0].Name() != CoreLX {
+	if len(ads) != 2 || ads[0].Name() != CoreLX {
 		t.Fatalf("unexpected adapters: %v", ads)
 	}
 	for _, ad := range ads {
@@ -444,12 +431,5 @@ func TestRenderTUNTakesSystemDNS(t *testing.T) {
 		if bytes.Contains(buf, []byte("dns_mode")) {
 			t.Fatalf("%s: tun inbound still pins dns_mode:\n%s", name, buf)
 		}
-	}
-	buf, _, err := adapterByName(t, CoreHiddify).Render(core.RenderInput{Profile: p, Nodes: nodes})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if bytes.Contains(buf, []byte("dns_mode")) {
-		t.Fatal("hiddify rejects dns_mode")
 	}
 }

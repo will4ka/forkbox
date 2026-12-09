@@ -10,7 +10,6 @@ depends=('systemd' 'sh')
 optdepends=(
   'sing-box-lx: recommended core'
   'sing-box: core'
-  'mihomo: core'
 )
 source_x86_64=("$pkgname-$pkgver.tar.gz::https://github.com/will4ka/forkbox/releases/download/v$pkgver/forkbox_${pkgver}_linux_amd64.tar.gz")
 source_aarch64=("$pkgname-$pkgver.tar.gz::https://github.com/will4ka/forkbox/releases/download/v$pkgver/forkbox_${pkgver}_linux_arm64.tar.gz")

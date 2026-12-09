@@ -10,7 +10,6 @@ pkgbase = forkbox-bin
 	depends = sh
 	optdepends = sing-box-lx: recommended core
 	optdepends = sing-box: core
-	optdepends = mihomo: core
 	source_x86_64 = forkbox-bin-0.1.0.tar.gz::https://github.com/will4ka/forkbox/releases/download/v0.1.0/forkbox_0.1.0_linux_amd64.tar.gz
 	sha256sums_x86_64 = b0e923db07787d3cfdf8afde676f92f14a2ac8b5f8b13cef2a621c036e1aa80c
 	source_aarch64 = forkbox-bin-0.1.0.tar.gz::https://github.com/will4ka/forkbox/releases/download/v0.1.0/forkbox_0.1.0_linux_arm64.tar.gz

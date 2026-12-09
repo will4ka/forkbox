@@ -1,1 +1,0 @@
-group proxy: mihomo load-balance has no pool setting, ignored

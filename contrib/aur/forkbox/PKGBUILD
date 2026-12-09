@@ -11,7 +11,6 @@ makedepends=('go' 'git')
 optdepends=(
   'sing-box-lx: recommended core'
   'sing-box: core'
-  'mihomo: core'
 )
 source=("$pkgname-$pkgver.tar.gz::https://github.com/will4ka/forkbox/archive/refs/tags/v$pkgver.tar.gz")
 sha256sums=('46480f9b72f1b9c877bcff1a02973792edf89369480c4d71e95fee7683f32873')

@@ -20,7 +20,6 @@ import (
 	"forkbox/internal/api"
 	"forkbox/internal/configgen"
 	"forkbox/internal/core"
-	"forkbox/internal/core/mihomo"
 	"forkbox/internal/core/singbox"
 	"forkbox/internal/engine"
 	"forkbox/internal/geo"
@@ -135,9 +134,6 @@ func New(opts Options) (*Daemon, error) {
 	}
 	d.manifest = manifest
 	for _, ad := range singbox.Adapters() {
-		d.adapters[ad.Name()] = ad
-	}
-	for _, ad := range mihomo.Adapters() {
 		d.adapters[ad.Name()] = ad
 	}
 	catalog, err := geo.Load()

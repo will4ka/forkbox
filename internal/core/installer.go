@@ -254,7 +254,7 @@ func (in *Installer) extract(file, dir, binary string) error {
 }
 
 // extractGzOrTar handles both a .tar.gz and a single gzipped binary, which is
-// how mihomo ships: the decompressed stream becomes the binary when it is not
+// how some cores ship: the decompressed stream becomes the binary when it is not
 // a tar archive.
 func extractGzOrTar(r io.Reader, file, dir, binary string) error {
 	if strings.HasSuffix(file, ".tar.gz") || strings.HasSuffix(file, ".tgz") {
@@ -629,7 +629,11 @@ func (in *Installer) List() ([]CoreStatus, error) {
 	sort.Strings(names)
 	var out []CoreStatus
 	for _, name := range names {
-		c, _ := m.Get(name)
+		c, ok := m.Get(name)
+		if !ok {
+			// Installed but no longer in the catalog: not offered, not listed.
+			continue
+		}
 		st := CoreStatus{Core: c}
 		if cur, err := in.currentTarget(name); err == nil {
 			st.Current = cur

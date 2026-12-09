@@ -183,7 +183,7 @@ func runCoreVersion(bin string, args []string) string {
 	if v := execCoreVersion(bin, args...); v != "" {
 		return v
 	}
-	// mihomo and xray answer -v; sing-box only knows the "version" subcommand.
+	// Some cores answer -v; sing-box only knows the "version" subcommand.
 	if len(args) == 1 && args[0] == "-v" {
 		return execCoreVersion(bin, "version")
 	}

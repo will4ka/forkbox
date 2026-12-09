@@ -12,8 +12,7 @@ description: |-
   VPN client for Linux: subscriptions and single nodes become a core
   configuration, traffic goes through a system TUN or local HTTP/SOCKS5
   ports. Node groups balance traffic with fastest, round-robin, sticky and
-  failover strategies. The core (sing-box-lx, sing-box, hiddify-sing-box,
-  Xray-core or mihomo) is downloaded separately.
+  failover strategies. The core (sing-box-lx or sing-box) is downloaded separately.
 homepage: https://github.com/will4ka/forkbox
 license: MIT
 vendor: FORKBOX contributors

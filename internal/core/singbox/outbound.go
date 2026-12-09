@@ -184,9 +184,6 @@ func (r *renderer) groupOutbounds(tag string, strategy profile.Strategy, test pr
 
 // balancer renders the balancing outbound of a core.
 func (r *renderer) balancer(tag string, strategy profile.Strategy, test profile.TestOptions, bal profile.BalancerOptions, members []string) map[string]any {
-	if r.ad.name == CoreHiddify {
-		return r.hiddifyBalancer(tag, strategy, test, bal, members)
-	}
 	url := test.URL
 	if url == "" {
 		url = defaultTestURL
@@ -247,31 +244,6 @@ func (r *renderer) lxBalancer(strategy profile.Strategy, bal profile.BalancerOpt
 		b["sticky_hash"] = []string{"process", "domain"}
 	}
 	return b
-}
-
-func (r *renderer) hiddifyBalancer(tag string, strategy profile.Strategy, test profile.TestOptions, bal profile.BalancerOptions, members []string) map[string]any {
-	out := map[string]any{
-		"type":      "balancer",
-		"tag":       tag,
-		"outbounds": members,
-	}
-	switch strategy {
-	case profile.Fastest:
-		out["strategy"] = "lowest-delay"
-		if test.Tolerance > 0 {
-			out["tolerance"] = test.Tolerance
-		}
-	case profile.RoundRobin:
-		out["strategy"] = "round-robin"
-	case profile.Sticky:
-		out["strategy"] = "sticky-sessions"
-		if len(bal.StickyHash) > 0 {
-			// hiddify-sing-box 1.13 rejects an unknown sticky_hash field; its
-			// sticky-sessions key is its own.
-			r.warn("group sticky: core %s ignores sticky_hash", r.ad.name)
-		}
-	}
-	return out
 }
 
 // strategyError reports a strategy the core cannot express.

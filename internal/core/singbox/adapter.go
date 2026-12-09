@@ -1,5 +1,5 @@
 // Package singbox renders profiles for the sing-box core family: sing-box-lx,
-// upstream sing-box and hiddify-sing-box. One renderer, gated by Caps: the
+// upstream sing-box. One renderer, gated by Caps: the
 // profile strategy matrix decides which fields a core gets.
 package singbox
 
@@ -20,7 +20,6 @@ import (
 const (
 	CoreLX       = "sing-box-lx"
 	CoreUpstream = "sing-box"
-	CoreHiddify  = "hiddify-sing-box"
 )
 
 // checkTimeout bounds a core validation run.
@@ -39,7 +38,6 @@ func Adapters() []core.Adapter {
 	return []core.Adapter{
 		adapter{name: CoreLX, caps: capsLX()},
 		adapter{name: CoreUpstream, caps: capsUpstream()},
-		adapter{name: CoreHiddify, caps: capsHiddify()},
 	}
 }
 
@@ -104,22 +102,6 @@ func capsUpstream() core.Caps {
 			profile.Fastest:    core.Exact,
 			profile.RoundRobin: core.Unsupported,
 			profile.Sticky:     core.Unsupported,
-			profile.Failover:   core.Unsupported,
-		},
-		Stats:     core.StatsClash,
-		DelayTest: true,
-		GeoSRS:    true,
-	}
-}
-
-func capsHiddify() core.Caps {
-	return core.Caps{
-		TUN:   true,
-		Mixed: true,
-		Strategies: map[profile.Strategy]core.Support{
-			profile.Fastest:    core.Exact,
-			profile.RoundRobin: core.Exact,
-			profile.Sticky:     core.Exact,
 			profile.Failover:   core.Unsupported,
 		},
 		Stats:     core.StatsClash,

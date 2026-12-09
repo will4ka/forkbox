@@ -204,7 +204,7 @@ func gzipFile(t *testing.T, body string) []byte {
 	return buf.Bytes()
 }
 
-// TestInstallSingleGz covers cores that ship a bare gzipped binary (mihomo):
+// TestInstallSingleGz covers cores that ship a bare gzipped binary:
 // the decompressed stream is the binary itself, not a tar archive.
 func TestInstallSingleGz(t *testing.T) {
 	f := newFixture(t, "1.2.3", "mihomo-linux-amd64-v3.gz", gzipFile(t, script("1.2.3")))
@@ -390,7 +390,7 @@ func TestManifestEmbedded(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{"sing-box-lx", "sing-box", "hiddify-sing-box"} {
+	for _, name := range []string{"sing-box-lx", "sing-box"} {
 		c, ok := m.Get(name)
 		if !ok {
 			t.Fatalf("missing core %s", name)

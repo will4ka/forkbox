@@ -18,9 +18,8 @@ func TestCheckWithRealCore(t *testing.T) {
 	bins := map[string]string{
 		CoreLX:       os.Getenv("SINGBOX_BIN"),
 		CoreUpstream: os.Getenv("SINGBOX_UPSTREAM_BIN"),
-		CoreHiddify:  os.Getenv("SINGBOX_HIDDIFY_BIN"),
 	}
-	if bins[CoreLX] == "" && bins[CoreUpstream] == "" && bins[CoreHiddify] == "" {
+	if bins[CoreLX] == "" && bins[CoreUpstream] == "" {
 		t.Skip("SINGBOX_BIN, SINGBOX_UPSTREAM_BIN and SINGBOX_HIDDIFY_BIN are not set")
 	}
 	for _, c := range goldenCases() {
