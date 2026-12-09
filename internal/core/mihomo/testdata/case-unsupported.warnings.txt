@@ -1,0 +1,8 @@
+node awg: AmneziaWG does not carry data in core mihomo, excluded from the build
+node mieru: type mieru is not supported by core mihomo, skipped
+rule-set tld-zw: mihomo has no TLD rule-set, skipped
+rule has no matcher mihomo can express, skipped
+rule matcher protocol bittorrent: mihomo cannot match sniffed protocols in rules, skipped
+rule has no matcher mihomo can express, skipped
+rule-set my-set: no mihomo equivalent, skipped
+rule has no matcher mihomo can express, skipped
