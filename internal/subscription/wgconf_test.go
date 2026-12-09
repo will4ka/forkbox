@@ -277,7 +277,7 @@ Address = 10.8.1.7/32
 Jc = 4
 S3 = 12
 S4 = 13
-HeaderProtectionKey = wKQz3n8E1rTd5vYh0mJc7uBpXaLsN2oGfiD9RxyAk4U==
+HeaderProtectionKey = wKQz3n8E1rTd5vYh0mJc7uBpXaLsN2oGfiD9RxyAk4U=
 RejectAfterTime = 150-180
 KeepaliveTimeout = 5-15
 MaxHandshakeAttempts = 15-20
@@ -295,7 +295,7 @@ AllowedIPs = 0.0.0.0/0
 	}
 	want := map[string]any{
 		"s3": 12, "s4": 13,
-		"header_protection_key": "wKQz3n8E1rTd5vYh0mJc7uBpXaLsN2oGfiD9RxyAk4U==",
+		"header_protection_key": "wKQz3n8E1rTd5vYh0mJc7uBpXaLsN2oGfiD9RxyAk4U=",
 		"reject_after_time":     180, "keepalive_timeout": 15, "max_handshake_attempts": 20,
 		"random_trailers": true, "disable_cookies": true,
 	}
