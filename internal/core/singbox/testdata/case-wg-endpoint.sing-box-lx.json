@@ -101,7 +101,6 @@
     },
     {
       "interval": "3m",
-      "mode": "fastest",
       "outbounds": [
         "wg-home"
       ],

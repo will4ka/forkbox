@@ -202,7 +202,9 @@ func (r *renderer) balancer(tag string, strategy profile.Strategy, test profile.
 	switch strategy {
 	case profile.Fastest:
 		if r.ad.name == CoreLX {
-			out["mode"] = "fastest"
+			// mode:"fastest" needs sing-box-lx >= 1.14.7-lx.48; it was
+			// dropped for compatibility with older lx cores (lx.21 hard-fails
+			// on it), plain urltest + tolerance is behaviorally equivalent.
 			out["tolerance"] = lxTolerance(test.Tolerance)
 			break
 		}

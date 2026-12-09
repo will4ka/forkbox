@@ -166,6 +166,11 @@ func (e *Engine) cfgPath() string {
 	return filepath.Join(e.opts.Paths.CoreRunDir(e.opts.CoreName), "config.json")
 }
 
+// Binary is the core binary path this engine was built with.
+func (e *Engine) Binary() string {
+	return e.opts.Binary
+}
+
 // Apply renders and swaps the config, restarting the core with rollback.
 func (e *Engine) Apply(ctx context.Context, revision string) (ApplyResult, error) {
 	if e.opts.Render == nil {
@@ -199,9 +204,9 @@ func (e *Engine) Apply(ctx context.Context, revision string) (ApplyResult, error
 		failedPath := filepath.Join(runDir, "config.failed.json")
 		if err2 := os.Rename(newPath, failedPath); err2 != nil {
 			os.Remove(newPath)
-			return ApplyResult{}, fmt.Errorf("core check: %w", err)
+			return ApplyResult{}, fmt.Errorf("core check (%s): %w", e.opts.Binary, err)
 		}
-		return ApplyResult{}, fmt.Errorf("core check: %w (config kept at %s)", err, failedPath)
+		return ApplyResult{}, fmt.Errorf("core check (%s): %w (config kept at %s)", e.opts.Binary, err, failedPath)
 	}
 	e.saveLastGood(revision)
 	e.mu.Lock()

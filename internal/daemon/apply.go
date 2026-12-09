@@ -3,6 +3,7 @@ package daemon
 import (
 	"context"
 	"errors"
+	"net"
 	"os"
 	"strings"
 	"time"
@@ -20,7 +21,18 @@ func (d *Daemon) engineFor(coreName string, ad core.Adapter) (*engine.Engine, er
 	if d.eng != nil && d.engCore == coreName {
 		eng := d.eng
 		d.mu.Unlock()
-		return eng, nil
+		// Re-resolve the binary: installing a newer core version over an
+		// active profile must take effect without a daemon restart.
+		binary, version, err := d.coreBinary(coreName)
+		if err != nil || eng.Binary() == binary {
+			return eng, nil // keep the working engine if resolution fails
+		}
+		_ = eng.Stop(context.Background())
+		d.mu.Lock()
+		d.eng = nil
+		d.versions[coreName] = version
+		d.mu.Unlock()
+		return d.engineFor(coreName, ad)
 	}
 	old := d.eng
 	d.mu.Unlock()
@@ -110,6 +122,10 @@ func (d *Daemon) applyLocked(ctx context.Context, p *profile.Profile) (api.Apply
 		d.publishState()
 		return api.ApplyResult{OK: false, Revision: a.revision, Error: err.Error()}, err
 	}
+	warnings := res.Warnings
+	if w := dnsResilienceWarning(p); w != "" {
+		warnings = append(append([]string(nil), warnings...), w)
+	}
 	version := d.coreVersion(p.Core)
 	d.mu.Lock()
 	if !res.RolledBack {
@@ -125,7 +141,7 @@ func (d *Daemon) applyLocked(ctx context.Context, p *profile.Profile) (api.Apply
 	return api.ApplyResult{
 		OK:         !res.RolledBack,
 		Revision:   a.revision,
-		Warnings:   res.Warnings,
+		Warnings:   warnings,
 		RolledBack: res.RolledBack,
 	}, nil
 }
@@ -241,4 +257,19 @@ func (d *Daemon) Restart(ctx context.Context) (api.ApplyResult, error) {
 		return api.ApplyResult{}, err
 	}
 	return d.applyLocked(ctx, p)
+}
+
+// dnsResilienceWarning returns a warning when the profile's DNS has no direct
+// plain-IP resolver: every nameserver then depends on the proxy (or on internet
+// DNS behind it) being healthy, which breaks name resolution on isolated setups.
+func dnsResilienceWarning(p *profile.Profile) string {
+	for _, srv := range p.DNS.Servers {
+		if srv.Detour == "" && net.ParseIP(srv.Server) != nil {
+			return ""
+		}
+	}
+	if len(p.DNS.Servers) == 0 {
+		return ""
+	}
+	return "dns: no direct plain-IP resolver configured, name resolution depends on the proxy being healthy"
 }

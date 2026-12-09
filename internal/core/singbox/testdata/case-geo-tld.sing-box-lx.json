@@ -100,7 +100,6 @@
     },
     {
       "interval": "3m",
-      "mode": "fastest",
       "outbounds": [
         "work-a"
       ],
