@@ -424,8 +424,58 @@ func (m *Model) handleGroupKeys(k string) tea.Cmd {
 			m.groupDetail = true
 			m.cursorDetail = 0
 		}
+	case "+", "=":
+		return m.cmdGroupTolerance(25)
+	case "-":
+		return m.cmdGroupTolerance(-25)
 	}
 	return nil
+}
+
+// cmdGroupTolerance shifts the fastest-strategy tolerance of the selected
+// group in the active profile by delta ms (floor 0) and saves it. Tolerance
+// holds the currently picked node until another one beats it by that margin.
+func (m *Model) cmdGroupTolerance(delta int) tea.Cmd {
+	if len(m.groups) == 0 {
+		return nil
+	}
+	g := m.groups[clamp(m.cursorGroups, 0, len(m.groups)-1)]
+	return func() tea.Msg {
+		doc, err := m.api.ActiveProfileDoc(m.ctx)
+		if err != nil {
+			return apiMsg{"grouptolerance", nil, err}
+		}
+		p, err := profile.Parse([]byte(doc.YAML), doc.Name, doc.Name)
+		if err != nil {
+			return apiMsg{"grouptolerance", nil, err}
+		}
+		target := -1
+		for i := range p.Groups {
+			if p.Groups[i].Tag == g.Tag {
+				target = i
+				break
+			}
+		}
+		if target < 0 {
+			return apiMsg{"grouptolerance", nil, fmt.Errorf("group %q is not in the profile", g.Tag)}
+		}
+		tol := p.Groups[target].Test.Tolerance + delta
+		if tol < 0 {
+			tol = 0
+		}
+		p.Groups[target].Test.Tolerance = tol
+		p, res, yamlText, err := m.prepareProfile(p)
+		if err != nil {
+			return apiMsg{"grouptolerance", nil, err}
+		}
+		if len(res.Errors) > 0 {
+			return apiMsg{"grouptolerance", nil, fmt.Errorf("%s", strings.Join(res.Errors, "; "))}
+		}
+		if _, err := m.api.SaveProfile(m.ctx, doc.Name, yamlText, doc.ETag); err != nil {
+			return apiMsg{"grouptolerance", nil, err}
+		}
+		return apiMsg{"grouptolerance", formSaveResult{name: g.Tag, profile: p.Name, warnings: res.Warnings}, nil}
+	}
 }
 
 func (m *Model) handleGroupDetail(k string) tea.Cmd {

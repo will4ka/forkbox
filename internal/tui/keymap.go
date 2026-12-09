@@ -49,7 +49,7 @@ var settingsHints = map[int][]keyHint{
 	settingsSources:  {{"↑/↓", "Select"}, {"n", "Add source"}, {"r", "Update"}, {"space", "On / off"}, {"x", "Remove"}},
 	settingsProfiles: {{"↑/↓", "Select"}, {"enter", "Activate"}, {"n", "New"}, {"e", "Edit"}, {"c", "Clone"}, {"x", "Delete"}},
 	settingsCores:    {{"↑/↓", "Select"}, {"enter", "Use for profile"}, {"i", "Install"}, {"r", "Update"}, {"x", "Remove version"}, {"d", "Default"}},
-	settingsGroups:   {{"↑/↓", "Select"}, {"enter", "Open group"}},
+	settingsGroups:   {{"↑/↓", "Select"}, {"enter", "Open group"}, {"+/-", "Tolerance ±25ms"}},
 	settingsLayout:   {{"↑/↓", "Select"}, {"enter/space", "Toggle"}, {"J/K", "Move up/down"}}, // the last row is the action bar
 }
 

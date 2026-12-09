@@ -687,6 +687,13 @@ func (m *Model) applyAPI(msg apiMsg) tea.Cmd {
 		core, _ := msg.val.(string)
 		m.flash(fmt.Sprintf("Profile %s now uses core %s.", m.activeProfileName(), core))
 		return tea.Batch(m.cmdProfiles(), m.cmdStatus(), m.cmdApply())
+	case "grouptolerance":
+		if msg.err != nil {
+			return m.setErr(fmt.Errorf("cannot change tolerance: %w", msg.err))
+		}
+		g, _ := msg.val.(formSaveResult)
+		m.flash(fmt.Sprintf("Group %s tolerance saved. Apply to take effect.", g.name))
+		return tea.Batch(m.cmdGroups(), m.cmdApply())
 	case "select":
 		if msg.err != nil {
 			return m.setErr(fmt.Errorf("cannot switch proxy: %w", msg.err))
