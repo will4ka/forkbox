@@ -30,15 +30,16 @@ type nodeRowRef struct {
 
 // nodeEntry is one rendered line of the proxy list, headers included.
 type nodeEntry struct {
-	Kind  nodeRowKind
-	Group string
-	Tag   string
-	Name  string
-	Type  string
-	Delay string
-	Alive string
-	Sel   string
-	Text  string // section header text, empty for selectable rows
+	Kind   nodeRowKind
+	Group  string
+	Tag    string
+	Name   string
+	Type   string
+	Delay  string
+	Alive  string
+	Sel    string
+	Chosen string // node the strategy picked, balancer row only
+	Text   string // section header text, empty for selectable rows
 }
 
 // balancerTag is the outbound the core renders for the group strategy.
@@ -159,15 +160,25 @@ func (m *Model) nodeEntries() []nodeEntry {
 				alive = "yes"
 			}
 		}
+		// The balancer row shows the node the strategy picked right now and
+		// its delay; without a resolved choice it falls back to the fastest
+		// member's delay as the reachable best.
+		delay, chosen := m.groupFastestDelay(g.Tag), ""
+		if tag := m.groupChosen(g.Tag); tag != "" {
+			if n, ok := m.nodeByTag(tag); ok {
+				chosen, delay = n.Name, n.Delay
+			}
+		}
 		out = append(out, nodeEntry{
-			Kind:  nodeRowBalancer,
-			Group: g.Tag,
-			Tag:   balancerTag(g.Tag),
-			Name:  balancerName,
-			Type:  orDash(g.Strategy),
-			Delay: delayText(m.groupFastestDelay(g.Tag)),
-			Alive: alive,
-			Sel:   sel,
+			Kind:   nodeRowBalancer,
+			Group:  g.Tag,
+			Tag:    balancerTag(g.Tag),
+			Name:   balancerName,
+			Type:   orDash(g.Strategy),
+			Delay:  delayText(delay),
+			Alive:  alive,
+			Sel:    sel,
+			Chosen: cleanName(chosen),
 		})
 		for _, n := range members {
 			e := m.nodeEntry(n)
@@ -196,6 +207,22 @@ func (m *Model) groupBalances(tag string) bool {
 	return false
 }
 
+// groupChosen is the tag of the node the group's strategy currently uses:
+// the selection chain the daemon resolved. Empty when the user pinned a node
+// or the chain is not resolved yet.
+func (m *Model) groupChosen(tag string) string {
+	for _, g := range m.groups {
+		if g.Tag != tag {
+			continue
+		}
+		if !m.groupBalances(tag) || g.Selected == "" || g.Selected == balancerTag(tag) {
+			return ""
+		}
+		return g.Selected
+	}
+	return ""
+}
+
 // nodeEntry renders one proxy as a list entry.
 func (m *Model) nodeEntry(n api.Node) nodeEntry {
 	alive, sel := "no", ""
@@ -203,8 +230,13 @@ func (m *Model) nodeEntry(n api.Node) nodeEntry {
 		alive = "yes"
 	}
 	// Under the Balancer the used node carries no pin: the choice was the
-	// strategy's, not the user's.
-	if n.Selected && !m.groupBalances(n.Group) {
+	// strategy's, not the user's. It gets an arrow instead, so the picked
+	// node stays visible.
+	if m.groupBalances(n.Group) {
+		if n.Tag == m.groupChosen(n.Group) {
+			sel = "→"
+		}
+	} else if n.Selected {
 		sel = "■"
 	}
 	return nodeEntry{

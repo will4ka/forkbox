@@ -134,3 +134,64 @@ func TestStatusTabTitles(t *testing.T) {
 		t.Fatalf("tabTitles[last] = %q, want Settings", tabTitles[tabCount-1])
 	}
 }
+
+func TestStatusTabBalancerShowsChosenNode(t *testing.T) {
+	m, _ := statusTabModel(t)
+	// Replace the old-daemon fixture with a running balancer whose chain is
+	// resolved to nl-1.
+	for i := range m.groups {
+		m.groups[i].Balancer = true
+		m.groups[i].Selected = "nl-1"
+	}
+
+	var bal nodeEntry
+	var nl, de nodeEntry
+	for _, e := range m.nodeEntries() {
+		switch {
+		case e.Kind == nodeRowBalancer:
+			bal = e
+		case e.Tag == "nl-1":
+			nl = e
+		case e.Tag == "de-2":
+			de = e
+		}
+	}
+	if bal.Chosen != "Amsterdam" {
+		t.Fatalf("balancer row chosen = %q, want the picked node name", bal.Chosen)
+	}
+	if bal.Delay != "42 ms" {
+		t.Fatalf("balancer row delay = %q, want the chosen node's 42 ms", bal.Delay)
+	}
+	if nl.Sel != "→" {
+		t.Fatalf("chosen node marker = %q, want →", nl.Sel)
+	}
+	if de.Sel != "" {
+		t.Fatalf("unpicked node carries a marker: %q", de.Sel)
+	}
+	list := strings.Join(m.proxyListLines(100, 30), "\n")
+	if !strings.Contains(list, "Amsterdam") && strings.Contains(list, "→") {
+		t.Fatalf("node list does not name the balancer's node:\n%s", list)
+	}
+}
+
+func TestStatusTabUserPinStillSquare(t *testing.T) {
+	m, _ := statusTabModel(t)
+	// The selector rests on nl-1 itself: a user pin, not a strategy choice.
+	for i := range m.groups {
+		m.groups[i].Balancer = false
+		m.groups[i].Selected = "nl-1"
+	}
+	for i := range m.nodes {
+		if m.nodes[i].Tag == "nl-1" {
+			m.nodes[i].Selected = true
+		}
+	}
+	for _, e := range m.nodeEntries() {
+		if e.Tag == "nl-1" && e.Sel != "■" {
+			t.Fatalf("pinned node marker = %q, want ■", e.Sel)
+		}
+		if e.Kind == nodeRowBalancer && e.Chosen != "" {
+			t.Fatalf("balancer row names a node under a user pin: %q", e.Chosen)
+		}
+	}
+}

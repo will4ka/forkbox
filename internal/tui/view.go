@@ -287,6 +287,9 @@ func (m *Model) proxyListLines(w, h int) []string {
 			line1 += "  " + styleOK.Render("■")
 		}
 		meta := orDash(cleanName(e.Tag)) + " · " + e.Type + " · " + orDash(cleanName(e.Group))
+		if e.Chosen != "" {
+			meta += "  →  " + e.Chosen
+		}
 		line2 := "  " + styleDim.Render(trunc(meta, max(8, w-20))) + "  " + delayStyle(e.Delay)
 		if dead := aliveStyle(e.Alive); dead != "" {
 			line2 += " " + dead
