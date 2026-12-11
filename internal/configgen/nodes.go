@@ -52,10 +52,15 @@ func ResolveNodes(p *profile.Profile, subNodes map[string][]subscription.Node) (
 	return nodes, nil
 }
 
-// usesSubscription reports whether a group member list references sub:<id>.
+// usesSubscription reports whether a group uses sub:<id> — either by naming
+// it in the member list or by having no member list at all (implicit "every
+// node of the profile").
 func usesSubscription(p *profile.Profile, id string) bool {
 	member := "sub:" + id
 	for _, g := range p.Groups {
+		if len(g.Members) == 0 {
+			return true
+		}
 		for _, m := range g.Members {
 			if m == member {
 				return true

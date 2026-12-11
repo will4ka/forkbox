@@ -127,6 +127,16 @@ func (r *renderer) outbounds() (outs []any, eps []any, err error) {
 			return nil, nil, fmt.Errorf("group %q: tag collides with another outbound", g.Tag)
 		}
 		var members []string
+		// An omitted members list means every node of the profile: nodes
+		// exist to be used, and a list that must name each subscription by
+		// hand silently drops the forgotten ones.
+		if len(g.Members) == 0 {
+			for _, n := range r.in.Nodes {
+				if !profile.MemberDisabled(r.p, n.Source) {
+					members = append(members, n.Tag)
+				}
+			}
+		}
 		for _, m := range g.Members {
 			if profile.MemberDisabled(r.p, m) {
 				continue

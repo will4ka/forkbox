@@ -214,15 +214,6 @@ func TestRenderErrors(t *testing.T) {
 			want: "secret is empty",
 		},
 		{
-			name: "group without members",
-			core: CoreLX,
-			profile: func(p *profile.Profile) {
-				p.Groups[0].Members = nil
-			},
-			nodes: []subscription.Node{vlessNode("a", "sub:work")},
-			want:  "has no members",
-		},
-		{
 			name: "unknown member source",
 			core: CoreLX,
 			profile: func(p *profile.Profile) {
@@ -256,6 +247,47 @@ func TestRenderErrors(t *testing.T) {
 				t.Fatalf("want error containing %q, got %v", tc.want, err)
 			}
 		})
+	}
+}
+
+// TestGroupWithoutMembersTakesEveryNode: an omitted members list means every
+// node of the profile, disabled ones excluded.
+func TestGroupWithoutMembersTakesEveryNode(t *testing.T) {
+	p := baseProfile()
+	p.Groups[0].Members = nil
+	link := "vless://33333333-3333-3333-3333-333333333333@example.com:443?security=tls#x"
+	p.Nodes = []profile.ManualNode{
+		{Name: "on", URI: link},
+		{Name: "off", URI: link, Disabled: true},
+	}
+	nodes := []subscription.Node{
+		vlessNode("sub-x", "sub:work"),
+		vlessNode("on-x", "manual:on"),
+		vlessNode("off-x", "manual:off"),
+	}
+	cfg, _, err := adapterByName(t, CoreLX).Render(core.RenderInput{Profile: p, Nodes: nodes})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc struct {
+		Outbounds []struct {
+			Tag       string   `json:"tag"`
+			Outbounds []string `json:"outbounds"`
+		} `json:"outbounds"`
+	}
+	if err := json.Unmarshal(cfg, &doc); err != nil {
+		t.Fatal(err)
+	}
+	var members []string
+	for _, ob := range doc.Outbounds {
+		if ob.Tag == "proxy" {
+			members = ob.Outbounds
+		}
+	}
+	// The balancer row leads the list; every usable node follows, the
+	// disabled one stays out.
+	if strings.Join(members, " ") != "proxy-auto sub-x on-x" {
+		t.Fatalf("implicit members = %q, want proxy-auto sub-x on-x", members)
 	}
 }
 

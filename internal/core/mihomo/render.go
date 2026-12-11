@@ -420,6 +420,14 @@ func (r *renderer) groups() ([]proxyGroup, error) {
 			return nil, fmt.Errorf("group %d: empty tag", i)
 		}
 		var members []string
+		// An omitted members list means every node of the profile.
+		if len(g.Members) == 0 {
+			for _, n := range r.in.Nodes {
+				if !profile.MemberDisabled(r.p, n.Source) {
+					members = append(members, n.Tag)
+				}
+			}
+		}
 		for _, m := range g.Members {
 			if profile.MemberDisabled(r.p, m) {
 				continue

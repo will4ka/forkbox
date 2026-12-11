@@ -335,6 +335,14 @@ func resolveSelected(now string, proxies map[string]clash.Proxy) string {
 // groupOutbounds expands member references into outbound tags.
 func groupOutbounds(p *profile.Profile, build *configgen.BuildResult, members []string) []string {
 	var out []string
+	// An omitted members list means every node of the profile: mirror the
+	// renderer so the API shows what the core actually got.
+	if len(members) == 0 && build != nil {
+		for _, n := range build.Nodes {
+			out = append(out, n.Tag)
+		}
+		return out
+	}
 	tagsBySource := map[string][]string{}
 	if build != nil {
 		for _, n := range build.Nodes {
