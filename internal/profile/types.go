@@ -100,9 +100,12 @@ type DNS struct {
 
 // TestOptions are the latency probe settings of a group.
 type TestOptions struct {
-	URL       string   `yaml:"url" json:"url"`
-	Interval  Duration `yaml:"interval" json:"interval"`
-	Tolerance int      `yaml:"tolerance" json:"tolerance"`
+	URL      string   `yaml:"url" json:"url"`
+	Interval Duration `yaml:"interval" json:"interval"`
+	// Tolerance holds the picked node until another one is this many ms
+	// faster; 0 holds until the node fails (core renders it as
+	// tolerance:false). Always present in the canonical profile.
+	Tolerance int `yaml:"tolerance" json:"tolerance"`
 }
 
 // BalancerOptions tune the round-robin/sticky balancer (core-specific fields
@@ -122,6 +125,14 @@ type Group struct {
 	Test     TestOptions     `yaml:"test" json:"test"`
 	Balancer BalancerOptions `yaml:"balancer" json:"balancer"`
 	Members  []string        `yaml:"members" json:"members"`
+}
+
+// Balancing is the single implicit group over every node of the profile:
+// the strategy picks the outbound, Test tunes its health probing.
+type Balancing struct {
+	Strategy Strategy        `yaml:"strategy" json:"strategy"`
+	Test     TestOptions     `yaml:"test" json:"test"`
+	Balancer BalancerOptions `yaml:"balancer" json:"balancer"`
 }
 
 // Routing is the ordered rule list plus the default target.
@@ -180,8 +191,11 @@ type Profile struct {
 	Engine        Engine         `yaml:"engine" json:"engine"`
 	Inbounds      Inbounds       `yaml:"inbounds" json:"inbounds"`
 	DNS           DNS            `yaml:"dns" json:"dns"`
-	Groups        []Group        `yaml:"groups" json:"groups"`
-	Routing       Routing        `yaml:"routing" json:"routing"`
+	// Balancing is the single implicit group over every node; the legacy
+	// per-node groups field is gone. An old profile that still carries
+	// groups: is migrated on load (see MigrateLegacyGroups).
+	Balancing Balancing      `yaml:"balancing" json:"balancing"`
+	Routing   Routing        `yaml:"routing" json:"routing"`
 	Subscriptions []Subscription `yaml:"subscriptions" json:"subscriptions"`
 	Nodes         []ManualNode   `yaml:"nodes" json:"nodes"`
 	RuleSets      []RuleSetRef   `yaml:"rule_sets,omitempty" json:"rule_sets,omitempty"`

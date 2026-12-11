@@ -52,35 +52,22 @@ func ResolveNodes(p *profile.Profile, subNodes map[string][]subscription.Node) (
 	return nodes, nil
 }
 
-// usesSubscription reports whether a group uses sub:<id> — either by naming
-// it in the member list or by having no member list at all (implicit "every
-// node of the profile").
+// usesSubscription reports whether the profile uses sub:<id>: with groups
+// gone, every subscription of the profile is always in use.
 func usesSubscription(p *profile.Profile, id string) bool {
-	member := "sub:" + id
-	for _, g := range p.Groups {
-		if len(g.Members) == 0 {
+	for _, s := range p.Subscriptions {
+		if s.ID == id && !s.Disabled {
 			return true
-		}
-		for _, m := range g.Members {
-			if m == member {
-				return true
-			}
 		}
 	}
 	return false
 }
 
-// reservedTags lists tags no node may take: the built-in outbounds, every
-// group and its -auto helper, fold-subscription umbrellas and DNS servers.
+// reservedTags lists tags no node may take: the built-in outbounds, the
+// implicit proxy group and its -auto helper, fold-subscription umbrellas and
+// DNS servers.
 func reservedTags(p *profile.Profile) map[string]bool {
-	reserved := map[string]bool{"direct": true, "block": true}
-	for _, g := range p.Groups {
-		if g.Tag == "" {
-			continue
-		}
-		reserved[g.Tag] = true
-		reserved[g.Tag+"-auto"] = true
-	}
+	reserved := map[string]bool{"direct": true, "block": true, "proxy": true, "proxy-auto": true}
 	for _, s := range p.Subscriptions {
 		if s.Fold != "group" || s.ID == "" || s.Disabled {
 			continue

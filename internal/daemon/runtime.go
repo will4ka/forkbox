@@ -222,10 +222,10 @@ func selectedTags(p *profile.Profile, proxies map[string]clash.Proxy) map[string
 	if p == nil {
 		return out
 	}
-	for _, g := range p.Groups {
-		if px, ok := proxies[g.Tag]; ok && px.Now != "" {
-			out[resolveSelected(px.Now, proxies)] = true
-		}
+	// The implicit "proxy" group always exists; folded subscriptions keep
+	// their umbrellas.
+	if px, ok := proxies["proxy"]; ok && px.Now != "" {
+		out[resolveSelected(px.Now, proxies)] = true
 	}
 	for _, s := range p.Subscriptions {
 		if s.Fold != "group" {
@@ -248,23 +248,10 @@ func nodeGroup(p *profile.Profile, source string) string {
 				return id
 			}
 		}
-		for _, g := range p.Groups {
-			for _, m := range g.Members {
-				if m == source {
-					return g.Tag
-				}
-			}
-		}
-		return ""
+		return "proxy"
 	}
 	if strings.HasPrefix(source, "manual:") {
-		for _, g := range p.Groups {
-			for _, m := range g.Members {
-				if m == source {
-					return g.Tag
-				}
-			}
-		}
+		return "proxy"
 	}
 	return ""
 }
@@ -293,24 +280,25 @@ func (d *Daemon) Groups(ctx context.Context) ([]api.Group, error) {
 	if p == nil {
 		return []api.Group{}, nil
 	}
-	out := make([]api.Group, 0, len(p.Groups))
-	for _, g := range p.Groups {
+	out := make([]api.Group, 0, 1)
+	{
+		g := p.Balancing
 		group := api.Group{
-			Tag:       g.Tag,
+			Tag:       "proxy",
 			Strategy:  string(g.Strategy),
-			Outbounds: groupOutbounds(p, build, g.Members),
+			Outbounds: groupOutbounds(p, build, nil),
 			Pool:      g.Balancer.Pool,
 			TestURL:   g.Test.URL,
 		}
 		// The balancing outbound leads the list: it is a selectable member.
-		group.Outbounds = append([]string{profile.BalancerTag(g.Tag)}, group.Outbounds...)
+		group.Outbounds = append([]string{profile.BalancerTag(group.Tag)}, group.Outbounds...)
 		if group.Pool == 0 {
 			group.Pool = 3
 		}
 		if running {
-			if px, ok := proxies[g.Tag]; ok {
+			if px, ok := proxies[group.Tag]; ok {
 				group.Selected = resolveSelected(px.Now, proxies)
-				group.Balancer = px.Now == profile.BalancerTag(g.Tag)
+				group.Balancer = px.Now == profile.BalancerTag(group.Tag)
 			}
 			group.Warnings = groupWarnings(group.Outbounds[1:], proxies)
 		}
@@ -398,27 +386,21 @@ func groupWarnings(outbounds []string, proxies map[string]clash.Proxy) []string 
 	return out
 }
 
-// SelectNode selects tag inside group through the clash API.
+// SelectNode selects tag inside the implicit proxy group through the clash
+// API.
 func (d *Daemon) SelectNode(ctx context.Context, group, tag string) error {
 	p, err := d.activeProfile()
 	if err != nil {
 		return err
 	}
-	var target *profile.Group
-	for i := range p.Groups {
-		if p.Groups[i].Tag == group {
-			target = &p.Groups[i]
-			break
-		}
-	}
-	if target == nil {
+	if group != "proxy" {
 		return api.Fail(api.CodeNotFound, nil, "group %q not found", group)
 	}
 	d.mu.Lock()
 	build := d.lastBuild
 	d.mu.Unlock()
 	valid := false
-	for _, t := range groupOutbounds(p, build, target.Members) {
+	for _, t := range groupOutbounds(p, build, nil) {
 		if t == tag {
 			valid = true
 			break
@@ -473,8 +455,8 @@ func (d *Daemon) TestNodes(ctx context.Context, req api.NodeTestRequest) (api.Jo
 	}
 	url := req.URL
 	if url == "" {
-		if p, err := d.activeProfile(); err == nil && len(p.Groups) > 0 && p.Groups[0].Test.URL != "" {
-			url = p.Groups[0].Test.URL
+		if p, err := d.activeProfile(); err == nil && p.Balancing.Test.URL != "" {
+			url = p.Balancing.Test.URL
 		} else {
 			url = "https://www.gstatic.com/generate_204"
 		}
@@ -551,10 +533,10 @@ func (d *Daemon) testLoop(ctx context.Context) {
 	for {
 		interval := time.Duration(0)
 		tags, url := []string{}, ""
-		if p, err := d.activeProfile(); err == nil && len(p.Groups) > 0 {
-			interval = time.Duration(p.Groups[0].Test.Interval)
-			if p.Groups[0].Test.URL != "" {
-				url = p.Groups[0].Test.URL
+		if p, err := d.activeProfile(); err == nil {
+			interval = time.Duration(p.Balancing.Test.Interval)
+			if p.Balancing.Test.URL != "" {
+				url = p.Balancing.Test.URL
 			}
 			if build := d.lastBuildSnapshot(); build != nil {
 				for _, n := range build.Nodes {

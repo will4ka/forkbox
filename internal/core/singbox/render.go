@@ -210,12 +210,12 @@ func (r *renderer) subscriptionIndex() map[string]*profile.Subscription {
 	return idx
 }
 
-// groupIndex lists every group tag, umbrella groups included.
+// groupIndex lists every selectable group tag, umbrella groups included.
+// Groups as a profile concept are gone: the one implicit "proxy" outbound
+// carries every node.
 func (r *renderer) groupIndex() map[string]bool {
-	idx := make(map[string]bool, len(r.p.Groups)+len(r.p.Subscriptions))
-	for _, g := range r.p.Groups {
-		idx[g.Tag] = true
-	}
+	idx := make(map[string]bool, 1+len(r.p.Subscriptions))
+	idx["proxy"] = true
 	for _, s := range r.p.Subscriptions {
 		if s.Fold == "group" && !s.Disabled {
 			idx[s.ID] = true

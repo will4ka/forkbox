@@ -391,9 +391,6 @@ func appendUnique(list []string, v string) []string {
 // Folded subscriptions become umbrella groups first, like the sing-box family.
 func (r *renderer) groups() ([]proxyGroup, error) {
 	var out []proxyGroup
-	subs := r.subscriptionIndex()
-	nodeTags := r.nodeIndex()
-	groups := r.groupIndex()
 
 	for i := range r.p.Subscriptions {
 		sub := &r.p.Subscriptions[i]
@@ -414,39 +411,23 @@ func (r *renderer) groups() ([]proxyGroup, error) {
 		out = append(out, pair...)
 	}
 
-	for i := range r.p.Groups {
-		g := &r.p.Groups[i]
-		if strings.TrimSpace(g.Tag) == "" {
-			return nil, fmt.Errorf("group %d: empty tag", i)
+	// The single implicit group over every node of the profile. The tag is
+	// fixed: routing.final, DNS detours and the TUI reference "proxy".
+	var members []string
+	for _, n := range r.in.Nodes {
+		if !profile.MemberDisabled(r.p, n.Source) {
+			members = append(members, n.Tag)
 		}
-		var members []string
-		// An omitted members list means every node of the profile.
-		if len(g.Members) == 0 {
-			for _, n := range r.in.Nodes {
-				if !profile.MemberDisabled(r.p, n.Source) {
-					members = append(members, n.Tag)
-				}
-			}
-		}
-		for _, m := range g.Members {
-			if profile.MemberDisabled(r.p, m) {
-				continue
-			}
-			expanded, err := r.memberTags(m, subs, nodeTags, groups)
-			if err != nil {
-				return nil, fmt.Errorf("group %q: %w", g.Tag, err)
-			}
-			members = append(members, r.supported(expanded)...)
-		}
-		if len(members) == 0 {
-			return nil, fmt.Errorf("group %q has no supported members", g.Tag)
-		}
-		pair, err := r.groupPair(g.Tag, g.Strategy, g.Test, g.Balancer, members)
-		if err != nil {
-			return nil, err
-		}
-		out = append(out, pair...)
 	}
+	if len(members) == 0 {
+		return nil, fmt.Errorf("group %q has no supported members", "proxy")
+	}
+	bal := r.p.Balancing
+	pair, err := r.groupPair("proxy", bal.Strategy, bal.Test, bal.Balancer, members)
+	if err != nil {
+		return nil, err
+	}
+	out = append(out, pair...)
 	return out, nil
 }
 
@@ -516,12 +497,7 @@ func (r *renderer) usedTag(tag string) bool {
 	if r.kept[tag] {
 		return true
 	}
-	for _, g := range r.p.Groups {
-		if g.Tag == tag {
-			return true
-		}
-	}
-	return false
+	return tag == "proxy" || tag == "proxy-auto"
 }
 
 func (r *renderer) memberTags(member string, subs map[string]*profile.Subscription, nodeTags map[string]string, groups map[string]bool) ([]string, error) {
@@ -574,10 +550,8 @@ func (r *renderer) subscriptionIndex() map[string]*profile.Subscription {
 }
 
 func (r *renderer) groupIndex() map[string]bool {
-	idx := make(map[string]bool, len(r.p.Groups)+len(r.p.Subscriptions))
-	for _, g := range r.p.Groups {
-		idx[g.Tag] = true
-	}
+	idx := make(map[string]bool, 1+len(r.p.Subscriptions))
+	idx["proxy"] = true
 	for _, s := range r.p.Subscriptions {
 		if s.Fold == "group" && !s.Disabled {
 			idx[s.ID] = true

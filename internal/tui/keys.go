@@ -449,21 +449,11 @@ func (m *Model) cmdGroupTolerance(delta int) tea.Cmd {
 		if err != nil {
 			return apiMsg{"grouptolerance", nil, err}
 		}
-		target := -1
-		for i := range p.Groups {
-			if p.Groups[i].Tag == g.Tag {
-				target = i
-				break
-			}
-		}
-		if target < 0 {
-			return apiMsg{"grouptolerance", nil, fmt.Errorf("group %q is not in the profile", g.Tag)}
-		}
-		tol := p.Groups[target].Test.Tolerance + delta
+		tol := p.Balancing.Test.Tolerance + delta
 		if tol < 0 {
 			tol = 0
 		}
-		p.Groups[target].Test.Tolerance = tol
+		p.Balancing.Test.Tolerance = tol
 		p, res, yamlText, err := m.prepareProfile(p)
 		if err != nil {
 			return apiMsg{"grouptolerance", nil, err}
@@ -1137,27 +1127,23 @@ func (m *Model) openSettingsForm(doc api.ProfileDoc) {
 		field{Kind: fInfo, Label: "Routing"},
 		field{Kind: fSelect, Label: "Default route", Value: string(p.Routing.Final), Options: []string{"proxy", "direct"}},
 	)
-	if len(p.Groups) > 0 {
-		fields = append(fields, field{Kind: fInfo, Label: "Groups"})
+	fields = append(fields, field{Kind: fInfo, Label: "Balancing"})
+	strategy := string(p.Balancing.Strategy)
+	if strategy == "" {
+		strategy = string(profile.Fastest)
 	}
-	for _, g := range p.Groups {
-		strategy := string(g.Strategy)
-		if strategy == "" {
-			strategy = string(profile.Fastest)
-		}
-		fields = append(fields, field{
-			Kind: fSelect, Label: "Group " + g.Tag, Value: strategy,
-			Options: []string{"fastest", "round-robin", "sticky", "failover"},
-		})
-		fields = append(fields,
-			field{Kind: fText, Label: "Group " + g.Tag + " test URL", Value: g.Test.URL,
-				Note: "empty = https://www.gstatic.com/generate_204"},
-			field{Kind: fText, Label: "Group " + g.Tag + " test interval", Value: durationText(g.Test.Interval),
-				Note: "30s, 3m, 1h; empty = 3m"},
-			field{Kind: fText, Label: "Group " + g.Tag + " test tolerance", Value: intText(g.Test.Tolerance),
-				Note: "ms, fastest only"},
-		)
-	}
+	fields = append(fields, field{
+		Kind: fSelect, Label: "Strategy", Value: strategy,
+		Options: []string{"fastest", "round-robin", "sticky", "failover"},
+	})
+	fields = append(fields,
+		field{Kind: fText, Label: "Test URL", Value: p.Balancing.Test.URL,
+			Note: "empty = https://www.gstatic.com/generate_204"},
+		field{Kind: fText, Label: "Test interval", Value: durationText(p.Balancing.Test.Interval),
+			Note: "30s, 3m, 1h; empty = 3m"},
+		field{Kind: fText, Label: "Test tolerance", Value: intText(p.Balancing.Test.Tolerance),
+			Note: "ms, fastest only"},
+	)
 	f := newForm("Settings: "+name, fields)
 	f.inline = true     // shown in the Settings sidebar, not as a dialog
 	f.searchable = true // '/' filters the field list by label
@@ -1183,28 +1169,25 @@ func (m *Model) openSettingsForm(doc api.ProfileDoc) {
 			setDNSAddress(&p.DNS.Servers[directIdx], f.value("Direct server"))
 		}
 		p.Routing.Final = routing.Target(f.value("Default route"))
-		for i := range p.Groups {
-			g := &p.Groups[i]
-			g.Strategy = profile.Strategy(f.value("Group " + g.Tag))
-			g.Test.URL = strings.TrimSpace(f.value("Group " + g.Tag + " test URL"))
-			g.Test.Interval = 0
-			if v := strings.TrimSpace(f.value("Group " + g.Tag + " test interval")); v != "" {
-				d, err := time.ParseDuration(v)
-				if err != nil || d <= 0 {
-					f.errText = fmt.Sprintf("Group %s test interval: %q is not a duration like 30s, 3m or 1h", g.Tag, v)
-					return nil
-				}
-				g.Test.Interval = profile.Duration(d)
+		p.Balancing.Strategy = profile.Strategy(f.value("Strategy"))
+		p.Balancing.Test.URL = strings.TrimSpace(f.value("Test URL"))
+		p.Balancing.Test.Interval = 0
+		if v := strings.TrimSpace(f.value("Test interval")); v != "" {
+			d, err := time.ParseDuration(v)
+			if err != nil || d <= 0 {
+				f.errText = fmt.Sprintf("Test interval: %q is not a duration like 30s, 3m or 1h", v)
+				return nil
 			}
-			g.Test.Tolerance = 0
-			if v := strings.TrimSpace(f.value("Group " + g.Tag + " test tolerance")); v != "" {
-				n, err := strconv.Atoi(v)
-				if err != nil || n < 0 {
-					f.errText = fmt.Sprintf("Group %s tolerance: %q is not a number of milliseconds", g.Tag, v)
-					return nil
-				}
-				g.Test.Tolerance = n
+			p.Balancing.Test.Interval = profile.Duration(d)
+		}
+		p.Balancing.Test.Tolerance = 0
+		if v := strings.TrimSpace(f.value("Test tolerance")); v != "" {
+			n, err := strconv.Atoi(v)
+			if err != nil || n < 0 {
+				f.errText = fmt.Sprintf("Test tolerance: %q is not a number of milliseconds", v)
+				return nil
 			}
+			p.Balancing.Test.Tolerance = n
 		}
 		label := name
 		if label == "" {

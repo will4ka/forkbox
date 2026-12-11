@@ -29,17 +29,8 @@ func (d *Daemon) DeleteNode(ctx context.Context, name string) error {
 		}
 		return api.Fail(api.CodeNotFound, nil, "manual node %q not found", name)
 	}
-	member := "manual:" + name
+	// Groups are gone: removing the node entry is the whole story.
 	p.Nodes = append(p.Nodes[:idx], p.Nodes[idx+1:]...)
-	for i := range p.Groups {
-		kept := p.Groups[i].Members[:0]
-		for _, m := range p.Groups[i].Members {
-			if m != member {
-				kept = append(kept, m)
-			}
-		}
-		p.Groups[i].Members = kept
-	}
 	if err := profile.Save(d.paths.ProfileFile(p.Name), p); err != nil {
 		return api.Fail(api.CodeInternal, err, "save profile")
 	}

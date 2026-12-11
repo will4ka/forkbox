@@ -98,13 +98,9 @@ func Validate(p *Profile) error {
 		}
 	}
 
-	groupByTag := map[string]int{}
-	for i := range p.Groups {
-		tag := p.Groups[i].Tag
-		if _, dup := groupByTag[tag]; tag != "" && !dup {
-			groupByTag[tag] = i
-		}
-	}
+	// Groups are gone: the whole profile rides one implicit "proxy" outbound
+	// (the auto-picked selector), which DNS detours may still reference.
+	groupByTag := map[string]int{"proxy": 0}
 
 	dnsTags := map[string]bool{}
 	for i := range p.DNS.Servers {
@@ -140,25 +136,8 @@ func Validate(p *Profile) error {
 		}
 	}
 
-	for i := range p.Groups {
-		g := &p.Groups[i]
-		prefix := fmt.Sprintf("groups[%d]", i)
-		if g.Tag == "" {
-			add("%s.tag: must not be empty", prefix)
-		} else {
-			if first := groupByTag[g.Tag]; first != i {
-				add("%s.tag: duplicate tag %q", prefix, g.Tag)
-			}
-			if g.Tag == string(routing.Direct) || g.Tag == string(routing.Block) {
-				add("%s.tag: %q is reserved", prefix, g.Tag)
-			}
-			if dnsTags[g.Tag] {
-				add("%s.tag: %q collides with a dns server tag", prefix, g.Tag)
-			}
-		}
-		if !validStrategies[g.Strategy] {
-			add("%s.strategy: unknown strategy %q", prefix, g.Strategy)
-		}
+	if !validStrategies[p.Balancing.Strategy] {
+		add("balancing.strategy: unknown strategy %q", p.Balancing.Strategy)
 	}
 
 	subIDs := map[string]bool{}
@@ -182,31 +161,6 @@ func Validate(p *Profile) error {
 		}
 		nodeNames[name] = true
 	}
-
-	for i := range p.Groups {
-		g := &p.Groups[i]
-		prefix := fmt.Sprintf("groups[%d]", i)
-		for j, m := range g.Members {
-			mp := fmt.Sprintf("%s.members[%d]", prefix, j)
-			switch {
-			case strings.HasPrefix(m, "sub:"):
-				if id := strings.TrimPrefix(m, "sub:"); !subIDs[id] {
-					add("%s: unknown subscription %q", mp, id)
-				}
-			case strings.HasPrefix(m, "manual:"):
-				if name := strings.TrimPrefix(m, "manual:"); !nodeNames[name] {
-					add("%s: unknown node %q", mp, name)
-				}
-			case m == g.Tag:
-				add("%s: group %q references itself", mp, m)
-			default:
-				if _, ok := groupByTag[m]; !ok {
-					add("%s: unknown group %q", mp, m)
-				}
-			}
-		}
-	}
-	errs = append(errs, checkCycles(p, groupByTag)...)
 
 	for i := range p.Subscriptions {
 		s := &p.Subscriptions[i]
@@ -309,44 +263,6 @@ func Validate(p *Profile) error {
 		return nil
 	}
 	return errors.Join(errs...)
-}
-
-// checkCycles rejects nested-group membership loops.
-func checkCycles(p *Profile, groupByTag map[string]int) []error {
-	const (
-		white = iota
-		gray
-		black
-	)
-	color := make([]int, len(p.Groups))
-	var errs []error
-	var visit func(i int)
-	visit = func(i int) {
-		color[i] = gray
-		for _, m := range p.Groups[i].Members {
-			if m == "" || strings.HasPrefix(m, "sub:") || strings.HasPrefix(m, "manual:") {
-				continue
-			}
-			j, ok := groupByTag[m]
-			if !ok {
-				continue
-			}
-			switch color[j] {
-			case gray:
-				errs = append(errs, fmt.Errorf(
-					"groups[%d].members: cycle through group %q", i, m))
-			case white:
-				visit(j)
-			}
-		}
-		color[i] = black
-	}
-	for i := range p.Groups {
-		if color[i] == white {
-			visit(i)
-		}
-	}
-	return errs
 }
 
 func checkURL(prefix, raw string, add func(string, ...any)) {

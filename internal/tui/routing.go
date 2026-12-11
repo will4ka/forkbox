@@ -107,11 +107,6 @@ func (m *Model) routingTargets() []string {
 	for _, tag := range []string{"proxy", "direct", "block"} {
 		add(tag)
 	}
-	if m.routing.prof != nil {
-		for _, g := range m.routing.prof.Groups {
-			add(g.Tag)
-		}
-	}
 	return out
 }
 

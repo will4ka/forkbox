@@ -51,8 +51,7 @@ func Default(name string) *Profile {
 			},
 			Rules: []DNSRule{},
 		},
-		Groups: []Group{{
-			Tag:      "proxy",
+		Balancing: Balancing{
 			Strategy: Fastest,
 			Test: TestOptions{
 				URL:       defaultTestURL,
@@ -60,8 +59,7 @@ func Default(name string) *Profile {
 				Tolerance: 50,
 			},
 			Balancer: BalancerOptions{Pool: defaultPoolSize, StickyHash: []string{}},
-			Members:  []string{},
-		}},
+		},
 		Routing:       Routing{Final: routing.Target("proxy"), Rules: []routing.Rule{}},
 		Subscriptions: []Subscription{},
 		Nodes:         []ManualNode{},
@@ -103,23 +101,10 @@ func MemberDisabled(p *Profile, member string) bool {
 }
 
 func AttachSource(p *Profile, member string) bool {
-	// A group takes the source when it is empty; a manual node also joins
-	// the first group when no group lists it, so it can be picked by hand.
-	for i := range p.Groups {
-		if len(p.Groups[i].Members) == 0 {
-			p.Groups[i].Members = []string{member}
-			return true
-		}
-	}
-	if strings.HasPrefix(member, "manual:") {
-		for i := range p.Groups {
-			if len(p.Groups[i].Members) > 0 {
-				p.Groups[i].Members = append(p.Groups[i].Members, member)
-				return true
-			}
-		}
-	}
-	return false
+	// Groups are gone: every node of the profile participates, so there is
+	// nothing to attach the source to.
+	_ = member
+	return true
 }
 
 // Normalize fills defaults for empty fields and turns nil slices into empty
@@ -163,26 +148,20 @@ func Normalize(p *Profile) {
 	if p.DNS.Rules == nil {
 		p.DNS.Rules = []DNSRule{}
 	}
-	for i := range p.Groups {
-		g := &p.Groups[i]
-		if g.Strategy == "" {
-			g.Strategy = Fastest
-		}
-		if g.Test.URL == "" {
-			g.Test.URL = defaultTestURL
-		}
-		if g.Test.Interval == 0 {
-			g.Test.Interval = Duration(defaultTestEvery)
-		}
-		if g.Balancer.Pool <= 0 {
-			g.Balancer.Pool = defaultPoolSize
-		}
-		if g.Balancer.StickyHash == nil {
-			g.Balancer.StickyHash = []string{}
-		}
-		if g.Members == nil {
-			g.Members = []string{}
-		}
+	if p.Balancing.Strategy == "" {
+		p.Balancing.Strategy = Fastest
+	}
+	if p.Balancing.Test.URL == "" {
+		p.Balancing.Test.URL = defaultTestURL
+	}
+	if p.Balancing.Test.Interval == 0 {
+		p.Balancing.Test.Interval = Duration(defaultTestEvery)
+	}
+	if p.Balancing.Balancer.Pool <= 0 {
+		p.Balancing.Balancer.Pool = defaultPoolSize
+	}
+	if p.Balancing.Balancer.StickyHash == nil {
+		p.Balancing.Balancer.StickyHash = []string{}
 	}
 	if p.Routing.Rules == nil {
 		p.Routing.Rules = []routing.Rule{}

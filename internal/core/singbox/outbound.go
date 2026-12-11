@@ -91,9 +91,6 @@ func (r *renderer) outbounds() (outs []any, eps []any, err error) {
 	tags[tagDirect] = true
 	outs = append(outs, map[string]any{"type": "direct", "tag": tagDirect})
 
-	subs := r.subscriptionIndex()
-	groups := r.groupIndex()
-
 	// Umbrella groups: a folded subscription becomes one outbound group with
 	// the subscription id as its tag.
 	for i := range r.p.Subscriptions {
@@ -117,49 +114,32 @@ func (r *renderer) outbounds() (outs []any, eps []any, err error) {
 		tags[sub.ID] = true
 	}
 
-	nodeTags := r.nodeIndex()
-	for i := range r.p.Groups {
-		g := &r.p.Groups[i]
-		if strings.TrimSpace(g.Tag) == "" {
-			return nil, nil, fmt.Errorf("group %d: empty tag", i)
-		}
-		if tags[g.Tag] {
-			return nil, nil, fmt.Errorf("group %q: tag collides with another outbound", g.Tag)
-		}
-		var members []string
-		// An omitted members list means every node of the profile: nodes
-		// exist to be used, and a list that must name each subscription by
-		// hand silently drops the forgotten ones.
-		if len(g.Members) == 0 {
-			for _, n := range r.in.Nodes {
-				if !profile.MemberDisabled(r.p, n.Source) {
-					members = append(members, n.Tag)
-				}
-			}
-		}
-		for _, m := range g.Members {
-			if profile.MemberDisabled(r.p, m) {
-				continue
-			}
-			expanded, err := r.memberTags(m, subs, nodeTags, groups)
-			if err != nil {
-				return nil, nil, fmt.Errorf("group %q: %w", g.Tag, err)
-			}
-			members = append(members, expanded...)
-		}
-		if len(members) == 0 {
-			return nil, nil, fmt.Errorf("group %q has no members", g.Tag)
-		}
-		pair, err := r.groupOutbounds(g.Tag, g.Strategy, g.Test, g.Balancer, members)
-		if err != nil {
-			return nil, nil, err
-		}
-		outs = append(outs, pair...)
-		tags[g.Tag] = true
+	// The single implicit group over every node of the profile. The tag is
+	// fixed: routing.final, DNS detours and the TUI reference "proxy".
+	if tags["proxy"] {
+		return nil, nil, fmt.Errorf("group %q: tag collides with another outbound", "proxy")
 	}
+	var members []string
+	for _, n := range r.in.Nodes {
+		if !profile.MemberDisabled(r.p, n.Source) {
+			members = append(members, n.Tag)
+		}
+	}
+	if len(members) == 0 {
+		return nil, nil, fmt.Errorf("group %q has no members", "proxy")
+	}
+	bal := r.p.Balancing
+	if len(bal.Balancer.StickyHash) == 0 {
+		bal.Balancer.StickyHash = []string{}
+	}
+	pair, err := r.groupOutbounds("proxy", bal.Strategy, bal.Test, bal.Balancer, members)
+	if err != nil {
+		return nil, nil, err
+	}
+	outs = append(outs, pair...)
+	tags["proxy"] = true
 	return outs, eps, nil
 }
-
 // checkTransport warns about node transports the core may not implement.
 func (r *renderer) checkTransport(n subscription.Node, ob map[string]any) {
 	tr, ok := ob["transport"].(map[string]any)
