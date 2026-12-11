@@ -141,24 +141,6 @@ func TestConfirmApplyCallsAPI(t *testing.T) {
 	}
 }
 
-func TestGroupSelectNode(t *testing.T) {
-	m := fixtureModel(t)
-	f := m.api.(*Fake)
-	m.tab = tabSettings
-	m.settingsPage = settingsGroups
-	update(m, key("enter"))
-	if !m.groupDetail {
-		t.Fatalf("group detail not opened")
-	}
-	cmd := update(m, key("enter"))
-	msg := run(cmd)
-	update(m, msg)
-	want := "SelectNode:auto:nl-1"
-	if !f.Called(want) {
-		t.Fatalf("want %s, calls: %v", want, f.Calls)
-	}
-}
-
 func TestProgressAndJobEvents(t *testing.T) {
 	m := fixtureModel(t)
 	m.tab = tabSettings

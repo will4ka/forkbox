@@ -51,8 +51,9 @@ func TestProxyCardsCarryNoEmoji(t *testing.T) {
 func TestGroupTableShowsCountryCodesAsText(t *testing.T) {
 	m := flowModel(&Fake{})
 	m.groups = []api.Group{{Tag: "🇳🇱 NL", Selected: "🇿🇿 Custom"}}
-	view := strings.Join(m.groupsContent(90, 10), "\n")
-	if !strings.Contains(ansi.Strip(view), "[NL] NL") || !strings.Contains(ansi.Strip(view), "[ZZ] Custom") {
+	// The proxy list card names go through the same cleaner.
+	view := strings.Join(m.proxyListLines(90, 10), "\n")
+	if !strings.Contains(ansi.Strip(view), "[NL]") {
 		t.Fatalf("missing readable country codes: %q", view)
 	}
 }

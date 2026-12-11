@@ -38,17 +38,8 @@ dns:
   rules:
     - domain_suffix: [corp.example]
       server: direct-dns
-groups:
-  - tag: proxy
-    strategy: fastest
-    members:
-      - manual:reality
-      - manual:vmess-ws
-      - manual:trojan-grpc
-      - manual:ss
-      - manual:hy2
-      - manual:tuic
-      - manual:wg
+balancing:
+  strategy: fastest
 routing:
   final: proxy
 

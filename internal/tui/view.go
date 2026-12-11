@@ -98,10 +98,6 @@ func (m *Model) screenContent(w, h int) []string {
 }
 
 func (m *Model) screenHints() []keyHint {
-	if m.tab == tabSettings && m.settingsPage == settingsGroups && m.groupDetail {
-		out := append([]keyHint{}, groupDetailHints...)
-		return append(out, globalHints...)
-	}
 	out := append([]keyHint{}, tabHints[m.tab]...)
 	if m.tab == tabSettings {
 		out := []keyHint{{"←/→", "Page"}}
@@ -369,60 +365,6 @@ func (m *Model) jobLines(w int) []string {
 	return out
 }
 
-// Groups screen.
-
-func (m *Model) groupsContent(w, h int) []string {
-	if len(m.groups) == 0 {
-		return fitLines([]string{
-			styleDim.Render("No groups yet: the core is not running or has no outbounds."),
-			"",
-			"Press space on Status to start the core.",
-		}, w, h)
-	}
-	widths := []int{18, 14, 22, 7}
-	rows := make([][]string, 0, len(m.groups))
-	for _, g := range m.groups {
-		alive, total := m.groupAlive(g)
-		rows = append(rows, []string{cleanName(g.Tag), g.Strategy, orDash(cleanName(g.Selected)), fmt.Sprintf("%d/%d", alive, total)})
-	}
-	return fitLines(textTable([]string{"Tag", "Strategy", "Selected node", "Alive"},
-		widths, rows, m.cursorGroups, w), w, h)
-}
-
-func (m *Model) groupDetailContent(w, h int) []string {
-	g := m.groups[m.cursorGroups]
-	var lines []string
-	widths := []int{22, 20, 8, 9}
-	rows := make([][]string, 0, len(g.Outbounds))
-	for _, tag := range g.Outbounds {
-		name, delay, dead, sel := "", delayStyle("—"), "", ""
-		if n, ok := m.nodeByTag(tag); ok {
-			name = n.Name
-			delay = delayStyle(delayText(n.Delay))
-			if !n.Alive {
-				dead = aliveStyle("no")
-			}
-			if n.Selected {
-				sel = styleOK.Render("■")
-			}
-		}
-		if sel == "" && tag == g.Selected {
-			sel = styleOK.Render("■")
-		}
-		rows = append(rows, []string{cleanName(tag), cleanName(name), delay, dead, sel})
-	}
-	lines = append(lines, styleDim.Render("Strategy: "+orDash(g.Strategy)+" · members: "+fmt.Sprint(len(g.Outbounds))))
-	lines = append(lines, "")
-	// renderBox keeps h-2 inner lines; the two lines above take the rest.
-	tableH := h - 2 - len(lines)
-	if tableH < 2 {
-		tableH = 2
-	}
-	table, _ := textTableWindow([]string{"Tag", "Name", "Delay", "Dead", "Selected"}, widths, rows, m.cursorDetail, w-4, tableH)
-	lines = append(lines, table...)
-	return splitLines(renderBox("Group "+cleanName(g.Tag), w, h, lines))
-}
-
 // Profiles screen.
 
 func (m *Model) profilesContent(w, h int) []string {
@@ -532,9 +474,6 @@ func (m *Model) settingsSidebarLines(w, h int) []string {
 // settingsPageLines renders the right side: the page title, a blank line and
 // the page body.
 func (m *Model) settingsPageLines(w, h int) []string {
-	if m.settingsPage == settingsGroups && m.groupDetail && len(m.groups) > 0 {
-		return m.groupDetailContent(w, h)
-	}
 	header := []string{styleFocused.Render(settingsPageTitles[m.settingsPage]), ""}
 	bodyH := h - len(header) - 1
 	if bodyH < 1 {
@@ -554,8 +493,6 @@ func (m *Model) settingsPageLines(w, h int) []string {
 		body = m.profilesContent(w-2, bodyH)
 	case settingsCores:
 		body = m.coresContent(w-2, bodyH)
-	case settingsGroups:
-		body = m.groupsContent(w-2, bodyH)
 	case settingsLayout:
 		body = m.dashboardLayoutLines(bodyH)
 	}

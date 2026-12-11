@@ -31,9 +31,6 @@ func (m *Model) handleKey(k string) tea.Cmd {
 	if m.confirm != nil {
 		return m.handleConfirm(k)
 	}
-	if m.groupDetail {
-		return m.handleGroupDetail(k)
-	}
 
 	switch k {
 	case "?":
@@ -77,7 +74,6 @@ func (m *Model) handleKey(k string) tea.Cmd {
 func (m *Model) setTab(n int) tea.Cmd {
 	m.tab = n
 	m.confirm = nil
-	m.groupDetail = false
 	switch n {
 	case tabStatus:
 		m.dashboardOffset = 0
@@ -103,7 +99,6 @@ func (m *Model) openSettingsPage(page int) tea.Cmd {
 		m.settingsPage = page
 	}
 	m.confirm = nil
-	m.groupDetail = false
 	return m.settingsLoad()
 }
 
@@ -114,7 +109,6 @@ func (m *Model) setSettingsPage(n int) tea.Cmd {
 		return nil
 	}
 	m.settingsPage = n
-	m.groupDetail = false
 	// The inline Profile form must not keep eating keys on the other pages.
 	if n != settingsProfile {
 		m.form = nil
@@ -135,8 +129,6 @@ func (m *Model) settingsLoad() tea.Cmd {
 		return m.cmdCores()
 	case settingsRouting:
 		return m.cmdRoutingLoad()
-	case settingsGroups:
-		return tea.Batch(m.cmdGroups(), m.cmdNodes())
 	}
 	return nil
 }
@@ -164,8 +156,6 @@ func (m *Model) handleSettingsKeys(k string) tea.Cmd {
 		return m.handleProfileKeys(k)
 	case settingsCores:
 		return m.handleCoreKeys(k)
-	case settingsGroups:
-		return m.handleGroupKeys(k)
 	case settingsLayout:
 		return m.editDashboard(k)
 	}
@@ -217,8 +207,6 @@ func (m *Model) handleStatusKeys(k string) tea.Cmd {
 		m.confirm = &confirmState{kind: "restart", text: "Restart the core now?"}
 	case "e":
 		return m.openSettingsPage(settingsProfile)
-	case "g":
-		return m.openSettingsPage(settingsGroups)
 	case "pgup":
 		m.moveDashboard(-1)
 	case "pgdown":
@@ -411,79 +399,6 @@ func (m *Model) groupMemberTags(group string) []string {
 		tags = append(tags, n.Tag)
 	}
 	return tags
-}
-
-func (m *Model) handleGroupKeys(k string) tea.Cmd {
-	switch k {
-	case "j", "down":
-		m.cursorGroups = clamp(m.cursorGroups+1, 0, len(m.groups)-1)
-	case "k", "up":
-		m.cursorGroups = clamp(m.cursorGroups-1, 0, len(m.groups)-1)
-	case "enter":
-		if len(m.groups) > 0 {
-			m.groupDetail = true
-			m.cursorDetail = 0
-		}
-	case "+", "=":
-		return m.cmdGroupTolerance(25)
-	case "-":
-		return m.cmdGroupTolerance(-25)
-	}
-	return nil
-}
-
-// cmdGroupTolerance shifts the fastest-strategy tolerance of the selected
-// group in the active profile by delta ms (floor 0) and saves it. Tolerance
-// holds the currently picked node until another one beats it by that margin.
-func (m *Model) cmdGroupTolerance(delta int) tea.Cmd {
-	if len(m.groups) == 0 {
-		return nil
-	}
-	g := m.groups[clamp(m.cursorGroups, 0, len(m.groups)-1)]
-	return func() tea.Msg {
-		doc, err := m.api.ActiveProfileDoc(m.ctx)
-		if err != nil {
-			return apiMsg{"grouptolerance", nil, err}
-		}
-		p, err := profile.Parse([]byte(doc.YAML), doc.Name, doc.Name)
-		if err != nil {
-			return apiMsg{"grouptolerance", nil, err}
-		}
-		tol := p.Balancing.Test.Tolerance + delta
-		if tol < 0 {
-			tol = 0
-		}
-		p.Balancing.Test.Tolerance = tol
-		p, res, yamlText, err := m.prepareProfile(p)
-		if err != nil {
-			return apiMsg{"grouptolerance", nil, err}
-		}
-		if len(res.Errors) > 0 {
-			return apiMsg{"grouptolerance", nil, fmt.Errorf("%s", strings.Join(res.Errors, "; "))}
-		}
-		if _, err := m.api.SaveProfile(m.ctx, doc.Name, yamlText, doc.ETag); err != nil {
-			return apiMsg{"grouptolerance", nil, err}
-		}
-		return apiMsg{"grouptolerance", formSaveResult{name: g.Tag, profile: p.Name, warnings: res.Warnings}, nil}
-	}
-}
-
-func (m *Model) handleGroupDetail(k string) tea.Cmd {
-	tags := m.groupOutbounds()
-	switch k {
-	case "esc":
-		m.groupDetail = false
-	case "j", "down":
-		m.cursorDetail = clamp(m.cursorDetail+1, 0, len(tags)-1)
-	case "k", "up":
-		m.cursorDetail = clamp(m.cursorDetail-1, 0, len(tags)-1)
-	case "enter":
-		if len(tags) > 0 {
-			g := m.groups[m.cursorGroups]
-			return m.cmdSelect(g.Tag, tags[m.cursorDetail])
-		}
-	}
-	return nil
 }
 
 func (m *Model) handleProfileKeys(k string) tea.Cmd {

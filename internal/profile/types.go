@@ -184,18 +184,18 @@ type ManualNode struct {
 // Profile is the whole user configuration of one VPN setup. Name equals the
 // file stem under the profiles directory.
 type Profile struct {
-	Version       int            `yaml:"version" json:"version"`
-	Name          string         `yaml:"name" json:"name"`
-	Description   string         `yaml:"description" json:"description"`
-	Core          string         `yaml:"core" json:"core"`
-	Engine        Engine         `yaml:"engine" json:"engine"`
-	Inbounds      Inbounds       `yaml:"inbounds" json:"inbounds"`
-	DNS           DNS            `yaml:"dns" json:"dns"`
+	Version     int      `yaml:"version" json:"version"`
+	Name        string   `yaml:"name" json:"name"`
+	Description string   `yaml:"description" json:"description"`
+	Core        string   `yaml:"core" json:"core"`
+	Engine      Engine   `yaml:"engine" json:"engine"`
+	Inbounds    Inbounds `yaml:"inbounds" json:"inbounds"`
+	DNS         DNS      `yaml:"dns" json:"dns"`
 	// Balancing is the single implicit group over every node; the legacy
 	// per-node groups field is gone. An old profile that still carries
 	// groups: is migrated on load (see MigrateLegacyGroups).
-	Balancing Balancing      `yaml:"balancing" json:"balancing"`
-	Routing   Routing        `yaml:"routing" json:"routing"`
+	Balancing     Balancing      `yaml:"balancing" json:"balancing"`
+	Routing       Routing        `yaml:"routing" json:"routing"`
 	Subscriptions []Subscription `yaml:"subscriptions" json:"subscriptions"`
 	Nodes         []ManualNode   `yaml:"nodes" json:"nodes"`
 	RuleSets      []RuleSetRef   `yaml:"rule_sets,omitempty" json:"rule_sets,omitempty"`

@@ -38,12 +38,8 @@ dns:
   rules:
     - domain_suffix: [corp.example]
       server: direct-dns
-groups:
-  - tag: proxy
-    strategy: sticky
-    members:
-      - sub:work
-      - manual:home
+balancing:
+  strategy: sticky
 routing:
   final: proxy
 

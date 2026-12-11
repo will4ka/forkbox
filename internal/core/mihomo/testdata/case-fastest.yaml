@@ -38,16 +38,9 @@ dns:
   rules:
     - domain_suffix: [corp.example]
       server: direct-dns
-groups:
-  - tag: proxy
-    strategy: fastest
-    test:
-      url: https://www.gstatic.com/generate_204
-      interval: 5m
-      tolerance: 150
-    members:
-      - sub:work
-      - manual:home
+balancing:
+  strategy: fastest
+  test: {url: https://www.gstatic.com/generate_204, interval: 5m, tolerance: 150}
 routing:
   final: proxy
 

@@ -38,14 +38,9 @@ dns:
   rules:
     - domain_suffix: [corp.example]
       server: direct-dns
-groups:
-  - tag: proxy
-    strategy: round-robin
-    balancer:
-      pool: 4
-    members:
-      - sub:work
-      - manual:home
+balancing:
+  strategy: round-robin
+  balancer: {pool: 4}
 routing:
   final: proxy
 

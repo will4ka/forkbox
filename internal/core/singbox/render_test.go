@@ -27,7 +27,6 @@ func vlessNode(tag, source string) subscription.Node {
 func baseProfile() *profile.Profile {
 	p := profile.Default("t")
 	p.Subscriptions = []profile.Subscription{{ID: "work", URL: "https://example.com/sub"}}
-	p.Groups[0].Members = []string{"sub:work"}
 	return p
 }
 
@@ -123,7 +122,6 @@ func TestRenderDisabledMembers(t *testing.T) {
 		{Name: "home", URI: link, Disabled: true},
 		{Name: "on", URI: link},
 	}
-	p.Groups[0].Members = []string{"sub:work", "manual:home", "manual:on"}
 	nodes := []subscription.Node{vlessNode("home-x", "manual:home"), vlessNode("on-x", "manual:on")}
 	cfg, _, err := adapterByName(t, CoreLX).Render(core.RenderInput{Profile: p, Nodes: nodes})
 	if err != nil {
@@ -147,8 +145,8 @@ func TestRenderDisabledMembers(t *testing.T) {
 	if strings.Join(members, " ") != "proxy-auto on-x" {
 		t.Fatalf("group members = %q, want only the balancing outbound and on-x", members)
 	}
-	p.Groups[0].Members = []string{"sub:work", "manual:home"}
-	if _, _, err := adapterByName(t, CoreLX).Render(core.RenderInput{Profile: p, Nodes: nodes}); err == nil ||
+	// With every node disabled the implicit group is left without members.
+	if _, _, err := adapterByName(t, CoreLX).Render(core.RenderInput{Profile: p, Nodes: []subscription.Node{vlessNode("home-x", "manual:home")}}); err == nil ||
 		!strings.Contains(err.Error(), "has no members") {
 		t.Fatalf("a group left without enabled members must error, got %v", err)
 	}
@@ -187,7 +185,7 @@ func TestRenderErrors(t *testing.T) {
 			name: "upstream round-robin",
 			core: CoreUpstream,
 			profile: func(p *profile.Profile) {
-				p.Groups[0].Strategy = profile.RoundRobin
+				p.Balancing.Strategy = profile.RoundRobin
 			},
 			nodes: []subscription.Node{vlessNode("a", "sub:work")},
 			want:  "strategy round-robin is not supported by core sing-box",
@@ -212,15 +210,6 @@ func TestRenderErrors(t *testing.T) {
 				in.ClashSecret = ""
 			},
 			want: "secret is empty",
-		},
-		{
-			name: "unknown member source",
-			core: CoreLX,
-			profile: func(p *profile.Profile) {
-				p.Groups[0].Members = []string{"sub:nope"}
-			},
-			nodes: []subscription.Node{vlessNode("a", "sub:work")},
-			want:  "unknown subscription",
 		},
 		{
 			name: "unknown final target",
@@ -250,11 +239,10 @@ func TestRenderErrors(t *testing.T) {
 	}
 }
 
-// TestGroupWithoutMembersTakesEveryNode: an omitted members list means every
+// TestRenderTakesEveryDisabledCheck: the single implicit group contains every
 // node of the profile, disabled ones excluded.
 func TestGroupWithoutMembersTakesEveryNode(t *testing.T) {
 	p := baseProfile()
-	p.Groups[0].Members = nil
 	link := "vless://33333333-3333-3333-3333-333333333333@example.com:443?security=tls#x"
 	p.Nodes = []profile.ManualNode{
 		{Name: "on", URI: link},
@@ -393,11 +381,6 @@ func TestRenderNodeDNSOverride(t *testing.T) {
 	}
 	render := func(nodes []subscription.Node) map[string]any {
 		p := baseProfile()
-		members := make([]string, 0, len(nodes))
-		for _, n := range nodes {
-			members = append(members, n.Source)
-		}
-		p.Groups[0].Members = members
 		buf, _, err := adapterByName(t, CoreLX).Render(core.RenderInput{Profile: p, Nodes: nodes})
 		if err != nil {
 			t.Fatal(err)

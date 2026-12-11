@@ -121,28 +121,6 @@ func currentCmd(t *testing.T, m *Model, msg tea.Msg) tea.Msg {
 	return out
 }
 
-// TestGroupDetailSelectsInOpenedGroup: enter inside the second group's detail
-// selects in that group, not in the main one.
-func TestGroupDetailSelectsInOpenedGroup(t *testing.T) {
-	m, f := nodeActionsModel(t)
-	m.tab = tabSettings
-	m.settingsPage = settingsGroups
-	m.cursorGroups = 1 // second
-	flowUpdate(m, flowKey("enter"))
-	if !m.groupDetail {
-		t.Fatal("group detail not opened")
-	}
-	m.cursorDetail = 0 // detail rows are the group outbounds: nl-1, m1
-	cmd := flowUpdate(m, flowKey("enter"))
-	if cmd == nil {
-		t.Fatal("enter in group detail returned no command")
-	}
-	flowUpdate(m, runCmd(cmd))
-	if !f.Called("SelectNode:second:nl-1") {
-		t.Fatalf("select calls: %v, want SelectNode:second:nl-1", f.Calls)
-	}
-}
-
 // TestSelectErrorShown: the daemon's refusal is visible, with the group named.
 func TestSelectErrorShown(t *testing.T) {
 	m, _ := nodeActionsModel(t)

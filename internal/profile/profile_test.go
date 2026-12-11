@@ -85,33 +85,20 @@ func TestDefaultValues(t *testing.T) {
 		p.DNS.Servers[1].Tag != "direct-dns" {
 		t.Fatalf("dns: %+v", p.DNS)
 	}
-	if len(p.Groups) != 1 || p.Groups[0].Tag != "proxy" ||
-		p.Groups[0].Strategy != profile.Fastest || p.Groups[0].Test.Interval.D() == 0 ||
-		p.Groups[0].Balancer.Pool != 3 {
-		t.Fatalf("group: %+v", p.Groups)
+	if p.Balancing.Strategy != profile.Fastest || p.Balancing.Test.Interval.D() == 0 ||
+		p.Balancing.Balancer.Pool != 3 || p.Balancing.Test.Tolerance != 50 {
+		t.Fatalf("balancing: %+v", p.Balancing)
 	}
 	if string(p.Routing.Final) != "proxy" {
 		t.Fatalf("final: %q", p.Routing.Final)
 	}
-	// A new profile has an empty group; the first source attaches itself.
-	if !profile.AttachSource(p, "sub:s1") || len(p.Groups[0].Members) != 1 || p.Groups[0].Members[0] != "sub:s1" {
-		t.Fatalf("attach first source: %+v", p.Groups[0].Members)
-	}
-	// A subscription does not push itself into a filled group, a manual
-	// node does, so it can be picked by hand from the main screen.
-	if profile.AttachSource(p, "sub:s2") {
-		t.Fatal("a group with members must not take another subscription")
-	}
-	if !profile.AttachSource(p, "manual:home") || len(p.Groups[0].Members) != 2 || p.Groups[0].Members[1] != "manual:home" {
-		t.Fatalf("attach manual node: %+v", p.Groups[0].Members)
-	}
 	for name, slice := range map[string]bool{
-		"groups.members": p.Groups[0].Members != nil,
-		"rules":          p.Routing.Rules != nil,
-		"subs":           p.Subscriptions != nil,
-		"nodes":          p.Nodes != nil,
-		"rulesets":       p.RuleSets != nil,
-		"dns.rules":      p.DNS.Rules != nil,
+		"balancer.sticky_hash": p.Balancing.Balancer.StickyHash != nil,
+		"rules":                p.Routing.Rules != nil,
+		"subs":                 p.Subscriptions != nil,
+		"nodes":                p.Nodes != nil,
+		"rulesets":             p.RuleSets != nil,
+		"dns.rules":            p.DNS.Rules != nil,
 	} {
 		if !slice {
 			t.Fatalf("%s must be an empty non-nil slice", name)
@@ -125,9 +112,9 @@ func TestLoadOverlay(t *testing.T) {
 	src := `
 inbounds:
   mixed: {port: 1080}
-groups:
-  - tag: proxy
-    members: [manual:home]
+balancing:
+  strategy: round-robin
+  test: {url: "http://probe.local/204", interval: 5m, tolerance: 30}
 nodes:
   - name: home
     uri: "vless://11111111-2222-3333-4444-555555555555@127.0.0.1:443"
@@ -154,8 +141,9 @@ nodes:
 	if len(p.DNS.Servers) != 2 {
 		t.Fatalf("dns servers lost: %+v", p.DNS)
 	}
-	if p.Groups[0].Strategy != profile.Fastest || p.Groups[0].Test.Interval.D() == 0 {
-		t.Fatalf("group defaults lost: %+v", p.Groups[0])
+	if p.Balancing.Strategy != profile.RoundRobin || p.Balancing.Test.URL != "http://probe.local/204" ||
+		p.Balancing.Test.Interval.D() != 5*time.Minute || p.Balancing.Test.Tolerance != 30 {
+		t.Fatalf("balancing overlay lost: %+v", p.Balancing)
 	}
 	if err := profile.Validate(p); err != nil {
 		t.Fatalf("overlay must validate: %v", err)
@@ -279,8 +267,8 @@ func TestNormalizeEmptySlices(t *testing.T) {
 		p.Inbounds.Mixed.Listen != "127.0.0.1" || p.DNS.Strategy != "prefer_ipv4" {
 		t.Fatalf("defaults: %+v", p)
 	}
-	if p.Groups != nil && len(p.Groups) != 0 {
-		t.Fatalf("groups: %+v", p.Groups)
+	if p.Balancing.Strategy != profile.Fastest || p.Balancing.Test.Tolerance != 0 {
+		t.Fatalf("balancing: %+v", p.Balancing)
 	}
 	if p.Subscriptions == nil || p.Nodes == nil || p.RuleSets == nil ||
 		p.Routing.Rules == nil || p.DNS.Rules == nil || p.DNS.Servers == nil {
@@ -291,17 +279,57 @@ func TestNormalizeEmptySlices(t *testing.T) {
 	}
 }
 
-func TestNormalizeGroupDefaults(t *testing.T) {
+func TestNormalizeBalancingDefaults(t *testing.T) {
 	p := &profile.Profile{
-		Name:   "x",
-		Core:   "sing-box-lx",
-		Groups: []profile.Group{{Tag: "g", Members: nil, Balancer: profile.BalancerOptions{Pool: -1}}},
+		Name: "x",
+		Core: "sing-box-lx",
+		Balancing: profile.Balancing{
+			Test:     profile.TestOptions{Interval: -1},
+			Balancer: profile.BalancerOptions{Pool: -1},
+		},
 	}
 	profile.Normalize(p)
-	g := p.Groups[0]
-	if g.Strategy != profile.Fastest || g.Test.URL == "" || g.Test.Interval.D() == 0 ||
-		g.Balancer.Pool != 3 || g.Members == nil || g.Balancer.StickyHash == nil {
-		t.Fatalf("group defaults: %+v", g)
+	b := p.Balancing
+	if b.Strategy != profile.Fastest || b.Test.URL == "" || b.Test.Interval.D() == 0 ||
+		b.Balancer.Pool != 3 || b.Balancer.StickyHash == nil {
+		t.Fatalf("balancing defaults: %+v", b)
+	}
+}
+
+func TestLoadMigratesLegacyGroups(t *testing.T) {
+	dir := t.TempDir()
+	file := filepath.Join(dir, "old.yaml")
+	src := `
+groups:
+  - tag: pool
+    strategy: round-robin
+    test: {url: "http://legacy.local/204", interval: 7m}
+  - tag: fast
+    strategy: fastest
+    test: {url: "http://legacy-fast.local/204", interval: 2m, tolerance: 15}
+    balancer: {pool: 5}
+nodes:
+  - name: home
+    uri: "vless://11111111-2222-3333-4444-555555555555@127.0.0.1:443"
+`
+	if err := os.WriteFile(file, []byte(src), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	p, err := profile.Load(file)
+	if err != nil {
+		t.Fatalf("load: %v", err)
+	}
+	// The fastest group wins even though it is not the first one; members
+	// are dropped: every node participates in the single implicit group.
+	if p.Balancing.Strategy != profile.Fastest ||
+		p.Balancing.Test.URL != "http://legacy-fast.local/204" ||
+		p.Balancing.Test.Interval.D() != 2*time.Minute ||
+		p.Balancing.Test.Tolerance != 15 ||
+		p.Balancing.Balancer.Pool != 5 {
+		t.Fatalf("legacy migration: %+v", p.Balancing)
+	}
+	if err := profile.Validate(p); err != nil {
+		t.Fatalf("migrated profile must validate: %v", err)
 	}
 }
 

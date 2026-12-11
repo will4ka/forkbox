@@ -119,7 +119,6 @@ func testProfile(name string, port int) *profile.Profile {
 	p.Inbounds.Mixed.Listen = "127.0.0.1"
 	p.Inbounds.Mixed.Port = port
 	p.Nodes = []profile.ManualNode{{Name: "n1", URI: testNodeURI}}
-	p.Groups[0].Members = []string{"manual:n1"}
 	return p
 }
 
@@ -280,7 +279,6 @@ func TestApplyCrashRollback(t *testing.T) {
 	p.Nodes = append(p.Nodes, profile.ManualNode{
 		Name: "CRASH", URI: "vless://22222222-2222-2222-2222-222222222222@example.com:443?encryption=none&security=tls#crash",
 	})
-	p.Groups[0].Members = append(p.Groups[0].Members, "manual:CRASH")
 	if err := profile.Save(d.paths.ProfileFile(p.Name), p); err != nil {
 		t.Fatal(err)
 	}
@@ -781,19 +779,13 @@ func TestDebugSnapshotLogs(t *testing.T) {
 
 var _ = fmt.Sprintf
 
-// TestDeleteManualNode removes the node from the profile and from every group
-// that referenced it, and reports a clear error for anything else.
+// TestDeleteManualNode removes the node from the profile and reports a clear
+// error for anything else.
 func TestDeleteManualNode(t *testing.T) {
 	d := newEnv(t)
 	ctx := context.Background()
 	p := testProfile("p", 1080)
 	p.Nodes = append(p.Nodes, profile.ManualNode{Name: "n2", URI: testNodeURI})
-	p.Groups[0].Members = []string{"manual:n1", "manual:n2"}
-	p.Groups = append(p.Groups, profile.Group{
-		Tag:      "second",
-		Strategy: profile.Sticky,
-		Members:  []string{"manual:n1"},
-	})
 	writeActiveProfile(t, d, p)
 
 	if err := d.DeleteNode(ctx, "n1"); err != nil {
@@ -805,19 +797,6 @@ func TestDeleteManualNode(t *testing.T) {
 	}
 	if len(got.Nodes) != 1 || got.Nodes[0].Name != "n2" {
 		t.Fatalf("nodes = %+v, want only n2", got.Nodes)
-	}
-	for _, g := range got.Groups {
-		for _, m := range g.Members {
-			if m == "manual:n1" {
-				t.Fatalf("group %s still references manual:n1", g.Tag)
-			}
-		}
-	}
-	if len(got.Groups[0].Members) != 1 || got.Groups[0].Members[0] != "manual:n2" {
-		t.Fatalf("group members = %v, want [manual:n2]", got.Groups[0].Members)
-	}
-	if len(got.Groups[1].Members) != 0 {
-		t.Fatalf("second group members = %v, want empty", got.Groups[1].Members)
 	}
 	if err := d.DeleteNode(ctx, "n1"); api.CodeOf(err) != api.CodeNotFound {
 		t.Fatalf("second delete = %v, want not_found", err)

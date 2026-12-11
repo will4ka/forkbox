@@ -154,74 +154,16 @@ func TestValidateTable(t *testing.T) {
 			},
 		},
 		{
-			name:    "empty group tag",
-			mutate:  func(p *profile.Profile) { p.Groups[0].Tag = "" },
-			wantErr: "groups[0].tag: must not be empty",
-		},
-		{
-			name: "duplicate group tag",
-			mutate: func(p *profile.Profile) {
-				p.Groups = append(p.Groups, profile.Group{Tag: "proxy", Strategy: profile.Fastest})
-			},
-			wantErr: `groups[1].tag: duplicate tag "proxy"`,
-		},
-		{
-			name:    "reserved group tag",
-			mutate:  func(p *profile.Profile) { p.Groups[0].Tag = "direct" },
-			wantErr: `"direct" is reserved`,
-		},
-		{
-			name:    "group tag collides with dns tag",
-			mutate:  func(p *profile.Profile) { p.Groups[0].Tag = "proxy-dns" },
-			wantErr: "collides with a dns server tag",
-		},
-		{
 			name:    "bad strategy",
-			mutate:  func(p *profile.Profile) { p.Groups[0].Strategy = "chaos" },
-			wantErr: `groups[0].strategy: unknown strategy "chaos"`,
+			mutate:  func(p *profile.Profile) { p.Balancing.Strategy = "chaos" },
+			wantErr: `balancing.strategy: unknown strategy "chaos"`,
 		},
 		{
-			name: "member unknown subscription",
+			name: "zero strategy",
 			mutate: func(p *profile.Profile) {
-				p.Groups[0].Members = []string{"sub:nope"}
+				p.Balancing.Strategy = ""
 			},
-			wantErr: `groups[0].members[0]: unknown subscription "nope"`,
-		},
-		{
-			name: "member unknown node",
-			mutate: func(p *profile.Profile) {
-				p.Groups[0].Members = []string{"manual:nope"}
-			},
-			wantErr: `groups[0].members[0]: unknown node "nope"`,
-		},
-		{
-			name: "member unknown group",
-			mutate: func(p *profile.Profile) {
-				p.Groups[0].Members = []string{"nope"}
-			},
-			wantErr: `groups[0].members[0]: unknown group "nope"`,
-		},
-		{
-			name: "self reference",
-			mutate: func(p *profile.Profile) {
-				p.Groups[0].Members = []string{"proxy"}
-			},
-			wantErr: `group "proxy" references itself`,
-		},
-		{
-			name: "member cycle",
-			mutate: func(p *profile.Profile) {
-				p.Groups[0].Members = []string{"inner"}
-				p.Groups = append(p.Groups, profile.Group{Tag: "inner", Strategy: profile.Fastest, Members: []string{"proxy"}})
-			},
-			wantErr: "cycle through group",
-		},
-		{
-			name: "nested group without cycle ok",
-			mutate: func(p *profile.Profile) {
-				p.Groups[0].Members = []string{"inner"}
-				p.Groups = append(p.Groups, profile.Group{Tag: "inner", Strategy: profile.Fastest, Members: []string{}})
-			},
+			wantErr: `balancing.strategy: unknown strategy ""`,
 		},
 		{
 			name: "subscription ok",
@@ -229,7 +171,6 @@ func TestValidateTable(t *testing.T) {
 				p.Subscriptions = []profile.Subscription{{
 					ID: "work", URL: "https://example.com/sub?x=1", Fold: "group",
 				}}
-				p.Groups[0].Members = []string{"sub:work"}
 			},
 		},
 		{
@@ -436,7 +377,7 @@ func TestValidateTable(t *testing.T) {
 			name: "multiple errors joined",
 			mutate: func(p *profile.Profile) {
 				p.Core = ""
-				p.Groups[0].Strategy = "chaos"
+				p.Balancing.Strategy = "chaos"
 			},
 			wantErr: "core: must not be empty",
 		},
@@ -470,7 +411,7 @@ func TestValidateTable(t *testing.T) {
 func TestValidateJoinsErrors(t *testing.T) {
 	p := profile.Default("t")
 	p.Core = ""
-	p.Groups[0].Strategy = "chaos"
+	p.Balancing.Strategy = "chaos"
 	err := profile.Validate(p)
 	if err == nil {
 		t.Fatal("expected error")

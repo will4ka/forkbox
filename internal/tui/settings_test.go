@@ -96,7 +96,7 @@ func TestGroupTestFieldsInProfileForm(t *testing.T) {
 	}}
 	m := flowModel(f)
 	openSettings(t, m)
-	for _, label := range []string{"Group proxy test URL", "Group proxy test interval", "Group proxy test tolerance"} {
+	for _, label := range []string{"Test URL", "Test interval", "Test tolerance"} {
 		found := false
 		for _, fl := range m.form.fields {
 			if fl.Label == label {
@@ -108,9 +108,9 @@ func TestGroupTestFieldsInProfileForm(t *testing.T) {
 		}
 	}
 
-	m.form.set("Group proxy test URL", "https://example.com/204")
-	m.form.set("Group proxy test interval", "45s")
-	m.form.set("Group proxy test tolerance", "30")
+	m.form.set("Test URL", "https://example.com/204")
+	m.form.set("Test interval", "45s")
+	m.form.set("Test tolerance", "30")
 	msg := runCmd(flowUpdate(m, flowKey("ctrl+s")))
 	if msg == nil {
 		t.Fatal("save returned no message")
@@ -123,14 +123,14 @@ func TestGroupTestFieldsInProfileForm(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	test := p.Groups[0].Test
+	test := p.Balancing.Test
 	if test.URL != "https://example.com/204" || test.Interval != profile.Duration(45*time.Second) || test.Tolerance != 30 {
 		t.Fatalf("saved test options = %+v", test)
 	}
 
 	flowUpdate(m, flowKey("n")) // keep the saved profile unapplied
 	openSettings(t, m)
-	m.form.set("Group proxy test interval", "45")
+	m.form.set("Test interval", "45")
 	flowUpdate(m, flowKey("ctrl+s"))
 	if len(f.Saved) != 1 {
 		t.Fatal("a unit-less interval was saved")
@@ -243,13 +243,13 @@ func TestSourcesPageSections(t *testing.T) {
 // node for the Sources page.
 func sourcesDoc() api.ProfileDoc {
 	doc := routingDoc()
-	doc.YAML = strings.Replace(doc.YAML, "groups:\n", `subscriptions:
+	doc.YAML = strings.Replace(doc.YAML, "balancing:\n", `subscriptions:
   - id: sub-1
     url: https://example.com/sub
 nodes:
   - name: Home
     uri: vless://33333333-3333-3333-3333-333333333333@example.com:443?security=tls#Home
-groups:
+balancing:
 `, 1)
 	return doc
 }

@@ -140,6 +140,7 @@ func (r *renderer) outbounds() (outs []any, eps []any, err error) {
 	tags["proxy"] = true
 	return outs, eps, nil
 }
+
 // checkTransport warns about node transports the core may not implement.
 func (r *renderer) checkTransport(n subscription.Node, ob map[string]any) {
 	tr, ok := ob["transport"].(map[string]any)

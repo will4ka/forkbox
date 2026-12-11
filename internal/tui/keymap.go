@@ -27,7 +27,7 @@ var statusProxyHints = []keyHint{
 var tabHints = map[int][]keyHint{
 	tabStatus: append(statusProxyHints,
 		keyHint{"PgUp/PgDn", "Blocks"}, keyHint{"n", "Add source"}, keyHint{"space", "Connect"},
-		keyHint{"A", "Apply & restart"}, keyHint{"r", "Restart core"}, keyHint{"e", "Settings"}, keyHint{"g", "Groups"},
+		keyHint{"A", "Apply & restart"}, keyHint{"r", "Restart core"}, keyHint{"e", "Settings"},
 	),
 	tabLogs:        {{"↑/↓", "Scroll"}, {"l", "Source"}, {"/", "Search"}, {"f", "Follow"}, {"g", "Top"}, {"G", "Bottom"}},
 	tabConnections: {{"↑/↓", "Select"}, {"x", "Close"}},
@@ -49,9 +49,5 @@ var settingsHints = map[int][]keyHint{
 	settingsSources:  {{"↑/↓", "Select"}, {"n", "Add source"}, {"r", "Update"}, {"space", "On / off"}, {"x", "Remove"}},
 	settingsProfiles: {{"↑/↓", "Select"}, {"enter", "Activate"}, {"n", "New"}, {"e", "Edit"}, {"c", "Clone"}, {"x", "Delete"}},
 	settingsCores:    {{"↑/↓", "Select"}, {"enter", "Use for profile"}, {"i", "Install"}, {"r", "Update"}, {"x", "Remove version"}, {"d", "Default"}},
-	settingsGroups:   {{"↑/↓", "Select"}, {"enter", "Open group"}, {"+/-", "Tolerance ±25ms"}},
 	settingsLayout:   {{"↑/↓", "Select"}, {"enter/space", "Toggle"}, {"J/K", "Move up/down"}}, // the last row is the action bar
 }
-
-// groupDetailHints are the keys inside an opened group.
-var groupDetailHints = []keyHint{{"↑/↓", "Select"}, {"enter", "Use node"}, {"esc", "Back"}}

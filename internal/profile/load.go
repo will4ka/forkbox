@@ -36,17 +36,27 @@ func Parse(data []byte, name, src string) (*Profile, error) {
 	}
 	// Migrate the legacy groups section: the fastest-pinned group (or the
 	// first one) supplies the strategy and probe settings. Members are
-	// dropped on purpose — every node of the profile participates.
+	// dropped on purpose — every node of the profile participates. An
+	// explicit balancing section in the document wins over the legacy one.
 	var legacy legacyProfile
-	if err := yaml.Unmarshal(data, &legacy); err == nil && len(legacy.Groups) > 0 && p.Balancing.Strategy == "" {
-		g := legacy.Groups[0]
-		for _, cand := range legacy.Groups {
-			if cand.Strategy == Fastest {
-				g = cand
-				break
-			}
+	if err := yaml.Unmarshal(data, &legacy); err == nil && len(legacy.Groups) > 0 {
+		var doc struct {
+			Balancing yaml.Node `yaml:"balancing"`
 		}
-		p.Balancing = Balancing{Strategy: g.Strategy, Test: g.Test, Balancer: g.Balancer}
+		explicitBalancing := false
+		if err := yaml.Unmarshal(data, &doc); err == nil {
+			explicitBalancing = doc.Balancing.Kind != 0
+		}
+		if !explicitBalancing {
+			g := legacy.Groups[0]
+			for _, cand := range legacy.Groups {
+				if cand.Strategy == Fastest {
+					g = cand
+					break
+				}
+			}
+			p.Balancing = Balancing{Strategy: g.Strategy, Test: g.Test, Balancer: g.Balancer}
+		}
 	}
 	// The file stem is the profile's identity: it names the file, the state
 	// pointer and the cache. A stray name field inside the document must not

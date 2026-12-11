@@ -31,4 +31,4 @@ FORKBOX 0.1.0                                         profile default           
                                                                                                                         
 [↑/↓] Select    [enter] Use proxy    [b] Balancer    [t] Test node    [T] Test all    [/] Filter    [o] Sort            
 [x] Delete node    [PgUp/PgDn] Blocks    [n] Add source    [space] Disconnect    [A] Apply & restart    [r] Restart core
-[e] Settings    [g] Groups    [1-4] Tab    [[ ]] Prev/next tab    [?] Help    [,] Settings    [q] Quit                  
+[e] Settings    [1-4] Tab    [[ ]] Prev/next tab    [?] Help    [,] Settings    [q] Quit                                

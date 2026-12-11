@@ -1,14 +1,8 @@
 name: clash-off
 core: sing-box-lx
-groups:
-  - tag: proxy
-    strategy: fastest
-    test:
-      url: https://www.gstatic.com/generate_204
-      interval: 3m
-      tolerance: 50
-    members:
-      - sub:work
+balancing:
+  strategy: fastest
+  test: {url: https://www.gstatic.com/generate_204, interval: 3m, tolerance: 50}
 routing:
   final: proxy
 subscriptions:

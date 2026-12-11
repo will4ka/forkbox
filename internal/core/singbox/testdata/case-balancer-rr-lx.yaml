@@ -1,16 +1,9 @@
 name: balancer-rr-lx
 core: sing-box-lx
-groups:
-  - tag: proxy
-    strategy: round-robin
-    test:
-      url: https://www.gstatic.com/generate_204
-      interval: 5m
-      tolerance: 50
-    balancer:
-      pool: 5
-    members:
-      - sub:work
+balancing:
+  strategy: round-robin
+  test: {url: https://www.gstatic.com/generate_204, interval: 5m, tolerance: 50}
+  balancer: {pool: 5}
 routing:
   final: proxy
 subscriptions:

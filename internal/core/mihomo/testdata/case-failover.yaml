@@ -38,12 +38,8 @@ dns:
   rules:
     - domain_suffix: [corp.example]
       server: direct-dns
-groups:
-  - tag: proxy
-    strategy: failover
-    members:
-      - sub:work
-      - manual:home
+balancing:
+  strategy: failover
 routing:
   final: proxy
 

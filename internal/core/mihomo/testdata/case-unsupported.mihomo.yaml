@@ -75,11 +75,13 @@ proxy-groups:
         - proxy-auto
         - work-vless
         - work-ss
+        - home
     - name: proxy-auto
       type: url-test
       proxies:
         - work-vless
         - work-ss
+        - home
       url: https://www.gstatic.com/generate_204
       interval: 180
       tolerance: 50

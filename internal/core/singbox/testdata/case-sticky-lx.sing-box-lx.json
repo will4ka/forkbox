@@ -93,7 +93,6 @@
     {
       "balancer": {
         "pool": 2,
-        "pool_tolerance": 25,
         "sticky_hash": [
           "process",
           "domain"

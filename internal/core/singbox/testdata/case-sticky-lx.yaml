@@ -1,19 +1,9 @@
 name: sticky-lx
 core: sing-box-lx
-groups:
-  - tag: proxy
-    strategy: sticky
-    test:
-      url: https://www.gstatic.com/generate_204
-      interval: 3m
-      tolerance: 50
-    balancer:
-      pool: 2
-      pool_tolerance: 25
-      sticky_hash: [process, domain]
-    members:
-      - manual:home
-      - sub:work
+balancing:
+  strategy: sticky
+  test: {url: https://www.gstatic.com/generate_204, interval: 3m, tolerance: 50}
+  balancer: {pool: 2, sticky_hash: [process, domain]}
 routing:
   final: proxy
 subscriptions:

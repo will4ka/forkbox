@@ -37,13 +37,12 @@ const (
 	settingsSources
 	settingsProfiles
 	settingsCores
-	settingsGroups
 	settingsLayout
 	settingsPageCount
 )
 
 // settingsPageTitles are the sidebar entries in page order.
-var settingsPageTitles = []string{"Profile", "Routing", "Sources", "Profiles", "Cores", "Groups", "Layout"}
+var settingsPageTitles = []string{"Profile", "Routing", "Sources", "Profiles", "Cores", "Layout"}
 
 const (
 	maxLogLines  = 1000
@@ -95,13 +94,11 @@ type Model struct {
 	logSearchS string
 
 	cursorNodes       int
-	cursorGroups      int
 	cursorProfiles    int
 	cursorSubs        int
 	cursorManual      int
 	cursorCores       int
 	cursorConnections int
-	cursorDetail      int
 	pending           []tea.Cmd
 
 	settingsPage    int // the selected Settings sub-page
@@ -112,7 +109,6 @@ type Model struct {
 	hideHints       bool // the action bar is switched off in Settings → Layout
 	dashboardPath   string
 
-	groupDetail bool
 	nodeIndex   []nodeRowRef // selectable proxy-list rows, top to bottom
 	sortByDelay bool
 
@@ -994,13 +990,11 @@ func delayLess(a, b api.Node) bool { return delayKey(a) < delayKey(b) }
 
 func (m *Model) clampCursors() {
 	m.cursorNodes = clamp(m.cursorNodes, 0, len(m.nodes)-1)
-	m.cursorGroups = clamp(m.cursorGroups, 0, len(m.groups)-1)
 	m.cursorProfiles = clamp(m.cursorProfiles, 0, len(m.profiles.Items)-1)
 	m.cursorSubs = clamp(m.cursorSubs, 0, len(m.subs)-1)
 	m.cursorManual = clamp(m.cursorManual, 0, len(m.manualNodes())-1)
 	m.cursorCores = clamp(m.cursorCores, 0, len(m.cores.Items)-1)
 	m.cursorConnections = clamp(m.cursorConnections, 0, len(m.connections)-1)
-	m.cursorDetail = clamp(m.cursorDetail, 0, len(m.groupOutbounds())-1)
 }
 
 func clamp(v, lo, hi int) int {
@@ -1014,15 +1008,6 @@ func clamp(v, lo, hi int) int {
 		return hi
 	}
 	return v
-}
-
-// groupOutbounds returns the outbound tags of the selected group.
-func (m *Model) groupOutbounds() []string {
-	if len(m.groups) == 0 {
-		return nil
-	}
-	g := m.groups[clamp(m.cursorGroups, 0, len(m.groups)-1)]
-	return g.Outbounds
 }
 
 // nodeByTag finds a node by tag.

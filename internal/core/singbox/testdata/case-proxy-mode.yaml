@@ -8,15 +8,9 @@ inbounds:
     enabled: true
     listen: 127.0.0.1
     port: 2081
-groups:
-  - tag: proxy
-    strategy: fastest
-    test:
-      url: https://www.gstatic.com/generate_204
-      interval: 3m
-      tolerance: 50
-    members:
-      - sub:work
+balancing:
+  strategy: fastest
+  test: {url: https://www.gstatic.com/generate_204, interval: 3m, tolerance: 50}
 routing:
   final: proxy
 subscriptions:

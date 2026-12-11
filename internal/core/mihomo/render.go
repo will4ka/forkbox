@@ -413,12 +413,15 @@ func (r *renderer) groups() ([]proxyGroup, error) {
 
 	// The single implicit group over every node of the profile. The tag is
 	// fixed: routing.final, DNS detours and the TUI reference "proxy".
-	var members []string
+	var tags []string
 	for _, n := range r.in.Nodes {
 		if !profile.MemberDisabled(r.p, n.Source) {
-			members = append(members, n.Tag)
+			tags = append(tags, n.Tag)
 		}
 	}
+	// Unsupported protocols were dropped from proxies with a warning; they
+	// must not dangle in the group either.
+	members := r.supported(tags)
 	if len(members) == 0 {
 		return nil, fmt.Errorf("group %q has no supported members", "proxy")
 	}

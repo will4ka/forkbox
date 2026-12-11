@@ -317,7 +317,6 @@ func TestDisabledMembers(t *testing.T) {
 	p := profile.Default("t")
 	p.Subscriptions = []profile.Subscription{{ID: "work", URL: "https://example.com/sub", Fold: "group", Disabled: true}}
 	p.Nodes = []profile.ManualNode{{Name: "home", URI: "vless://x", Disabled: true}, {Name: "on", URI: "vless://x"}}
-	p.Groups[0].Members = []string{"sub:work", "manual:home", "manual:on"}
 	vless := func(tag, source string) subscription.Node {
 		return subscription.Node{Tag: tag, Name: tag, Source: source, Protocol: "vless", Outbound: map[string]any{
 			"type": "vless", "server": "192.0.2.1", "server_port": 443,
@@ -341,17 +340,17 @@ func TestDisabledMembers(t *testing.T) {
 	var select_, umbrella string
 	for _, g := range doc.Groups {
 		switch g.Name {
-		case p.Groups[0].Tag:
+		case "proxy":
 			select_ = strings.Join(g.Proxies, " ")
 		case "work":
 			umbrella = g.Name
 		}
 	}
-	if select_ != p.Groups[0].Tag+"-auto on-x" || umbrella != "" {
+	if select_ != "proxy-auto on-x" || umbrella != "" {
 		t.Fatalf("group members = %q, umbrella = %q; want only the balancing group and on-x, no umbrella", select_, umbrella)
 	}
-	p.Groups[0].Members = []string{"sub:work", "manual:home"}
-	if _, _, err := Adapters()[0].Render(core.RenderInput{Profile: p, Nodes: nodes}); err == nil ||
+	// With every node disabled the implicit group is left without members.
+	if _, _, err := Adapters()[0].Render(core.RenderInput{Profile: p, Nodes: []subscription.Node{vless("home-x", "manual:home")}}); err == nil ||
 		!strings.Contains(err.Error(), "has no supported members") {
 		t.Fatalf("a group left without enabled members must error, got %v", err)
 	}
@@ -361,7 +360,6 @@ func TestDisabledMembers(t *testing.T) {
 // PROCESS-PATH-REGEX lines; values of one field are ORed.
 func TestProcessRules(t *testing.T) {
 	p := profile.Default("t")
-	p.Groups[0].Members = []string{"manual:home"}
 	p.Routing.Rules = []routing.Rule{{
 		ID:      "apps",
 		Process: []string{"curl", "/usr/bin/wget", "/usr/lib/firefox/"},
@@ -412,8 +410,7 @@ func TestGroupIntervalFollowsProfile(t *testing.T) {
 		{profile.Duration(45 * time.Second), 45},
 	} {
 		p := profile.Default("t")
-		p.Groups[0].Test.Interval = tc.interval
-		p.Groups[0].Members = []string{"manual:home"}
+		p.Balancing.Test.Interval = tc.interval
 		nodes := []subscription.Node{{Tag: "home-x", Name: "home", Source: "manual:home", Protocol: "vless", Outbound: map[string]any{
 			"type": "vless", "server": "192.0.2.1", "server_port": 443,
 			"uuid": "00000000-0000-0000-0000-000000000001",
@@ -433,7 +430,7 @@ func TestGroupIntervalFollowsProfile(t *testing.T) {
 		}
 		found := false
 		for _, g := range doc.Groups {
-			if g.Name != p.Groups[0].Tag+"-auto" {
+			if g.Name != "proxy-auto" {
 				continue
 			}
 			found = true
@@ -452,16 +449,9 @@ func TestEmptyGroupError(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	nodes := loadNodes(t, casePath("unsupported"))
-	// Keep only the unsupported node: the group loses every member.
-	p.Groups[0].Members = []string{"manual:mieru"}
-	filtered := nodes[:0]
-	for _, n := range nodes {
-		if n.Tag == "mieru" {
-			filtered = append(filtered, n)
-		}
-	}
-	if _, _, err := Adapters()[0].Render(core.RenderInput{Profile: p, Nodes: filtered}); err == nil {
-		t.Fatal("expected an error for a group with no supported members")
+	// No nodes at all: the single implicit group loses every member.
+	if _, _, err := Adapters()[0].Render(core.RenderInput{Profile: p, Nodes: nil}); err == nil ||
+		!strings.Contains(err.Error(), "has no supported members") {
+		t.Fatalf("expected an error for a group with no supported members, got %v", err)
 	}
 }

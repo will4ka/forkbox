@@ -1,16 +1,9 @@
 name: failover-lx
 core: sing-box-lx
-groups:
-  - tag: proxy
-    strategy: failover
-    test:
-      url: https://www.gstatic.com/generate_204
-      interval: 3m
-      tolerance: 100
-    balancer:
-      pool: 4
-    members:
-      - sub:work
+balancing:
+  strategy: failover
+  test: {url: https://www.gstatic.com/generate_204, interval: 3m, tolerance: 100}
+  balancer: {pool: 4}
 routing:
   final: proxy
 subscriptions:

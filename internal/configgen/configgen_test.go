@@ -52,9 +52,7 @@ func TestResolveNodesTags(t *testing.T) {
 			{Name: "m1", URI: "vless://11111111-1111-1111-1111-111111111111@m1.example.com:443?security=tls#link-name"},
 			{Name: "m2", URI: "vless://22222222-2222-2222-2222-222222222222@m2.example.com:443?security=tls#link-name"},
 		},
-		Groups: []profile.Group{
-			{Tag: "proxy", Strategy: profile.Fastest, Members: []string{"sub:a", "sub:b"}},
-		},
+		Balancing: profile.Balancing{Strategy: profile.Fastest},
 	}
 	subNodes := map[string][]subscription.Node{
 		"a": {node("x"), node("x"), node("y"), node("proxy")},
@@ -110,7 +108,6 @@ func TestResolveNodesTags(t *testing.T) {
 func TestResolveNodesIgnoresStaleCache(t *testing.T) {
 	p := &profile.Profile{
 		Subscriptions: []profile.Subscription{{ID: "a"}},
-		Groups:        []profile.Group{{Tag: "g", Members: []string{"sub:a"}}},
 	}
 	subNodes := map[string][]subscription.Node{
 		"a":       {},
@@ -270,7 +267,6 @@ func buildProfile() *profile.Profile {
 	p := profile.Default("test")
 	p.Subscriptions = []profile.Subscription{{ID: "sub1", URL: "https://sub.example.com/a"}}
 	p.Nodes = []profile.ManualNode{{Name: "m1", URI: "vless://33333333-3333-3333-3333-333333333333@m1.example.com:443?security=tls#m1"}}
-	p.Groups = []profile.Group{{Tag: "proxy", Strategy: profile.Fastest, Members: []string{"sub:sub1", "manual:m1"}}}
 	p.Routing.Final = "proxy"
 	return p
 }

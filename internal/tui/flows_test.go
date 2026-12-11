@@ -103,12 +103,6 @@ func TestAddSourcePasteWGConf(t *testing.T) {
 	if err != nil || got.Outbound["type"] != "wireguard" || got.Name != "NL-Amsterdam" {
 		t.Fatalf("stored conf does not parse back: %v %+v", err, got)
 	}
-	if len(p.Groups[0].Members) != 2 || p.Groups[0].Members[0] != "manual:NL-Amsterdam" || p.Groups[0].Members[1] != "manual:nl-1" {
-		t.Fatalf("group members = %+v", p.Groups[0].Members)
-	}
-	if profile.AttachSource(p, "sub:s2") {
-		t.Fatal("a group with members must not take another subscription")
-	}
 }
 
 func typeText(m *Model, s string) {
@@ -162,9 +156,8 @@ dns:
       tag: direct-dns
       server: 8.8.8.8
       server_port: 53
-groups:
-  - tag: proxy
-    strategy: fastest
+balancing:
+  strategy: fastest
 routing:
   final: proxy
 `

@@ -112,7 +112,8 @@
       "default": "proxy-auto",
       "outbounds": [
         "proxy-auto",
-        "work",
+        "work-a",
+        "work-b",
         "home"
       ],
       "tag": "proxy",
@@ -121,7 +122,8 @@
     {
       "interval": "3m",
       "outbounds": [
-        "work",
+        "work-a",
+        "work-b",
         "home"
       ],
       "tag": "proxy-auto",

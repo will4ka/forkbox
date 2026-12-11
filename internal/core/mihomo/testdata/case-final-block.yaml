@@ -38,11 +38,8 @@ dns:
   rules:
     - domain_suffix: [corp.example]
       server: direct-dns
-groups:
-  - tag: proxy
-    strategy: fastest
-    members:
-      - sub:work
+balancing:
+  strategy: fastest
 routing:
   final: block
   rules:
