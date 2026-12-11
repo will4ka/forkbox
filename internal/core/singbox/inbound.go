@@ -2,6 +2,7 @@ package singbox
 
 import (
 	"fmt"
+	"strings"
 )
 
 // inbounds renders the capture entry points. Proxy mode leaves TUN out.
@@ -21,7 +22,21 @@ func (r *renderer) inbounds() []any {
 		// With the field disabled the resolved upstreams keep answering past
 		// the core, and AAAA records leak straight to the apps.
 		put(tun, "interface_name", r.p.Inbounds.TUN.InterfaceName)
-		put(tun, "address", r.p.Inbounds.TUN.Address)
+		// A v4-only DNS strategy must also remove the tun v6 address:
+		// apps with their own resolvers (browser DoH, Telegram) otherwise
+		// dial AAAA straight into the tun, and v4-only proxy nodes reset
+		// those connections.
+		if r.p.DNS.Strategy == "ipv4_only" {
+			v4 := r.p.Inbounds.TUN.Address[:0]
+			for _, a := range r.p.Inbounds.TUN.Address {
+				if !strings.Contains(a, ":") {
+					v4 = append(v4, a)
+				}
+			}
+			tun["address"] = v4
+		} else {
+			put(tun, "address", r.p.Inbounds.TUN.Address)
+		}
 		put(tun, "mtu", r.p.Inbounds.TUN.MTU)
 		put(tun, "stack", r.p.Inbounds.TUN.Stack)
 		list = append(list, tun)
